@@ -1,25 +1,46 @@
+#[derive(Debug)]
 struct ServiceDirector{
     services: Vec<JobService>,
 }
+
+#[derive(Debug)]
 struct TeamManager{
     services: Vec<JobService>,
     under_team: Vec<WorkerEnum>
 }
+
+#[derive(Debug)]
 struct PurchasingManager;
+
+#[derive(Debug)]
 struct LogisticsAgent;
+
+#[derive(Debug)]
 struct ProductionAgent;
+
+#[derive(Debug)]
 struct QualityManager;
+
+#[derive(Debug)]
 struct HumanResources;
+
+#[derive(Debug)]
 struct OfficeManager;
+
+#[derive(Debug)]
 struct Commercial;
+
+#[derive(Debug)]
 struct MarketingManager;
 
+#[derive(Debug)]
 struct Worker{
     job: WorkerEnum,
     id: u32,
     salary: f32,
 }
 
+#[derive(Debug)]
 enum WorkerEnum{
     ServiceDirector(ServiceDirector),
     TeamManager(TeamManager),
@@ -48,6 +69,7 @@ enum JobCategory{
     Technician,
 }
 
+#[derive(Debug)]
 struct Office{
     office: OfficeType,
     //storage: Option<Storage>, // 
@@ -59,6 +81,7 @@ struct Office{
     one_shot_cost: u32,
 }
 
+#[derive(Debug)]
 enum OfficeType{
     OpenSpace,
     Office,
@@ -67,10 +90,14 @@ enum OfficeType{
     Storage(Option<Storage>),
 }
 
+#[derive(Debug)]
 struct Product;
+
+#[derive(Debug)]
 struct Component;
 
 // composants vs produit par rapport à la place
+#[derive(Debug)]
 struct Storage{
     storage_left: u32,
     agent: LogisticsAgent,
@@ -104,6 +131,7 @@ struct Supplier{
     quantity_available: u32,
 }
 
+// API -------------------------
 impl Worker{
     fn new(id:u32, salary:f32, metier: WorkerEnum) -> Worker{
         Worker{
@@ -160,14 +188,31 @@ impl Customer{
 impl Office{
     fn new(office: OfficeType, workers : Vec<Worker>, space_per_worker: u32, material_per_worker: u32, mensual_space_cost: u32, mensual_cost: u32, one_shot_cost: u32) -> Office{
         match office{
-            OfficeType::Storage(_) => {
+            // if user wants a new storage building
+            OfficeType::Storage(storage) => {
                 Office{
+                    /*
                     office: OfficeType::Storage(Some(Storage{
                         storage_left:100,
                         agent: LogisticsAgent,
                         products:Vec::new(),
                         components:Vec::new(),
                     })),
+                   */
+                    // if an existing storage is provided, use it, otherwise create it
+                    office: match storage {
+                        Some(storage) => {
+                            OfficeType::Storage(Some(storage))
+                        },
+                        None => {
+                            OfficeType::Storage(Some(Storage{
+                                storage_left:100,
+                                agent: LogisticsAgent,
+                                products:Vec::new(),
+                                components:Vec::new(),
+                            }))
+                        }
+                    },
                     workers,
                     space_per_worker,
                     material_per_worker,
@@ -176,6 +221,7 @@ impl Office{
                     one_shot_cost,
                 }
             }
+            // if he wants a openspace, etc... :
             _ =>{
                 Office{
                     office,
@@ -204,5 +250,6 @@ fn main(){
     println!("aaa");*/
 
     let mut patate = Office::new(OfficeType::Storage(None), Vec::new(),12,12,12,12,12);
+    println!("{:?}", patate);
     
 }
