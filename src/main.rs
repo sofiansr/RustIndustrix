@@ -1,3 +1,5 @@
+use rand::Rng;
+
 #[derive(Debug)]
 struct ServiceDirector{
     services: Vec<JobService>,
@@ -127,11 +129,12 @@ struct Order{
 // implementation
 // macro "!" "todo!()"=pass
 
+#[derive(Debug)]
 struct Supplier{
     quantity_available: u32,
 }
 
-// API -------------------------
+// API ------------------------------------------------------
 impl Worker{
     fn new(id:u32, salary:f32, metier: WorkerEnum) -> Worker{
         Worker{
@@ -140,7 +143,31 @@ impl Worker{
             job: metier,
         }
     }
+    fn new_director(id:u32, salary:f32, services:Vec<JobService>) -> Worker{
+        let tmp = ServiceDirector{services};
+        let tmp2 = WorkerEnum::ServiceDirector(tmp);
+        Worker{
+            id,
+            salary,
+            job: tmp2,
+        }
+    }
+    fn new_manager(id:u32, salary:f32, services:Vec<JobService>, under_team:Vec<WorkerEnum>) -> Worker{
+        let tmp = TeamManager{services, under_team};
+        let tmp2 = WorkerEnum::TeamManager(tmp);
+        Worker{
+            id,
+            salary,
+            job: tmp2,
+        }
+    }
 }
+/*
+impl WorkerEnum{
+    fn new(metier: WorkerEnum, id:u32, salary:f32) -> WorkerEnum{
+
+    }
+}*/
 
 impl ServiceDirector{
     fn add_service(&mut self, service: JobService){
@@ -239,6 +266,34 @@ impl Office{
     }
 }
 
+impl Supplier{
+    fn new(quantity_available: u32) -> Supplier{
+        Supplier{
+            quantity_available
+        }
+    }
+    fn update_quantity(&mut self, quantity: u32){
+        self.quantity_available += quantity;
+    }
+}
+
+impl Commercial{
+    fn prospecter(&self)->Customer{
+        Customer::new(1, Vec::new())
+    }
+    fn vendre(&self, customer: &mut Customer, start_time: u32){
+        let quantity= rand::thread_rng().gen_range(1..11);
+        let deadline = rand::thread_rng().gen_range(6..25);
+        let commande = Order{
+            quantity: quantity,
+            start_time: start_time,
+            deadline: deadline,
+            price: 4000*quantity,
+        };
+        customer.orders.push(commande);
+    }
+}
+
 fn main(){
     /*
     let office = OfficeType::OpenSpace;
@@ -250,6 +305,32 @@ fn main(){
     println!("aaa");*/
 
     let mut patate = Office::new(OfficeType::Storage(None), Vec::new(),12,12,12,12,12);
-    println!("{:?}", patate);
-    
+    // println!("{:?}", patate);
+
+    let worker1 = Worker::new(1, 35000.0, WorkerEnum::LogisticsAgent(LogisticsAgent));
+
+    let director1 = Worker::new_director(2,2000.0, vec![JobService::General]);
+    let manager1 = Worker::new_manager(1, 2.0, vec![JobService::Operations], vec![WorkerEnum::Commercial(Commercial)]);
+    //println!("{:?}", director1);
+    //println!("{:?}", manager1);
+
+    // ----------------------------------
+    let commercial1: Commercial = Commercial {}; // hardcodé en fait
+    let commercial2 = Worker::new(5, 154.0, WorkerEnum::Commercial((Commercial)));
+    if let WorkerEnum::Commercial(commercial) = commercial2.job {
+        let ttt = commercial.prospecter();
+    } // bonne facon de faire 
+    // ------
+    let commercial3 = Worker::new(5, 154.0, WorkerEnum::Commercial(Commercial));
+    if let WorkerEnum::Commercial(commercial) = &commercial3.job {
+        let yyy = commercial.prospecter();
+    } // bonne facon de faire avec ref
+    /*
+    let client1 = match commercial1{
+        WorkerEnum::Commercial(commercial1) => Commercial::prospecter(),
+        _ => Customer::new(0, Vec::new()),
+    };*/
+    let client1 = commercial1.prospecter();
+    println!("{:?}", client1);
+
 }
