@@ -162,6 +162,9 @@ impl Worker{
             job: tmp2,
         }
     }
+    fn show(self){
+        println!("{}", self);
+    }
 }
 
 impl fmt::Display for JobService{
@@ -247,6 +250,11 @@ impl ServiceDirector{
     fn add_service(&mut self, service: JobService){
         self.services.push(service);
     }
+    fn show_services(&self){
+        for element in &self.services{
+            println!("{}", element);
+        }
+    }
 }
 
 impl TeamManager{
@@ -255,6 +263,20 @@ impl TeamManager{
     }
     fn add_subteam(&mut self, under_team: WorkerEnum){
         self.under_team.push(under_team);
+    }
+    fn show_services(&self){
+        for element in &self.services{
+            println!("{}", element);
+        }
+    }
+    fn show_subteam(&self){
+        for element in &self.under_team{
+            println!("{}", element);
+        }
+    }
+    fn show(&self){
+        self.show_services();
+        self.show_subteam();
     }
 }
 
@@ -266,6 +288,9 @@ impl Order{
             deadline,
             price,
         }
+    }
+    fn show(&self){
+        println!("{}", &self)
     }
 }
 
@@ -283,6 +308,9 @@ impl Customer{
             deadline,
             price,
         });
+    }
+    fn show(&self){
+        println!("{}", &self);
     }
 }
 
@@ -352,8 +380,10 @@ impl Office{
                     one_shot_cost,
                 }
             }
-        }
-        
+        }        
+    }
+    fn show(&self){
+        println!("{}", &self);
     }
 }
 
@@ -389,6 +419,9 @@ impl Supplier{
     }
     fn update_quantity(&mut self, quantity: u32){
         self.quantity_available += quantity;
+    }
+    fn show(&self){
+        println!("{}", &self);
     }
 }
 
