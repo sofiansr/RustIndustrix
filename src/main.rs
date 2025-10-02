@@ -1,4 +1,5 @@
-use rand::Rng;
+use std::fmt; // display
+use rand::Rng; // random number 
 
 #[derive(Debug)]
 struct ServiceDirector{
@@ -101,7 +102,7 @@ struct Component;
 // composants vs produit par rapport à la place
 #[derive(Debug)]
 struct Storage{
-    storage_left: u32,
+    storage_left: usize,
     agent: LogisticsAgent,
     products: Vec<Product>,
     components: Vec<Component>,
@@ -162,6 +163,79 @@ impl Worker{
         }
     }
 }
+
+impl fmt::Display for JobService{
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self{
+            JobService::Versatile => write!(f, "Versatile"),
+            JobService::Operations => write!(f, "Operations"),
+            JobService::General => write!(f, "General"),
+            JobService::Commercial => write!(f, "Commercial"),
+            _ => write!(f, "error")
+        }
+    }
+}
+
+impl fmt::Display for WorkerEnum{
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self{
+            WorkerEnum::ServiceDirector(_) => write!(f, "ServiceDirector"),
+            WorkerEnum::TeamManager(_) => write!(f, "TeamManager"),
+            WorkerEnum::PurchasingManager(_) => write!(f, "PurchasingManager"),
+            WorkerEnum::LogisticsAgent(_) => write!(f, "LogisticsAgent"),
+            WorkerEnum::ProductionAgent(_) => write!(f, "ProductionAgent"),
+            WorkerEnum::QualityManager(_) => write!(f, "QualityManager"),
+            WorkerEnum::HumanResources(_) => write!(f, "HumanResources"),
+            WorkerEnum::OfficeManager(_) => write!(f, "OfficeManager"),
+            WorkerEnum::Commercial(_) => write!(f, "Commercial"),
+            WorkerEnum::MarketingManager(_) => write!(f, "MarketingManager"),
+            _ => write!(f, "error")
+        }
+    }
+}
+
+impl fmt::Display for Worker{
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let job = match self.job{ // booooring
+            WorkerEnum::ServiceDirector(_) => "ServiceDirector",
+            WorkerEnum::TeamManager(_) => "TeamManager",
+            WorkerEnum::PurchasingManager(_) => "PurchasingManager",
+            WorkerEnum::LogisticsAgent(_) => "LogisticsAgent",
+            WorkerEnum::ProductionAgent(_) => "ProductionAgent",
+            WorkerEnum::QualityManager(_) => "QualityManager",
+            WorkerEnum::HumanResources(_) => "HumanResources",
+            WorkerEnum::OfficeManager(_) => "OfficeManager",
+            WorkerEnum::Commercial(_) => "Commercial",
+            WorkerEnum::MarketingManager(_) => "MarketingManager",
+        };
+        // -
+        match &self.job {
+            WorkerEnum::ServiceDirector(sd) => {
+                write!(f, "Cet employé est un {} n°{} et gagne {} euros\n", job, self.id, self.salary);
+                write!(f, "Ce directeur dirige les services suivant : ");
+                for element in &sd.services{
+                    write!(f, "{}, ", element);
+                }
+                write!(f, "\nFin de la liste\n");
+            }
+            WorkerEnum::TeamManager(tm) => {
+                write!(f, "Cet employé est un {} n°{} et gagne {} euros\n", job, self.id, self.salary);
+                write!(f, "Ce manager dirige les services suivant : ");
+                for element in &tm.services{
+                    write!(f, "{}, ", element);
+                }
+                write!(f, "\nCe manager manage les métiers suivant : ");
+                for element in &tm.under_team{
+                    write!(f, "{}, ", element);
+                }
+                write!(f, "\nFin de la liste\n");                
+            }
+            _ => {}
+        }
+        // -
+        write!(f, "Cet employé est un {} n°{} et gagne {} euros", job, self.id, self.salary)
+    }
+}
 /*
 impl WorkerEnum{
     fn new(metier: WorkerEnum, id:u32, salary:f32) -> WorkerEnum{
@@ -209,6 +283,23 @@ impl Customer{
             deadline,
             price,
         });
+    }
+}
+
+impl fmt::Display for Order{
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "Cette commande contient {} produits, démarrée le {} mois, à rendre dans {} mois, et coûte {} euros", self.quantity, self.start_time, self.deadline, self.price)
+    }
+}
+
+impl fmt::Display for Customer{
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "Client n°{}, liste de commandes :", self.id);
+        for element in &self.orders{
+            write!(f, "\n{}", element);
+        }
+        write!(f, "\nListe de commande terminée")
+        //write!(f, "test {}", self.id)
     }
 }
 
@@ -266,6 +357,30 @@ impl Office{
     }
 }
 
+impl fmt::Display for Office{
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let type_office = match self.office{
+            OfficeType::OpenSpace => "OpenSpace",
+            OfficeType::Office => "Office",
+            OfficeType::Workshop => "Workshop",
+            OfficeType::Storage(_) => "Storage",
+        };
+        write!(f, "Ce bureau est un {}, avec les employés suivant dedans :\n", type_office);
+        for element in &self.workers{
+            write!(f, "{}, ", element);
+        }
+        write!(f, "\n{} place par employé, {} matériaux par employé, coûte mensuellement {} espaces, coûte mensuellement {} euros, 
+            et à couté {} euros lors de son acquisition",
+            self.space_per_worker, self.material_per_worker, self.mensual_space_cost, self.mensual_cost, self.one_shot_cost)
+    }
+}
+
+impl fmt::Display for Storage{
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "Place restantes : {},  nombre de composants : {}, nombre de produits : {}", self.storage_left, self.products.len(), self.components.len())
+    }
+}
+
 impl Supplier{
     fn new(quantity_available: u32) -> Supplier{
         Supplier{
@@ -274,6 +389,12 @@ impl Supplier{
     }
     fn update_quantity(&mut self, quantity: u32){
         self.quantity_available += quantity;
+    }
+}
+
+impl fmt::Display for Supplier{
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "Ce fournisseur possède {} composant(s)", self.quantity_available)
     }
 }
 
@@ -318,8 +439,11 @@ fn main(){
     let mut entrepot = Office::new(office, vec![], 1, 2, 3, 4, 7);
     println!("aaa");*/
 
-    let mut patate = Office::new(OfficeType::Storage(None), Vec::new(),12,12,12,12,12);
+    // test office API/display
+    let worker0 = Worker::new(1, 35000.0, WorkerEnum::LogisticsAgent(LogisticsAgent));
+    let mut patate = Office::new(OfficeType::Storage(None), vec![worker0],12,12,12,12,12);
     // println!("{:?}", patate);
+    // println!("{}", patate);
 
     let worker1 = Worker::new(1, 35000.0, WorkerEnum::LogisticsAgent(LogisticsAgent));
 
@@ -327,6 +451,8 @@ fn main(){
     let manager1 = Worker::new_manager(1, 2.0, vec![JobService::Operations], vec![WorkerEnum::Commercial(Commercial)]);
     //println!("{:?}", director1);
     //println!("{:?}", manager1);
+    println!("{}", director1);
+    println!("{}", manager1);
 
     // ----------------------------------
     let commercial1: Commercial = Commercial {}; // hardcodé en fait
@@ -344,6 +470,11 @@ fn main(){
         WorkerEnum::Commercial(commercial1) => Commercial::prospecter(),
         _ => Customer::new(0, Vec::new()),
     };*/
+    let mut client1 = commercial1.prospecter();
+    // println!("{:?}", client1);
+    commercial1.vendre(&mut client1, 0);
+    // println!("{}", client1);
+
     // test stockage ---------------------------------------
     let ouvrier = Worker::new(5,5.0,WorkerEnum::LogisticsAgent((LogisticsAgent)));
     let mut entrepot = Office::new(OfficeType::Storage((None)), vec![ouvrier], 6,6,6,6,6);
@@ -365,5 +496,6 @@ fn main(){
         storage.components.push(Component);
         println!("Products: {:?}", storage.products);
         println!("Components: {:?}", storage.components);
+        println!("{}", storage);
     }
 }
