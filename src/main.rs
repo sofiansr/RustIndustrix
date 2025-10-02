@@ -294,6 +294,20 @@ impl Commercial{
     }
 }
 
+impl LogisticsAgent{
+    fn stocker(&self, components: Vec<Component>, products: Vec<Product>, warehouse: &mut Storage) -> Result<(), String> {
+        let total = components.len() + 2*products.len();
+        if total > 100{
+            return Err(String::from("pas assez de place"));
+            // je sais pas pourquoi le return est obligé
+        }
+        warehouse.storage_left -= total;
+        warehouse.products.extend(products);
+        warehouse.components.extend(components);
+        Ok(())
+    }
+}
+
 fn main(){
     /*
     let office = OfficeType::OpenSpace;
@@ -330,7 +344,26 @@ fn main(){
         WorkerEnum::Commercial(commercial1) => Commercial::prospecter(),
         _ => Customer::new(0, Vec::new()),
     };*/
-    let client1 = commercial1.prospecter();
-    println!("{:?}", client1);
-
+    // test stockage ---------------------------------------
+    let ouvrier = Worker::new(5,5.0,WorkerEnum::LogisticsAgent((LogisticsAgent)));
+    let mut entrepot = Office::new(OfficeType::Storage((None)), vec![ouvrier], 6,6,6,6,6);
+    /*
+    if let WorkerEnum::LogisticsAgent(ref logistic_agent) = ouvrier.job{
+        if let OfficeType::Storage(Some(ref mut storage)) = entrepot.office{
+            println!("{:?}", storage);
+        }
+        // let verif = logistic_agent.stocker(vec![Component{}], vec![Product{}], entrepot.office);
+        // println!("{:?}", entrepot);
+        // println!("{:?}", verif);
+    }
+    */
+    if let OfficeType::Storage(Some(ref mut storage)) = entrepot.office {
+        storage.products.push(Product);
+        storage.products.push(Product);
+        storage.components.push(Component);
+        storage.components.push(Component);
+        storage.components.push(Component);
+        println!("Products: {:?}", storage.products);
+        println!("Components: {:?}", storage.components);
+    }
 }
