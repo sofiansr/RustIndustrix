@@ -137,7 +137,20 @@ struct Order{
 #[derive(Debug)]
 struct Supplier{
     quantity_available: u32,
+    // is_busy: bool
+    // or state: state
+    // busy_months_left: u32,
+    // ça mais pour tous les métiers en fait
+    // peut etre mettre aussi l'action en cours en attribut de chaque structure
+    // donc bientot plus de structure unitaire
 }
+
+/*
+enum state{
+idle,
+working,
+..
+} */
 
 // API ------------------------------------------------------
 impl Worker{
@@ -449,6 +462,15 @@ impl Commercial{
             price: 4000*quantity,
         };
         customer.orders.push(commande);
+    }
+    fn livrer(customer: &mut Customer, products: Vec<Product>) -> u32{
+        todo!()
+        /*
+        let order = customer.order;
+        let money = order.price // already calculated
+        */
+        // mem::drop(customer.order)
+        // ou mem::drop(customer)
     }
 }
 
