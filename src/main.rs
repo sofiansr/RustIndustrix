@@ -72,6 +72,10 @@ enum JobCategory{
     Technician,
 }
 
+struct Profile{
+    potential_job: WorkerEnum,
+}
+
 #[derive(Debug)]
 struct Office{
     office: OfficeType,
@@ -461,6 +465,19 @@ impl LogisticsAgent{
         Ok(())
     }
 }
+
+struct Company{
+    money: u64,
+    monthly_costs : i64,
+    offices: Vec<Office>,
+    profiles: Vec<Profile>,     // for HR
+    workers: Vec<Worker>,
+    customers: Vec<Customer>,
+    suppliers: Vec<Supplier>,
+    months_passed: u32,
+}
+
+// api pour attraper un employé d'un type
 
 fn main(){
     /*
