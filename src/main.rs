@@ -155,9 +155,27 @@ working,
 // API ------------------------------------------------------
 impl Worker{
     fn new(id:u32, salary:f32, metier: WorkerEnum) -> Worker{
+        /*
         Worker{
             id,
             salary,
+            job: metier,
+        }*/
+        let salalary = match metier{
+            WorkerEnum::ServiceDirector(_) => 300.0,
+            WorkerEnum::TeamManager(_) => 200.0,
+            WorkerEnum::PurchasingManager(_) => 200.0,
+            WorkerEnum::LogisticsAgent(_) => 100.0,
+            WorkerEnum::ProductionAgent(_) => 100.0,
+            WorkerEnum::QualityManager(_) => 200.0,
+            WorkerEnum::HumanResources(_) => 200.0,
+            WorkerEnum::OfficeManager(_) => 200.0,
+            WorkerEnum::Commercial(_) => 200.0,
+            WorkerEnum::MarketingManager(_) => 200.0,
+        };
+        Worker{
+            id,
+            salary: salalary,       // todo: remove salary from parameters
             job: metier,
         }
     }
