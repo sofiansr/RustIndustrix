@@ -1,4 +1,4 @@
-use std::fmt; // display
+use std::{fmt, path::Components}; // display  // todo: check error for "fn produce"
 use rand::Rng; // random number 
 
 #[derive(Debug)]
@@ -100,7 +100,7 @@ enum OfficeType{
 #[derive(Debug)]
 struct Product;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 struct Component;
 
 // composants vs produit par rapport à la place
@@ -463,6 +463,97 @@ impl LogisticsAgent{
         warehouse.products.extend(products);
         warehouse.components.extend(components);
         Ok(())
+    }
+}
+
+impl ProductionAgent{
+    fn produce(components: Vec<Components>) -> Result<Product, String>{
+        //crate anyhow
+        // formalise les result et permet de recup un result mais que T
+        if components.len() != 6{
+            return Err("too much or not enough components".to_string());
+        }
+        Ok(Product{})
+    }
+}
+
+impl PurchasingManager{
+    fn prospecter() -> Supplier{
+        // Supplier::new(????? quantity_available)
+        // max 10 par shot mais infini shots
+        // peut donc recevoir 5 composants
+        // todo!()
+        // en partant du fait qu'un fournisseur spawn avec déja des composants au max :
+        Supplier{
+            quantity_available: 10,
+        }
+    }
+    fn buy(quantity_wanted : u32, supplier: &mut Supplier, money: u32) -> Vec<Component>{
+        //supplier.quantity_available -= 10;
+        // buy QUE ce qu'on a besoin (limité a 10)
+        // vec![Component{};10]
+        let mut quantity = quantity_wanted;
+        if quantity_wanted >10{
+            quantity = 10;
+        }
+        supplier.quantity_available = quantity;
+        vec![Component{};quantity.try_into().unwrap()]
+    }
+}
+
+impl HumanResources{
+    // fn prospecter(poste)
+    // donc pas néant mais un métier
+    // pas forcément les même metiers (3 métiers diff)
+    fn prospecter(profiles: Vec<WorkerEnum>) -> Result<Vec<Profile>, String>{
+        // vec![Profile{}, Profile{}, Profile{}]
+        // todo!()
+        if profiles.len() > 3 || profiles.len() < 0{
+            return Err("too much or not enough profiles".to_string())
+        }
+        let mut lst: Vec<Profile> = Vec::new();
+        for element in profiles{
+              lst.push(Profile{potential_job: element});        
+        }
+        Ok(lst)
+    }
+    fn hire(profile: Profile) -> Worker{
+        Worker::new(999, 654890.564, profile.potential_job)
+    }
+}
+
+impl OfficeManager{
+    fn rent(office_type : OfficeType, money: u64) -> Result<Office, String>{
+        match office_type{
+            OfficeType::OpenSpace => {
+                todo!()
+                // an openspace is INCLUDED in a office
+            }
+            OfficeType::Office => {
+                if money< 320+800{
+                    return Err("Not enough money".to_string());
+                }
+                Ok(Office::new(office_type, Vec::new(), 20*10+4*30, 20*30+4*50, 20*10+4*30, 320, 800))
+                // 20 spots*10 spaces (openspace) + 4 spots*30 spaces (closed office)
+                // 20 spots*30 material (openspace) + 4 spots*50 material (closed office)
+                // mensual_space_cost <=> space_per_worker (obviously)               
+            }
+            OfficeType::Workshop => {
+                if money< 200+800{
+                    return Err("Not enough money".to_string());
+                }
+                Ok(Office::new(office_type, Vec::new(), 4*50, 4*200, 4*50, 200, 800)) 
+            }
+            OfficeType::Storage(_) => {
+                if money< 200+100{
+                    return Err("Not enough money".to_string());
+                }
+                Ok(Office::new(office_type, Vec::new(), 200, 100, 200, 200, 100))                 
+            }
+        }
+    }
+    fn furnish(money: u64, ) -> (){
+        todo!()
     }
 }
 
