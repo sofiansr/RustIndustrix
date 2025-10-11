@@ -1,4 +1,4 @@
-use std::{fmt, path::Components}; // display  // todo: check error for "fn produce"
+use std::{fmt, mem, path::Components}; // display  // todo: check error for "fn produce" : path::Components
 use rand::Rng; // random number 
 
 #[derive(Debug)]
@@ -116,7 +116,8 @@ struct Storage{
 #[derive(Debug)]
 struct Customer{
     id: u32,
-    orders: Vec<Order>,
+    // orders: Vec<Order>,
+    order: Option<Order>,   // a client can have either no order or one order
 }
 
 //1 seul type de compo
@@ -330,14 +331,14 @@ impl Order{
 }
 
 impl Customer{
-    fn new(id:u32, orders: Vec<Order>) -> Customer{
+    fn new(id:u32) -> Customer{
         Customer{
             id,
-            orders, // could be empty
+            order: None, // could be empty
         }
     }
     fn new_order(&mut self, quantity: u32, start_time: u32, deadline: u32, price: u32){
-        self.orders.push(Order{
+        self.order = Some(Order{
             quantity,
             start_time,
             deadline,
@@ -357,12 +358,20 @@ impl fmt::Display for Order{
 
 impl fmt::Display for Customer{
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        /*
         write!(f, "Client n°{}, liste de commandes :", self.id);
         for element in &self.orders{
             write!(f, "\n{}", element);
         }
         write!(f, "\nListe de commande terminée")
+        */
         //write!(f, "test {}", self.id)
+        write!(f, "Client n°{}, commande actuelle: \n", self.id);
+        match &self.order{
+            Some(a) => write!(f, "Quantité:{}, date de début:{}, deadline:{}, prix:{}", a.quantity, a.start_time, a.deadline, a.price),
+            None => write!(f, "Pas de commande")
+        }
+        // write!(f, "Quantité:{}, date de début:{}, deadline:{}, prix:{}", self.order.as_ref().unwrap().quantity, self.order.as_ref().unwrap().start_time, self.order.as_ref().unwrap().deadline, self.order.as_ref().unwrap().price)
     }
 }
 
@@ -468,7 +477,7 @@ impl fmt::Display for Supplier{
 
 impl Commercial{
     fn prospecter(&self)->Customer{
-        Customer::new(1, Vec::new())
+        Customer::new(1)
     }
     fn vendre(&self, customer: &mut Customer, start_time: u32){
         let quantity= rand::thread_rng().gen_range(1..11);
@@ -479,16 +488,36 @@ impl Commercial{
             deadline: deadline,
             price: 4000*quantity,
         };
-        customer.orders.push(commande);
+        customer.order = Some(commande);
     }
-    fn livrer(customer: &mut Customer, products: Vec<Product>) -> u32{
-        todo!()
+    fn livrer(&self, customer: &mut Customer, products: Vec<Product>, time:u32) -> Result<u32,String>{
+        // todo!()
         /*
         let order = customer.order;
         let money = order.price // already calculated
         */
         // mem::drop(customer.order)
         // ou mem::drop(customer)
+        if let Some(aaa) = &customer.order{
+            if time>time+aaa.deadline{
+                return Err("Deadline exceeded".to_string());
+            }
+            let money = aaa.price;
+            customer.order = None;  // fix the line under
+            mem::drop(customer);    // useless : "calls to `std::mem::drop` with a reference instead of an owned value does nothing"
+            Ok(money)
+        }
+        else{
+            return Err("No order".to_string());
+        }
+        /*
+        if time> time+customer.order.deadline{
+            return Err("Deadline exceeded".to_string());
+        }
+        let money = customer.order.price;
+        mem::drop(customer);
+        Ok(money)
+        */
     }
 }
 
@@ -592,7 +621,7 @@ impl OfficeManager{
             }
         }
     }
-    fn furnish(money: u64, ) -> (){
+    fn furnish(money: u64, ) -> i64{
         todo!()
     }
 }
@@ -652,9 +681,12 @@ fn main(){
         _ => Customer::new(0, Vec::new()),
     };*/
     let mut client1 = commercial1.prospecter();
-    // println!("{:?}", client1);
+    println!("{:?}", client1);
     commercial1.vendre(&mut client1, 0);
-    // println!("{}", client1);
+    println!("{}", client1);
+    let a = commercial1.livrer(&mut client1, Vec::new(), 50);
+    println!("{}", client1);
+    println!("{:?}", a);
 
     // test stockage ---------------------------------------
     let ouvrier = Worker::new(5,5.0,WorkerEnum::LogisticsAgent((LogisticsAgent)));
