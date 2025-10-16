@@ -91,7 +91,7 @@ struct Office{
 
 #[derive(Debug)]
 enum OfficeType{
-    OpenSpace,
+    // OpenSpace, an open space is included in a office
     Office,
     Workshop,
     //Storage,
@@ -413,7 +413,7 @@ impl Office{
                     one_shot_cost,
                 }
             }
-            // if he wants a openspace, etc... :
+            // if he wants a office, etc... :
             _ =>{
                 Office{
                     office,
@@ -437,17 +437,17 @@ impl Office{
 impl fmt::Display for Office{
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let type_office = match self.office{
-            OfficeType::OpenSpace => "OpenSpace",
+            // OfficeType::OpenSpace => "OpenSpace",
             OfficeType::Office => "Office",
             OfficeType::Workshop => "Workshop",
             OfficeType::Storage(_) => "Storage",
         };
-        write!(f, "Ce bureau est un {}, avec les employés suivant dedans :\n", type_office);
+        write!(f, "Ce bâtiment est un {}, avec les employés suivant dedans :\n", type_office);
         for element in &self.workers{
             write!(f, "{}, ", element);
         }
         write!(f, "\nAménagé:{}, {} place par employé, {} matériaux par employé, coûte mensuellement {} espaces, coûte mensuellement {} euros, 
-            et à couté {} euros lors de son acquisition",
+            et à couté {} euros lors de son aménagement",
             self.is_furnished, self.space_per_worker, self.material_per_worker, self.mensual_space_cost, self.mensual_cost, self.one_shot_cost)
     }
 }
@@ -597,10 +597,6 @@ impl HumanResources{
 impl OfficeManager{
     fn rent(office_type : OfficeType, money: u64) -> Result<Office, String>{
         match office_type{
-            OfficeType::OpenSpace => {
-                todo!()
-                // an openspace is INCLUDED in a office
-            }
             OfficeType::Office => {
                 if money< 320+800{
                     return Err("Not enough money".to_string());
