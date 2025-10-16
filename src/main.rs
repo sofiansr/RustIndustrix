@@ -80,6 +80,7 @@ struct Profile{
 struct Office{
     office: OfficeType,
     //storage: Option<Storage>, // 
+    is_furnished: bool,
     workers: Vec<Worker>,
     space_per_worker: u32,
     material_per_worker: u32,
@@ -376,7 +377,7 @@ impl fmt::Display for Customer{
 }
 
 impl Office{
-    fn new(office: OfficeType, workers : Vec<Worker>, space_per_worker: u32, material_per_worker: u32, mensual_space_cost: u32, mensual_cost: u32, one_shot_cost: u32) -> Office{
+    fn new(office: OfficeType, is_furnished: bool, workers : Vec<Worker>, space_per_worker: u32, material_per_worker: u32, mensual_space_cost: u32, mensual_cost: u32, one_shot_cost: u32) -> Office{
         match office{
             // if user wants a new storage building
             OfficeType::Storage(storage) => {
@@ -403,6 +404,7 @@ impl Office{
                             }))
                         }
                     },
+                    is_furnished,
                     workers,
                     space_per_worker,
                     material_per_worker,
@@ -416,6 +418,7 @@ impl Office{
                 Office{
                     office,
                     //storage: None, //
+                    is_furnished,
                     workers,
                     space_per_worker,
                     material_per_worker,
@@ -443,9 +446,9 @@ impl fmt::Display for Office{
         for element in &self.workers{
             write!(f, "{}, ", element);
         }
-        write!(f, "\n{} place par employé, {} matériaux par employé, coûte mensuellement {} espaces, coûte mensuellement {} euros, 
+        write!(f, "\nAménagé:{}, {} place par employé, {} matériaux par employé, coûte mensuellement {} espaces, coûte mensuellement {} euros, 
             et à couté {} euros lors de son acquisition",
-            self.space_per_worker, self.material_per_worker, self.mensual_space_cost, self.mensual_cost, self.one_shot_cost)
+            self.is_furnished, self.space_per_worker, self.material_per_worker, self.mensual_space_cost, self.mensual_cost, self.one_shot_cost)
     }
 }
 
@@ -602,7 +605,7 @@ impl OfficeManager{
                 if money< 320+800{
                     return Err("Not enough money".to_string());
                 }
-                Ok(Office::new(office_type, Vec::new(), 20*10+4*30, 20*30+4*50, 20*10+4*30, 320, 800))
+                Ok(Office::new(office_type, false, Vec::new(), 20*10+4*30, 20*30+4*50, 20*10+4*30, 320, 800))
                 // 20 spots*10 spaces (openspace) + 4 spots*30 spaces (closed office)
                 // 20 spots*30 material (openspace) + 4 spots*50 material (closed office)
                 // mensual_space_cost <=> space_per_worker (obviously)               
@@ -611,18 +614,23 @@ impl OfficeManager{
                 if money< 200+800{
                     return Err("Not enough money".to_string());
                 }
-                Ok(Office::new(office_type, Vec::new(), 4*50, 4*200, 4*50, 200, 800)) 
+                Ok(Office::new(office_type, false, Vec::new(), 4*50, 4*200, 4*50, 200, 800)) 
             }
             OfficeType::Storage(_) => {
                 if money< 200+100{
                     return Err("Not enough money".to_string());
                 }
-                Ok(Office::new(office_type, Vec::new(), 200, 100, 200, 200, 100))                 
+                Ok(Office::new(office_type, false, Vec::new(), 200, 100, 200, 200, 100))                 
             }
         }
     }
-    fn furnish(money: u64, ) -> i64{
-        todo!()
+    fn furnish(office: &mut Office, money: u64, ) -> Result<(), String>{
+        // todo!()
+        if(money < office.one_shot_cost.into()){
+            return Err("Not enough money".to_string());
+        }
+        office.is_furnished = true;
+        Ok(())
     }
 }
 
@@ -651,7 +659,7 @@ fn main(){
 
     // test office API/display
     let worker0 = Worker::new(1, 35000.0, WorkerEnum::LogisticsAgent(LogisticsAgent));
-    let mut patate = Office::new(OfficeType::Storage(None), vec![worker0],12,12,12,12,12);
+    let mut patate = Office::new(OfficeType::Storage(None), false, vec![worker0],12,12,12,12,12);
     // println!("{:?}", patate);
     // println!("{}", patate);
 
@@ -690,7 +698,7 @@ fn main(){
 
     // test stockage ---------------------------------------
     let ouvrier = Worker::new(5,5.0,WorkerEnum::LogisticsAgent((LogisticsAgent)));
-    let mut entrepot = Office::new(OfficeType::Storage((None)), vec![ouvrier], 6,6,6,6,6);
+    let mut entrepot = Office::new(OfficeType::Storage((None)), false, vec![ouvrier], 6,6,6,6,6);
     /*
     if let WorkerEnum::LogisticsAgent(ref logistic_agent) = ouvrier.job{
         if let OfficeType::Storage(Some(ref mut storage)) = entrepot.office{
