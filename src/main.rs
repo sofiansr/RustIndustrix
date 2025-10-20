@@ -39,6 +39,7 @@ struct MarketingManager;
 #[derive(Debug)]
 struct Worker{
     job: WorkerEnum,
+    category: JobCategory,
     id: u32,
     salary: f32,
 }
@@ -156,7 +157,7 @@ working,
 
 // API ------------------------------------------------------
 impl Worker{
-    fn new(id:u32, salary:f32, metier: WorkerEnum) -> Worker{
+    fn new(id:u32, metier: WorkerEnum) -> Worker{
         /*
         Worker{
             id,
@@ -175,28 +176,37 @@ impl Worker{
             WorkerEnum::Commercial(_) => 200.0,
             WorkerEnum::MarketingManager(_) => 200.0,
         };
+        let categorry = match metier{
+            WorkerEnum::ServiceDirector(_) => JobCategory::Director,
+            WorkerEnum::TeamManager(_) | WorkerEnum::PurchasingManager(_) | WorkerEnum::QualityManager(_)
+            | WorkerEnum::HumanResources(_) | WorkerEnum::OfficeManager(_) | WorkerEnum::Commercial(_) | WorkerEnum::MarketingManager(_) => JobCategory::Executive,
+            WorkerEnum::LogisticsAgent(_) | WorkerEnum::ProductionAgent(_) => JobCategory::Technician,
+        };
         Worker{
-            id,
-            salary: salalary,       // todo: remove salary from parameters
             job: metier,
+            category: categorry,
+            id,
+            salary: salalary,       // todo: remove salary from parameters            
         }
     }
-    fn new_director(id:u32, salary:f32, services:Vec<JobService>) -> Worker{
+    fn new_director(id:u32, services:Vec<JobService>) -> Worker{
         let tmp = ServiceDirector{services};
         let tmp2 = WorkerEnum::ServiceDirector(tmp);
         Worker{
+            job: tmp2,            
+            category: JobCategory::Director,
             id,
-            salary,
-            job: tmp2,
+            salary: 300.0,            
         }
     }
-    fn new_manager(id:u32, salary:f32, services:Vec<JobService>, under_team:Vec<WorkerEnum>) -> Worker{
+    fn new_manager(id:u32, services:Vec<JobService>, under_team:Vec<WorkerEnum>) -> Worker{
         let tmp = TeamManager{services, under_team};
         let tmp2 = WorkerEnum::TeamManager(tmp);
         Worker{
+            job: tmp2,            
+            category: JobCategory::Executive,
             id,
-            salary,
-            job: tmp2,
+            salary: 200.0,            
         }
     }
     fn show(self){
@@ -211,6 +221,17 @@ impl fmt::Display for JobService{
             JobService::Operations => write!(f, "Operations"),
             JobService::General => write!(f, "General"),
             JobService::Commercial => write!(f, "Commercial"),
+            _ => write!(f, "error")
+        }
+    }
+}
+
+impl fmt::Display for JobCategory{
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self{
+            JobCategory::Director => write!(f, "Director"),
+            JobCategory::Executive => write!(f, "Executive"),
+            JobCategory::Technician => write!(f, "Technician"),            
             _ => write!(f, "error")
         }
     }
@@ -236,22 +257,9 @@ impl fmt::Display for WorkerEnum{
 
 impl fmt::Display for Worker{
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let job = match self.job{ // booooring
-            WorkerEnum::ServiceDirector(_) => "ServiceDirector",
-            WorkerEnum::TeamManager(_) => "TeamManager",
-            WorkerEnum::PurchasingManager(_) => "PurchasingManager",
-            WorkerEnum::LogisticsAgent(_) => "LogisticsAgent",
-            WorkerEnum::ProductionAgent(_) => "ProductionAgent",
-            WorkerEnum::QualityManager(_) => "QualityManager",
-            WorkerEnum::HumanResources(_) => "HumanResources",
-            WorkerEnum::OfficeManager(_) => "OfficeManager",
-            WorkerEnum::Commercial(_) => "Commercial",
-            WorkerEnum::MarketingManager(_) => "MarketingManager",
-        };
-        // -
         match &self.job {
             WorkerEnum::ServiceDirector(sd) => {
-                write!(f, "Cet employé est un {} n°{} et gagne {} euros\n", job, self.id, self.salary);
+                write!(f, "Cet employé {} est un {} n°{} et gagne {} euros\n", self.category, self.job, self.id, self.salary);
                 write!(f, "Ce directeur dirige les services suivant : ");
                 for element in &sd.services{
                     write!(f, "{}, ", element);
@@ -259,7 +267,7 @@ impl fmt::Display for Worker{
                 write!(f, "\nFin de la liste\n");
             }
             WorkerEnum::TeamManager(tm) => {
-                write!(f, "Cet employé est un {} n°{} et gagne {} euros\n", job, self.id, self.salary);
+                write!(f, "Cet employé {} est un {} n°{} et gagne {} euros\n", self.category, self.job, self.id, self.salary);
                 write!(f, "Ce manager dirige les services suivant : ");
                 for element in &tm.services{
                     write!(f, "{}, ", element);
@@ -273,7 +281,7 @@ impl fmt::Display for Worker{
             _ => {}
         }
         // -
-        write!(f, "Cet employé est un {} n°{} et gagne {} euros", job, self.id, self.salary)
+        write!(f, "Cet employé {} est un {} n°{} et gagne {} euros", self.category, self.job, self.id, self.salary)
     }
 }
 /*
@@ -654,15 +662,15 @@ fn main(){
     println!("aaa");*/
 
     // test office API/display
-    let worker0 = Worker::new(1, 35000.0, WorkerEnum::LogisticsAgent(LogisticsAgent));
+    let worker0 = Worker::new(1, WorkerEnum::LogisticsAgent(LogisticsAgent));
     let mut patate = Office::new(OfficeType::Storage(None), false, vec![worker0],12,12,12,12,12);
     // println!("{:?}", patate);
     // println!("{}", patate);
 
-    let worker1 = Worker::new(1, 35000.0, WorkerEnum::LogisticsAgent(LogisticsAgent));
+    let worker1 = Worker::new(1, WorkerEnum::LogisticsAgent(LogisticsAgent));
 
-    let director1 = Worker::new_director(2,2000.0, vec![JobService::General]);
-    let manager1 = Worker::new_manager(1, 2.0, vec![JobService::Operations], vec![WorkerEnum::Commercial(Commercial)]);
+    let director1 = Worker::new_director(2, vec![JobService::General]);
+    let manager1 = Worker::new_manager(1, vec![JobService::Operations], vec![WorkerEnum::Commercial(Commercial)]);
     //println!("{:?}", director1);
     //println!("{:?}", manager1);
     println!("{}", director1);
@@ -670,12 +678,12 @@ fn main(){
 
     // ----------------------------------
     let commercial1: Commercial = Commercial {}; // hardcodé en fait
-    let commercial2 = Worker::new(5, 154.0, WorkerEnum::Commercial((Commercial)));
+    let commercial2 = Worker::new(5, WorkerEnum::Commercial((Commercial)));
     if let WorkerEnum::Commercial(commercial) = commercial2.job {
         let ttt = commercial.prospecter();
     } // bonne facon de faire 
     // ------
-    let commercial3 = Worker::new(5, 154.0, WorkerEnum::Commercial(Commercial));
+    let commercial3 = Worker::new(5, WorkerEnum::Commercial(Commercial));
     if let WorkerEnum::Commercial(commercial) = &commercial3.job {
         let yyy = commercial.prospecter();
     } // bonne facon de faire avec ref
@@ -693,7 +701,7 @@ fn main(){
     println!("{:?}", a);
 
     // test stockage ---------------------------------------
-    let ouvrier = Worker::new(5,5.0,WorkerEnum::LogisticsAgent((LogisticsAgent)));
+    let ouvrier = Worker::new(5, WorkerEnum::LogisticsAgent((LogisticsAgent)));
     let mut entrepot = Office::new(OfficeType::Storage((None)), false, vec![ouvrier], 6,6,6,6,6);
     /*
     if let WorkerEnum::LogisticsAgent(ref logistic_agent) = ouvrier.job{
