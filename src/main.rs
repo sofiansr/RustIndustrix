@@ -585,10 +585,10 @@ impl HumanResources{
     // fn prospecter(poste)
     // donc pas néant mais un métier
     // pas forcément les même metiers (3 métiers diff)
-    fn prospecter(profiles: Vec<WorkerEnum>) -> Result<Vec<Profile>, String>{
+    fn prospecter(&self, profiles: Vec<WorkerEnum>) -> Result<Vec<Profile>, String>{
         // vec![Profile{}, Profile{}, Profile{}]
         // todo!()
-        if profiles.len() > 3 || profiles.len() < 0{
+        if profiles.len() > 3 || profiles.len() == 0{
             return Err("too much or not enough profiles".to_string())
         }
         let mut lst: Vec<Profile> = Vec::new();
@@ -597,8 +597,102 @@ impl HumanResources{
         }
         Ok(lst)
     }
-    fn hire(profile: Profile) -> Worker{
-        Worker::new(999, 654890.564, profile.potential_job)
+    fn hire(&self, profile: Profile, offices: Vec<Office>) -> Result<Worker, String>{
+        for element in offices{
+            match profile.potential_job{
+                WorkerEnum::ServiceDirector(_) | WorkerEnum::TeamManager(_) | WorkerEnum::PurchasingManager(_)
+                | WorkerEnum::QualityManager(_) | WorkerEnum::HumanResources(_) | WorkerEnum::OfficeManager(_) 
+                | WorkerEnum::Commercial(_) | WorkerEnum::MarketingManager(_) => {
+                    // directeurs et cadres
+                    match element.office{
+                        OfficeType::Office =>{
+                            // Ok
+                            if !element.is_furnished{
+                                // return Err("Not furnished".to_string());
+                                continue;
+                            }
+                            let mut total = 0;
+                            for worker in &element.workers{
+                                match worker.category{
+                                    JobCategory::Director => total += 30,
+                                    JobCategory::Executive => total +=10,
+                                    _ => {},
+                                }
+                            }
+                            match profile.potential_job{
+                                WorkerEnum::ServiceDirector(_) =>{
+                                    if total+30 > 320{
+                                        continue;
+                                    }
+                                }
+                                _ =>{
+                                    if total+10 >320{
+                                        continue;
+                                    }
+                                }
+                            }
+                            if(total >= 320){
+                                // pas de place
+                                // return Err("Not enough space".to_string());
+                                continue;
+                            }
+                            // si tjr pas d'erreur arrivée ici, c'est un bureau adéquat
+                            // element.workers.push(Worker::new(456, profile.potential_job));
+                            return Ok(Worker::new(999, profile.potential_job));
+                        }
+                        _ =>{
+                            // pas ok (pas de bureau adéquat dispo)
+                            // return Err("No adequate Office".to_string());
+                            continue;
+                        }
+                    }
+                }
+                WorkerEnum::LogisticsAgent(_) | WorkerEnum::ProductionAgent(_) => {
+                    // techniciens
+                    match &element.office{
+                        OfficeType::Workshop => {
+                            // Ok
+                            if !element.is_furnished{
+                                // err
+                                continue;
+                            }
+                            let mut total = 0;
+                            for worker in &element.workers{
+                                match worker.category{
+                                    JobCategory::Technician => total += 50,
+                                    _ => {},
+                                }
+                            }
+                            if(total >= 200){
+                                // pas de place
+                                // err
+                                continue;
+                            }
+                            return Ok(Worker::new(999, profile.potential_job));
+                        }
+                        OfficeType::Storage(oui ) => {
+                            if !element.is_furnished{
+                                // err
+                                continue;
+                            }
+                            if element.workers.len() >=1{
+                                // 1 technicien max par entrepot
+                                // return Err("Already a technician there".to_string());
+                                continue;
+                            }
+                            return Ok(Worker::new(999, profile.potential_job));
+                        }
+                        _ => {
+                            // pas ok (pas de bureau adéquat dispo)
+                            // return Err("Pas de bureau adéquat dispo".to_string());
+                            continue;
+                        }
+                    }
+                }
+            }
+        }
+        // Ok(Worker::new(999, profile.potential_job))
+        return Err("Pas de bureau adéquat dispo".to_string());
     }
 }
 
@@ -722,5 +816,44 @@ fn main(){
         println!("Products: {:?}", storage.products);
         println!("Components: {:?}", storage.components);
         println!("{}", storage);
+    }
+
+    // test HR -------------------------------
+    let mut hr = Worker::new(456, WorkerEnum::HumanResources(HumanResources));
+    let mut hr_wanted = vec![WorkerEnum::QualityManager(QualityManager)];
+    if let WorkerEnum::HumanResources(hum) = &hr.job {
+        match hum.prospecter(hr_wanted) {
+            Ok(profils) => {
+                /*
+                // profil_ref est une référence vers le Profile dans le Vec, pas de move
+                let profil_ref = &profils[0];
+                // pour lire le WorkerEnum à l'intérieur sans le déplacer :
+                println!("Premier profil: {:?}", &profil_ref.potential_job);
+                // ...utiliser profil_ref en lecture uniquement...
+                let marchepas = Profile{potential_job:WorkerEnum::QualityManager(QualityManager)};
+                match hum.hire(profil_ref, vec![Office::new(OfficeType::Office, true, Vec::new(), 78, 78, 78, 78, 78)]){
+                    Ok(rrr) => {
+                        println!("{}", rrr);
+                    }
+                    Err(str) =>{
+                        println!("{}", str);
+                    }
+                }
+                */
+                for profil in profils{
+                    match hum.hire(profil, vec![Office::new(OfficeType::Office, true, Vec::new(), 78, 78, 78, 78, 78)]){
+                        Ok(rrr) => {
+                            println!("{}", rrr);
+                        }
+                        Err(str) =>{
+                            println!("{}", str);
+                        }
+                    }
+                }
+            }
+            Err(e) => {
+                println!("Erreur lors du recrutement: {}", e);
+            }
+        }
     }
 }
