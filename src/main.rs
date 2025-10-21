@@ -212,6 +212,20 @@ impl Worker{
     fn show(self){
         println!("{}", self);
     }
+    fn prospecter(&self) -> Customer{ 
+        //1
+        self.job.prospecter().unwrap()
+    }
+}
+
+impl WorkerEnum{
+    fn prospecter(&self) -> Result<Customer,()>{
+        // 2
+        match self{
+            WorkerEnum::Commercial(c) => Ok(c.prospecter()),
+            _ => Err(())
+        }
+    }
 }
 
 impl fmt::Display for JobService{
@@ -773,6 +787,15 @@ fn main(){
     // ----------------------------------
     let commercial1: Commercial = Commercial {}; // hardcodé en fait
     let commercial2 = Worker::new(5, WorkerEnum::Commercial((Commercial)));
+    {
+        // en vrai ça marche mais faut écrire un pavé dans impl Worker
+        // donc soit ça soit if let
+        let araar = commercial2.prospecter();
+        println!();
+        println!("{}", commercial2);
+        println!("{}", araar);
+        println!();
+    }
     if let WorkerEnum::Commercial(commercial) = commercial2.job {
         let ttt = commercial.prospecter();
     } // bonne facon de faire 
