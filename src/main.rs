@@ -109,7 +109,7 @@ struct Component;
 #[derive(Debug)]
 struct Storage{
     storage_left: usize,
-    agent: LogisticsAgent,
+    // agent: LogisticsAgent,
     products: Vec<Product>,
     components: Vec<Component>,
     // total storage = 1*nb_composant+2*nb_products <=100
@@ -420,7 +420,7 @@ impl Office{
                         None => {
                             OfficeType::Storage(Some(Storage{
                                 storage_left:100,
-                                agent: LogisticsAgent,
+                                // agent: LogisticsAgent,
                                 products:Vec::new(),
                                 components:Vec::new(),
                             }))
@@ -547,15 +547,22 @@ impl Commercial{
 }
 
 impl LogisticsAgent{
-    fn stocker(&self, components: Vec<Component>, products: Vec<Product>, warehouse: &mut Storage) -> Result<(), String> {
+    fn stocker(&self, components: Vec<Component>, products: Vec<Product>, warehouse: &mut Office) -> Result<(), String> {
         let total = components.len() + 2*products.len();
         if total > 100{
             return Err(String::from("pas assez de place"));
             // je sais pas pourquoi le return est obligé
         }
+        if let OfficeType::Storage(Some(ref mut storage)) = warehouse.office{
+            storage.storage_left -= total;
+            storage.products.extend(products);
+            storage.components.extend(components);
+        }
+        /*
         warehouse.storage_left -= total;
         warehouse.products.extend(products);
         warehouse.components.extend(components);
+        */
         Ok(())
     }
 }
@@ -821,6 +828,7 @@ fn main(){
     let ouvrier = Worker::new(5, WorkerEnum::LogisticsAgent((LogisticsAgent)));
     let mut entrepot = Office::new(OfficeType::Storage((None)), false, vec![ouvrier], 6,6,6,6,6);
     /*
+    // attention changement de type de warehouse, cette ligne va peut etre crash quand tu decommente :
     if let WorkerEnum::LogisticsAgent(ref logistic_agent) = ouvrier.job{
         if let OfficeType::Storage(Some(ref mut storage)) = entrepot.office{
             println!("{:?}", storage);
