@@ -1,51 +1,53 @@
-use std::{fmt, mem, path::Components}; // display  // todo: check error for "fn produce" : path::Components
+use std::{fmt, marker, mem, path::Components}; // display  // todo: check error for "fn produce" : path::Components
 use rand::Rng; // random number 
+mod consts; // game constants
+mod displays; // impl fmt::Display for Struct
 
-#[derive(Debug)]
-struct ServiceDirector{
+#[derive(Debug, Clone)]
+pub struct ServiceDirector{
     services: Vec<JobService>,
 }
 
-#[derive(Debug)]
-struct TeamManager{
+#[derive(Debug, Clone)]
+pub struct TeamManager{
     services: Vec<JobService>,
     under_team: Vec<WorkerEnum>
 }
 
-#[derive(Debug)]
-struct PurchasingManager;
+#[derive(Debug, Clone)]
+pub struct PurchasingManager;
 
-#[derive(Debug)]
-struct LogisticsAgent;
+#[derive(Debug, Clone)]
+pub struct LogisticsAgent;
 
-#[derive(Debug)]
-struct ProductionAgent;
+#[derive(Debug, Clone)]
+pub struct ProductionAgent;
 
-#[derive(Debug)]
-struct QualityManager;
+#[derive(Debug, Clone)]
+pub struct QualityManager;
 
-#[derive(Debug)]
-struct HumanResources;
+#[derive(Debug, Clone)]
+pub struct HumanResources;
 
-#[derive(Debug)]
-struct OfficeManager;
+#[derive(Debug, Clone)]
+pub struct OfficeManager;
 
-#[derive(Debug)]
-struct Commercial;
+#[derive(Debug, Clone)]
+pub struct Commercial;
 
-#[derive(Debug)]
-struct MarketingManager;
+#[derive(Debug, Clone)]
+pub struct MarketingManager;
 
-#[derive(Debug)]
-struct Worker{
+#[derive(Debug, Clone)]
+pub struct Worker{
     job: WorkerEnum,
     category: JobCategory,
     id: u32,
     salary: f32,
 }
 
-#[derive(Debug)]
-enum WorkerEnum{
+#[derive(Debug, Clone)]
+pub enum WorkerEnum{
     ServiceDirector(ServiceDirector),
     TeamManager(TeamManager),
     PurchasingManager(PurchasingManager),
@@ -58,27 +60,26 @@ enum WorkerEnum{
     MarketingManager(MarketingManager),
 }
 
-#[derive(Debug)]
-enum JobService{
+#[derive(Debug, Clone)]
+pub enum JobService{
     Versatile,
     Operations,
     General,
     Commercial,
 }
-
-#[derive(Debug)]
-enum JobCategory{
+#[derive(Debug, Clone)]
+pub enum JobCategory{
     Director,
     Executive,
     Technician,
 }
 
-struct Profile{
+pub struct Profile{
     potential_job: WorkerEnum,
 }
 
 #[derive(Debug)]
-struct Office{
+pub struct Office{
     office: OfficeType,
     //storage: Option<Storage>, // 
     is_furnished: bool,
@@ -91,7 +92,7 @@ struct Office{
 }
 
 #[derive(Debug)]
-enum OfficeType{
+pub enum OfficeType{
     // OpenSpace, an open space is included in a office
     Office,
     Workshop,
@@ -100,14 +101,14 @@ enum OfficeType{
 }
 
 #[derive(Debug)]
-struct Product;
+pub struct Product;
 
 #[derive(Debug, Clone)]
-struct Component;
+pub struct Component;
 
 // composants vs produit par rapport à la place
 #[derive(Debug)]
-struct Storage{
+pub struct Storage{
     storage_left: usize,
     // agent: LogisticsAgent,
     products: Vec<Product>,
@@ -116,7 +117,7 @@ struct Storage{
 }
 
 #[derive(Debug)]
-struct Customer{
+pub struct Customer{
     id: u32,
     // orders: Vec<Order>,
     order: Option<Order>,   // a client can have either no order or one order
@@ -124,7 +125,7 @@ struct Customer{
 
 //1 seul type de compo
 #[derive(Debug)]
-struct Order{
+pub struct Order{
     quantity: u32,
     // components: MaterialType, // components needed for the product XX
     // suppliers: Supplier, // which we buy to the suppliers XX
@@ -138,7 +139,7 @@ struct Order{
 // macro "!" "todo!()"=pass
 
 #[derive(Debug)]
-struct Supplier{
+pub struct Supplier{
     quantity_available: u32,
     // is_busy: bool
     // or state: state
@@ -228,76 +229,6 @@ impl WorkerEnum{
     }
 }
 
-impl fmt::Display for JobService{
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self{
-            JobService::Versatile => write!(f, "Versatile"),
-            JobService::Operations => write!(f, "Operations"),
-            JobService::General => write!(f, "General"),
-            JobService::Commercial => write!(f, "Commercial"),
-            _ => write!(f, "error")
-        }
-    }
-}
-
-impl fmt::Display for JobCategory{
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self{
-            JobCategory::Director => write!(f, "Director"),
-            JobCategory::Executive => write!(f, "Executive"),
-            JobCategory::Technician => write!(f, "Technician"),            
-            _ => write!(f, "error")
-        }
-    }
-}
-
-impl fmt::Display for WorkerEnum{
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self{
-            WorkerEnum::ServiceDirector(_) => write!(f, "ServiceDirector"),
-            WorkerEnum::TeamManager(_) => write!(f, "TeamManager"),
-            WorkerEnum::PurchasingManager(_) => write!(f, "PurchasingManager"),
-            WorkerEnum::LogisticsAgent(_) => write!(f, "LogisticsAgent"),
-            WorkerEnum::ProductionAgent(_) => write!(f, "ProductionAgent"),
-            WorkerEnum::QualityManager(_) => write!(f, "QualityManager"),
-            WorkerEnum::HumanResources(_) => write!(f, "HumanResources"),
-            WorkerEnum::OfficeManager(_) => write!(f, "OfficeManager"),
-            WorkerEnum::Commercial(_) => write!(f, "Commercial"),
-            WorkerEnum::MarketingManager(_) => write!(f, "MarketingManager"),
-            _ => write!(f, "error")
-        }
-    }
-}
-
-impl fmt::Display for Worker{
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match &self.job {
-            WorkerEnum::ServiceDirector(sd) => {
-                write!(f, "Cet employé {} est un {} n°{} et gagne {} euros\n", self.category, self.job, self.id, self.salary);
-                write!(f, "Ce directeur dirige les services suivant : ");
-                for element in &sd.services{
-                    write!(f, "{}, ", element);
-                }
-                write!(f, "\nFin de la liste\n");
-            }
-            WorkerEnum::TeamManager(tm) => {
-                write!(f, "Cet employé {} est un {} n°{} et gagne {} euros\n", self.category, self.job, self.id, self.salary);
-                write!(f, "Ce manager dirige les services suivant : ");
-                for element in &tm.services{
-                    write!(f, "{}, ", element);
-                }
-                write!(f, "\nCe manager manage les métiers suivant : ");
-                for element in &tm.under_team{
-                    write!(f, "{}, ", element);
-                }
-                write!(f, "\nFin de la liste\n");                
-            }
-            _ => {}
-        }
-        // -
-        write!(f, "Cet employé {} est un {} n°{} et gagne {} euros", self.category, self.job, self.id, self.salary)
-    }
-}
 /*
 impl WorkerEnum{
     fn new(metier: WorkerEnum, id:u32, salary:f32) -> WorkerEnum{
@@ -373,31 +304,6 @@ impl Customer{
     }
 }
 
-impl fmt::Display for Order{
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "Cette commande contient {} produits, démarrée le {} mois, à rendre dans {} mois, et coûte {} euros", self.quantity, self.start_time, self.deadline, self.price)
-    }
-}
-
-impl fmt::Display for Customer{
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        /*
-        write!(f, "Client n°{}, liste de commandes :", self.id);
-        for element in &self.orders{
-            write!(f, "\n{}", element);
-        }
-        write!(f, "\nListe de commande terminée")
-        */
-        //write!(f, "test {}", self.id)
-        write!(f, "Client n°{}, commande actuelle: \n", self.id);
-        match &self.order{
-            Some(a) => write!(f, "Quantité:{}, date de début:{}, deadline:{}, prix:{}", a.quantity, a.start_time, a.deadline, a.price),
-            None => write!(f, "Pas de commande")
-        }
-        // write!(f, "Quantité:{}, date de début:{}, deadline:{}, prix:{}", self.order.as_ref().unwrap().quantity, self.order.as_ref().unwrap().start_time, self.order.as_ref().unwrap().deadline, self.order.as_ref().unwrap().price)
-    }
-}
-
 impl Office{
     fn new(office: OfficeType, is_furnished: bool, workers : Vec<Worker>, space_per_worker: u32, material_per_worker: u32, mensual_space_cost: u32, mensual_cost: u32, one_shot_cost: u32) -> Office{
         match office{
@@ -456,30 +362,6 @@ impl Office{
     }
 }
 
-impl fmt::Display for Office{
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let type_office = match self.office{
-            // OfficeType::OpenSpace => "OpenSpace",
-            OfficeType::Office => "Office",
-            OfficeType::Workshop => "Workshop",
-            OfficeType::Storage(_) => "Storage",
-        };
-        write!(f, "Ce bâtiment est un {}, avec les employés suivant dedans :\n", type_office);
-        for element in &self.workers{
-            write!(f, "{}, ", element);
-        }
-        write!(f, "\nAménagé:{}, {} place par employé, {} matériaux par employé, coûte mensuellement {} espaces, coûte mensuellement {} euros, 
-            et à couté {} euros lors de son aménagement",
-            self.is_furnished, self.space_per_worker, self.material_per_worker, self.mensual_space_cost, self.mensual_cost, self.one_shot_cost)
-    }
-}
-
-impl fmt::Display for Storage{
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "Place restantes : {},  nombre de composants : {}, nombre de produits : {}", self.storage_left, self.products.len(), self.components.len())
-    }
-}
-
 impl Supplier{
     fn new(quantity_available: u32) -> Supplier{
         Supplier{
@@ -491,12 +373,6 @@ impl Supplier{
     }
     fn show(&self){
         println!("{}", &self);
-    }
-}
-
-impl fmt::Display for Supplier{
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "Ce fournisseur possède {} composant(s)", self.quantity_available)
     }
 }
 
@@ -618,7 +494,7 @@ impl HumanResources{
         }
         Ok(lst)
     }
-    fn hire(&self, profile: Profile, offices: Vec<Office>) -> Result<Worker, String>{
+    fn hire(&self, profile: Profile, offices: &Vec<Office>) -> Result<Worker, String>{
         for element in offices{
             match profile.potential_job{
                 WorkerEnum::ServiceDirector(_) | WorkerEnum::TeamManager(_) | WorkerEnum::PurchasingManager(_)
@@ -659,7 +535,7 @@ impl HumanResources{
                             }
                             // si tjr pas d'erreur arrivée ici, c'est un bureau adéquat
                             // element.workers.push(Worker::new(456, profile.potential_job));
-                            return Ok(Worker::new(999, profile.potential_job));
+                            return Ok(Worker::new(999, profile.potential_job.clone()));
                         }
                         _ =>{
                             // pas ok (pas de bureau adéquat dispo)
@@ -689,7 +565,7 @@ impl HumanResources{
                                 // err
                                 continue;
                             }
-                            return Ok(Worker::new(999, profile.potential_job));
+                            return Ok(Worker::new(999, profile.potential_job.clone()));
                         }
                         OfficeType::Storage(oui ) => {
                             if !element.is_furnished{
@@ -701,7 +577,7 @@ impl HumanResources{
                                 // return Err("Already a technician there".to_string());
                                 continue;
                             }
-                            return Ok(Worker::new(999, profile.potential_job));
+                            return Ok(Worker::new(999, profile.potential_job.clone()));
                         }
                         _ => {
                             // pas ok (pas de bureau adéquat dispo)
@@ -753,7 +629,7 @@ impl OfficeManager{
     }
 }
 
-struct Company{
+pub struct Company{
     money: u64,
     monthly_costs : i64,
     offices: Vec<Office>,
@@ -765,8 +641,26 @@ struct Company{
 }
 
 // api pour attraper un employé d'un type
+impl Company{
+    fn search_worker(&self, job: WorkerEnum) -> Option<&Worker>{
+        for worker in &self.workers{
+            // cf Jean (merci)
+            if std::mem::discriminant(&job) == std::mem::discriminant(&worker.job) {
+                return Some(worker)
+            }
+        }
+        None
+    }
+    fn buy(&self, money: u64){
+        todo!();
+    }
+    fn next_month(&self){
+        todo!();
+    }
+}
 
 fn main(){
+    /*
     /*
     let office = OfficeType::OpenSpace;
     let mut entrepot = Office::new(office, vec![], 1, 2, 3, 4, 7);
@@ -887,4 +781,79 @@ fn main(){
             }
         }
     }
+    */
+
+    // --------------------------------------------------------------------------------------- 
+    // GAME START CONDITIONS
+    let mut exail = Company{
+        money: 20000,
+        monthly_costs: 320+200+200,
+        offices: {
+            vec![
+                // Office::new(office, is_furnished, workers, space_per_worker, material_per_worker, mensual_space_cost, mensual_cost, one_shot_cost)
+                Office::new(OfficeType::Office, true, Vec::new(), 10+30, 50+30, 1, 320, 800),
+                Office::new(OfficeType::Workshop, true, Vec::new(), 50, 200, 1, 200, 800),
+                Office::new(OfficeType::Storage(None), true, Vec::new(), 200, 100, 1, 200, 800)                
+            ]},
+        profiles: Vec::new(),
+        workers:{
+            vec![
+                Worker::new(1, WorkerEnum::PurchasingManager(PurchasingManager)),
+                Worker::new(2, WorkerEnum::LogisticsAgent(LogisticsAgent)),
+                Worker::new(3, WorkerEnum::ProductionAgent(ProductionAgent)),
+                Worker::new(4, WorkerEnum::HumanResources(HumanResources)),
+                Worker::new(5, WorkerEnum::Commercial(Commercial))
+            ]},
+        customers: Vec::new(),
+        suppliers: Vec::new(),
+        months_passed: 0            
+    };
+    exail.offices[0].workers.push(exail.workers[0].clone());
+    exail.offices[2].workers.push(exail.workers[1].clone());
+    exail.offices[1].workers.push(exail.workers[2].clone());
+    exail.offices[0].workers.push(exail.workers[3].clone());
+    exail.offices[0].workers.push(exail.workers[4].clone());
+
+
+    let commercial = exail.search_worker(WorkerEnum::Commercial(Commercial));
+    println!("{:?}", commercial);
+    match commercial{
+        Some(aaa) => println!("lets gooo"),
+        None => println!("pas lets goooo")
+    }
+    if let WorkerEnum::Commercial(c) = &commercial.unwrap().job {
+        // you are a Commercial in this scope
+        let mut client = c.prospecter();
+        //println!("oiu");
+        println!("{:?}", client);
+        // println!("{}", exail.customers[0]);
+        c.vendre(&mut client, exail.months_passed);
+        exail.customers.push(client); // obligé de vendre puis push parce que push prend la pleine pro de client
+        println!("{:?}", exail.customers[0]);
+    }
+
+    let human: Option<&Worker> = exail.search_worker(WorkerEnum::HumanResources(HumanResources));
+    println!("{:?}", human);
+    match human{
+        Some(aaa) => println!("lets gooo"),
+        None => println!("pas lets goooo")
+    }
+    if let WorkerEnum::HumanResources(hr) = &human.unwrap().job {
+        // you are a HR in this scope
+        let lst_profiles_wanted = vec![WorkerEnum::OfficeManager(OfficeManager), WorkerEnum::MarketingManager(MarketingManager)];
+        let profiles_wanted = hr.prospecter(lst_profiles_wanted);
+        for profile in profiles_wanted.unwrap(){
+            let offices = exail.offices;
+           // let tmp = hr.hire(profile, &exail.offices);
+           // exail.workers.push(tmp.unwrap());
+        }
+        /*
+        for profile in profiles.unwrap(){ 
+            exail.profiles.push(profile);
+        }
+        */ 
+    }
+
+
+
 }
