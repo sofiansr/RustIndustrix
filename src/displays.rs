@@ -7,7 +7,6 @@ impl fmt::Display for JobService{
             JobService::Operations => write!(f, "Operations"),
             JobService::General => write!(f, "General"),
             JobService::Commercial => write!(f, "Commercial"),
-            _ => write!(f, "error")
         }
     }
 }
@@ -18,7 +17,6 @@ impl fmt::Display for JobCategory{
             JobCategory::Director => write!(f, "Director"),
             JobCategory::Executive => write!(f, "Executive"),
             JobCategory::Technician => write!(f, "Technician"),            
-            _ => write!(f, "error")
         }
     }
 }
@@ -36,7 +34,6 @@ impl fmt::Display for WorkerEnum{
             WorkerEnum::OfficeManager(_) => write!(f, "OfficeManager"),
             WorkerEnum::Commercial(_) => write!(f, "Commercial"),
             WorkerEnum::MarketingManager(_) => write!(f, "MarketingManager"),
-            _ => write!(f, "error")
         }
     }
 }
@@ -96,13 +93,13 @@ impl fmt::Display for Customer{
     }
 }
 
-impl fmt::Display for Office{
+impl fmt::Display for Building{
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let type_office = match self.office{
-            // OfficeType::OpenSpace => "OpenSpace",
-            OfficeType::Office => "Office",
-            OfficeType::Workshop => "Workshop",
-            OfficeType::Storage(_) => "Storage",
+        let type_office = match self.category{
+            // BuildingCategory::OpenSpace => "OpenSpace",
+            BuildingCategory::Office => "Office",
+            BuildingCategory::Workshop => "Workshop",
+            BuildingCategory::Storage(_) => "Storage",
         };
         write!(f, "Ce bâtiment est un {}, avec les employés suivant dedans :\n", type_office);
         for element in &self.workers{

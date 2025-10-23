@@ -1,4 +1,4 @@
-use std::{fmt, marker, mem, path::Components}; // display  // todo: check error for "fn produce" : path::Components
+use std::{fmt, cell::RefCell, sync::Arc, mem, path::Components}; // display  // todo: check error for "fn produce" : path::Components
 use rand::Rng; // random number 
 mod consts; // game constants
 mod displays; // impl fmt::Display for Struct
@@ -80,11 +80,11 @@ pub struct Profile{
 }
 
 #[derive(Debug, Clone)]
-pub struct Office{
-    office: OfficeType,
+pub struct Building{
+    category: BuildingCategory,
     //storage: Option<Storage>, // 
     is_furnished: bool,
-    workers: Vec<Worker>,
+    workers: Vec<Arc<Worker>>,
     space_per_worker: u32,
     material_per_worker: u32,
     mensual_space_cost: u32, // ?
@@ -94,7 +94,7 @@ pub struct Office{
 
 
 #[derive(Debug, Clone)]
-pub enum OfficeType{
+pub enum BuildingCategory{
     // OpenSpace, an open space is included in a office
     Office,
     Workshop,
@@ -306,14 +306,14 @@ impl Customer{
     }
 }
 
-impl Office{
-    fn new(office: OfficeType, is_furnished: bool, workers : Vec<Worker>, space_per_worker: u32, material_per_worker: u32, mensual_space_cost: u32, mensual_cost: u32, one_shot_cost: u32) -> Office{
-        match office{
+impl Building{
+    fn new(category: BuildingCategory, is_furnished: bool, workers : Vec<Arc<Worker>>, space_per_worker: u32, material_per_worker: u32, mensual_space_cost: u32, mensual_cost: u32, one_shot_cost: u32) -> Building{
+        match category{
             // if user wants a new storage building
-            OfficeType::Storage(storage) => {
-                Office{
+            BuildingCategory::Storage(storage) => {
+                Building{
                     /*
-                    office: OfficeType::Storage(Some(Storage{
+                    office: BuildingCategory::Storage(Some(Storage{
                         storage_left:100,
                         agent: LogisticsAgent,
                         products:Vec::new(),
@@ -321,12 +321,12 @@ impl Office{
                     })),
                    */
                     // if an existing storage is provided, use it, otherwise create it
-                    office: match storage {
+                    category: match storage {
                         Some(storage) => {
-                            OfficeType::Storage(Some(storage))
+                            BuildingCategory::Storage(Some(storage))
                         },
                         None => {
-                            OfficeType::Storage(Some(Storage{
+                            BuildingCategory::Storage(Some(Storage{
                                 storage_left:100,
                                 // agent: LogisticsAgent,
                                 products:Vec::new(),
@@ -345,8 +345,8 @@ impl Office{
             }
             // if he wants a office, etc... :
             _ =>{
-                Office{
-                    office,
+                Building{
+                    category,
                     //storage: None, //
                     is_furnished,
                     workers,
@@ -393,7 +393,7 @@ impl Commercial{
         };
         customer.order = Some(commande);
     }
-    fn livrer(&self, customer: &mut Customer, products: Vec<Product>, time:u32) -> Result<u32,String>{
+    fn livrer(&self, customer: &mut Customer, _products: Vec<Product>, time:u32) -> Result<u32,String>{
         // todo!()
         /*
         let order = customer.order;
@@ -425,13 +425,13 @@ impl Commercial{
 }
 
 impl LogisticsAgent{
-    fn stocker(&self, components: Vec<Component>, products: Vec<Product>, warehouse: &mut Office) -> Result<(), String> {
+    fn stocker(&self, components: Vec<Component>, products: Vec<Product>, warehouse: &mut Building) -> Result<(), String> {
         let total = components.len() + 2*products.len();
         if total > 100{
             return Err(String::from("pas assez de place"));
             // je sais pas pourquoi le return est obligé
         }
-        if let OfficeType::Storage(Some(ref mut storage)) = warehouse.office{
+        if let BuildingCategory::Storage(Some(ref mut storage)) = warehouse.category{
             storage.storage_left -= total;
             storage.products.extend(products);
             storage.components.extend(components);
@@ -467,7 +467,7 @@ impl PurchasingManager{
             quantity_available: 10,
         }
     }
-    fn buy(quantity_wanted : u32, supplier: &mut Supplier, money: u32) -> Vec<Component>{
+    fn buy(quantity_wanted : u32, supplier: &mut Supplier, _money: u32) -> Vec<Component>{
         //supplier.quantity_available -= 10;
         // buy QUE ce qu'on a besoin (limité a 10)
         // vec![Component{};10]
@@ -496,15 +496,15 @@ impl HumanResources{
         }
         Ok(lst)
     }
-    fn hire(&self, profile: Profile, offices: &Vec<Office>) -> Result<Worker, String>{
-        for element in offices{
+    fn hire(&self, profile: Profile, building: &Vec<Building>) -> Result<Worker, String>{
+        for element in building{
             match profile.potential_job{
                 WorkerEnum::ServiceDirector(_) | WorkerEnum::TeamManager(_) | WorkerEnum::PurchasingManager(_)
                 | WorkerEnum::QualityManager(_) | WorkerEnum::HumanResources(_) | WorkerEnum::OfficeManager(_) 
                 | WorkerEnum::Commercial(_) | WorkerEnum::MarketingManager(_) => {
                     // directeurs et cadres
-                    match element.office{
-                        OfficeType::Office =>{
+                    match element.category{
+                        BuildingCategory::Office =>{
                             // Ok
                             if !element.is_furnished{
                                 // return Err("Not furnished".to_string());
@@ -530,7 +530,7 @@ impl HumanResources{
                                     }
                                 }
                             }
-                            if(total >= 320){
+                            if total >= 320 {
                                 // pas de place
                                 // return Err("Not enough space".to_string());
                                 continue;
@@ -548,8 +548,8 @@ impl HumanResources{
                 }
                 WorkerEnum::LogisticsAgent(_) | WorkerEnum::ProductionAgent(_) => {
                     // techniciens
-                    match &element.office{
-                        OfficeType::Workshop => {
+                    match &element.category{
+                        BuildingCategory::Workshop => {
                             // Ok
                             if !element.is_furnished{
                                 // err
@@ -562,14 +562,14 @@ impl HumanResources{
                                     _ => {},
                                 }
                             }
-                            if(total >= 200){
+                            if total >= 200 {
                                 // pas de place
                                 // err
                                 continue;
                             }
                             return Ok(Worker::new(999, profile.potential_job.clone()));
                         }
-                        OfficeType::Storage(oui ) => {
+                        BuildingCategory::Storage(_) => {
                             if !element.is_furnished{
                                 // err
                                 continue;
@@ -596,37 +596,37 @@ impl HumanResources{
 }
 
 impl OfficeManager{
-    fn rent(office_type : OfficeType, money: u64) -> Result<Office, String>{
+    fn rent(office_type : BuildingCategory, money: u64) -> Result<Building, String>{
         match office_type{
-            OfficeType::Office => {
+            BuildingCategory::Office => {
                 if money< 320+800{
                     return Err("Not enough money".to_string());
                 }
-                Ok(Office::new(office_type, false, Vec::new(), 20*10+4*30, 20*30+4*50, 20*10+4*30, 320, 800))
+                Ok(Building::new(office_type, false, Vec::new(), 20*10+4*30, 20*30+4*50, 20*10+4*30, 320, 800))
                 // 20 spots*10 spaces (openspace) + 4 spots*30 spaces (closed office)
                 // 20 spots*30 material (openspace) + 4 spots*50 material (closed office)
                 // mensual_space_cost <=> space_per_worker (obviously)               
             }
-            OfficeType::Workshop => {
+            BuildingCategory::Workshop => {
                 if money< 200+800{
                     return Err("Not enough money".to_string());
                 }
-                Ok(Office::new(office_type, false, Vec::new(), 4*50, 4*200, 4*50, 200, 800)) 
+                Ok(Building::new(office_type, false, Vec::new(), 4*50, 4*200, 4*50, 200, 800)) 
             }
-            OfficeType::Storage(_) => {
+            BuildingCategory::Storage(_) => {
                 if money< 200+100{
                     return Err("Not enough money".to_string());
                 }
-                Ok(Office::new(office_type, false, Vec::new(), 200, 100, 200, 200, 100))                 
+                Ok(Building::new(office_type, false, Vec::new(), 200, 100, 200, 200, 100))                 
             }
         }
     }
-    fn furnish(office: &mut Office, money: u64, ) -> Result<(), String>{
+    fn furnish(building: &mut Building, money: u64, ) -> Result<(), String>{
         // todo!()
-        if(money < office.one_shot_cost.into()){
+        if money < building.one_shot_cost.into() {
             return Err("Not enough money".to_string());
         }
-        office.is_furnished = true;
+        building.is_furnished = true;
         Ok(())
     }
 }
@@ -635,9 +635,9 @@ impl OfficeManager{
 pub struct Company{
     money: u64,
     monthly_costs : i64,
-    offices: Vec<Office>,
+    building: Vec<Building>,
     profiles: Vec<Profile>,     // for HR
-    workers: Vec<Worker>,
+    workers: Vec<Arc<Worker>>,
     customers: Vec<Customer>,
     suppliers: Vec<Supplier>,
     months_passed: u32,
@@ -654,7 +654,7 @@ impl Company{
         }
         None
     }
-    fn buy(&self, money: u64){
+    fn buy(&self, _money: u64){
         todo!();
     }
     fn next_month(&self){
@@ -665,17 +665,17 @@ impl Company{
 fn main(){
     /*
     /*
-    let office = OfficeType::OpenSpace;
+    let office = BuildingCategory::OpenSpace;
     let mut entrepot = Office::new(office, vec![], 1, 2, 3, 4, 7);
 
-    let office = OfficeType::Storage(None);
+    let office = BuildingCategory::Storage(None);
 
     let mut entrepot = Office::new(office, vec![], 1, 2, 3, 4, 7);
     println!("aaa");*/
 
     // test office API/display
     let worker0 = Worker::new(1, WorkerEnum::LogisticsAgent(LogisticsAgent));
-    let mut patate = Office::new(OfficeType::Storage(None), false, vec![worker0],12,12,12,12,12);
+    let mut patate = Office::new(BuildingCategory::Storage(None), false, vec![worker0],12,12,12,12,12);
     // println!("{:?}", patate);
     // println!("{}", patate);
 
@@ -723,11 +723,11 @@ fn main(){
 
     // test stockage ---------------------------------------
     let ouvrier = Worker::new(5, WorkerEnum::LogisticsAgent((LogisticsAgent)));
-    let mut entrepot = Office::new(OfficeType::Storage((None)), false, vec![ouvrier], 6,6,6,6,6);
+    let mut entrepot = Office::new(BuildingCategory::Storage((None)), false, vec![ouvrier], 6,6,6,6,6);
     /*
     // attention changement de type de warehouse, cette ligne va peut etre crash quand tu decommente :
     if let WorkerEnum::LogisticsAgent(ref logistic_agent) = ouvrier.job{
-        if let OfficeType::Storage(Some(ref mut storage)) = entrepot.office{
+        if let BuildingCategory::Storage(Some(ref mut storage)) = entrepot.office{
             println!("{:?}", storage);
         }
         // let verif = logistic_agent.stocker(vec![Component{}], vec![Product{}], entrepot.office);
@@ -735,7 +735,7 @@ fn main(){
         // println!("{:?}", verif);
     }
     */
-    if let OfficeType::Storage(Some(ref mut storage)) = entrepot.office {
+    if let BuildingCategory::Storage(Some(ref mut storage)) = entrepot.office {
         storage.products.push(Product);
         storage.products.push(Product);
         storage.components.push(Component);
@@ -759,7 +759,7 @@ fn main(){
                 println!("Premier profil: {:?}", &profil_ref.potential_job);
                 // ...utiliser profil_ref en lecture uniquement...
                 let marchepas = Profile{potential_job:WorkerEnum::QualityManager(QualityManager)};
-                match hum.hire(profil_ref, vec![Office::new(OfficeType::Office, true, Vec::new(), 78, 78, 78, 78, 78)]){
+                match hum.hire(profil_ref, vec![Office::new(BuildingCategory::Office, true, Vec::new(), 78, 78, 78, 78, 78)]){
                     Ok(rrr) => {
                         println!("{}", rrr);
                     }
@@ -769,7 +769,7 @@ fn main(){
                 }
                 */
                 for profil in profils{
-                    match hum.hire(profil, vec![Office::new(OfficeType::Office, true, Vec::new(), 78, 78, 78, 78, 78)]){
+                    match hum.hire(profil, vec![Office::new(BuildingCategory::Office, true, Vec::new(), 78, 78, 78, 78, 78)]){
                         Ok(rrr) => {
                             println!("{}", rrr);
                         }
@@ -788,40 +788,50 @@ fn main(){
 
     // --------------------------------------------------------------------------------------- 
     // GAME START CONDITIONS
-    let mut exail = Company{
+    let exail: RefCell<Company> = RefCell::new(Company {
         money: 20000,
         monthly_costs: 320+200+200,
-        offices: {
+        building: {
             vec![
                 // Office::new(office, is_furnished, workers, space_per_worker, material_per_worker, mensual_space_cost, mensual_cost, one_shot_cost)
-                Office::new(OfficeType::Office, true, Vec::new(), 10+30, 50+30, 1, 320, 800),
-                Office::new(OfficeType::Workshop, true, Vec::new(), 50, 200, 1, 200, 800),
-                Office::new(OfficeType::Storage(None), true, Vec::new(), 200, 100, 1, 200, 800)                
+                Building::new(BuildingCategory::Office, true, Vec::new(), 10+30, 50+30, 1, 320, 800),
+                Building::new(BuildingCategory::Workshop, true, Vec::new(), 50, 200, 1, 200, 800),
+                Building::new(BuildingCategory::Storage(None), true, Vec::new(), 200, 100, 1, 200, 800)                
             ]},
         profiles: Vec::new(),
         workers:{
             vec![
-                Worker::new(1, WorkerEnum::PurchasingManager(PurchasingManager)),
-                Worker::new(2, WorkerEnum::LogisticsAgent(LogisticsAgent)),
-                Worker::new(3, WorkerEnum::ProductionAgent(ProductionAgent)),
-                Worker::new(4, WorkerEnum::HumanResources(HumanResources)),
-                Worker::new(5, WorkerEnum::Commercial(Commercial))
+                Arc::new(Worker::new(1, WorkerEnum::PurchasingManager(PurchasingManager))),
+                Arc::new(Worker::new(2, WorkerEnum::LogisticsAgent(LogisticsAgent))),
+                Arc::new(Worker::new(3, WorkerEnum::ProductionAgent(ProductionAgent))),
+                Arc::new(Worker::new(4, WorkerEnum::HumanResources(HumanResources))),
+                Arc::new(Worker::new(5, WorkerEnum::Commercial(Commercial)))
             ]},
         customers: Vec::new(),
         suppliers: Vec::new(),
         months_passed: 0            
-    };
-    exail.offices[0].workers.push(exail.workers[0].clone());
-    exail.offices[2].workers.push(exail.workers[1].clone());
-    exail.offices[1].workers.push(exail.workers[2].clone());
-    exail.offices[0].workers.push(exail.workers[3].clone());
-    exail.offices[0].workers.push(exail.workers[4].clone());
+    });
 
+    let worker = exail.borrow().workers[0].clone();
+    exail.borrow_mut().building[0].workers.push(worker);
 
-    let commercial = exail.search_worker(WorkerEnum::Commercial(Commercial));
+    let worker = exail.borrow().workers[2].clone();
+    exail.borrow_mut().building[2].workers.push(worker);
+
+    let worker = exail.borrow().workers[1].clone();
+    exail.borrow_mut().building[1].workers.push(worker);
+
+    let worker = exail.borrow().workers[0].clone();
+    exail.borrow_mut().building[0].workers.push(worker);
+    
+    let worker = exail.borrow().workers[0].clone();
+    exail.borrow_mut().building[0].workers.push(worker);
+
+    let exail_binding = exail.borrow().clone();
+    let commercial = exail_binding.search_worker(WorkerEnum::Commercial(Commercial));
     println!("{:?}", commercial);
     match commercial{
-        Some(aaa) => println!("lets gooo"),
+        Some(_aaa) => println!("lets gooo"),
         None => println!("pas lets goooo")
     }
     if let WorkerEnum::Commercial(c) = &commercial.unwrap().job {
@@ -830,25 +840,31 @@ fn main(){
         //println!("oiu");
         println!("{:?}", client);
         // println!("{}", exail.customers[0]);
-        c.vendre(&mut client, exail.months_passed);
-        exail.customers.push(client); // obligé de vendre puis push parce que push prend la pleine pro de client
-        println!("{:?}", exail.customers[0]);
+        c.vendre(&mut client, exail.borrow().months_passed);
+        exail.borrow_mut().customers.push(client); // obligé de vendre puis push parce que push prend la pleine pro de client
+        println!("{:?}", exail.borrow().customers[0]);
     }
 
-    let human: Option<&Worker> = exail.search_worker(WorkerEnum::HumanResources(HumanResources));
+    let exail_binding = exail.borrow().clone();
+    let human: Option<&Worker> = exail_binding.search_worker(WorkerEnum::HumanResources(HumanResources));
+
     println!("{:?}", human);
+
     match human{
-        Some(aaa) => println!("lets gooo"),
+
+        Some(_aaa) => println!("lets gooo"),
         None => println!("pas lets goooo")
     }
+    
     if let WorkerEnum::HumanResources(hr) = &human.unwrap().job {
         // you are a HR in this scope
         let lst_profiles_wanted = vec![WorkerEnum::OfficeManager(OfficeManager), WorkerEnum::MarketingManager(MarketingManager)];
-        let profiles_wanted = hr.prospecter(lst_profiles_wanted);
-        for profile in profiles_wanted.unwrap(){
-            let offices = exail.offices;
-           // let tmp = hr.hire(profile, &exail.offices);
-           // exail.workers.push(tmp.unwrap());
+
+        let profiles_wanted = hr.prospecter(lst_profiles_wanted).unwrap();
+
+        for profile in profiles_wanted{
+            let tmp = hr.hire(profile, &exail.borrow().building).unwrap();
+            exail.borrow_mut().workers.push(tmp.into());
         }
         /*
         for profile in profiles.unwrap(){ 

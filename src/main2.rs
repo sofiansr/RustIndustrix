@@ -48,7 +48,7 @@ enum JobCategory{
 // constantes
 
 struct Office{
-    office: OfficeType,
+    office: BuildingCategory,
     workers: u32,
     space_per_worker: u32,
     material_per_worker: u32,
@@ -57,7 +57,7 @@ struct Office{
     one_shot_cost: u32,
 }
 
-enum OfficeType{
+enum BuildingCategory{
     OpenSpace,
     Office,
     Workshop,
