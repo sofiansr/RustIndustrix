@@ -74,11 +74,12 @@ pub enum JobCategory{
     Technician,
 }
 
+#[derive(Clone)]
 pub struct Profile{
     potential_job: WorkerEnum,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Office{
     office: OfficeType,
     //storage: Option<Storage>, // 
@@ -91,7 +92,8 @@ pub struct Office{
     one_shot_cost: u32,
 }
 
-#[derive(Debug)]
+
+#[derive(Debug, Clone)]
 pub enum OfficeType{
     // OpenSpace, an open space is included in a office
     Office,
@@ -100,14 +102,14 @@ pub enum OfficeType{
     Storage(Option<Storage>),
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Product;
 
 #[derive(Debug, Clone)]
 pub struct Component;
 
 // composants vs produit par rapport à la place
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Storage{
     storage_left: usize,
     // agent: LogisticsAgent,
@@ -116,7 +118,7 @@ pub struct Storage{
     // total storage = 1*nb_composant+2*nb_products <=100
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Customer{
     id: u32,
     // orders: Vec<Order>,
@@ -124,7 +126,7 @@ pub struct Customer{
 }
 
 //1 seul type de compo
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Order{
     quantity: u32,
     // components: MaterialType, // components needed for the product XX
@@ -138,7 +140,7 @@ pub struct Order{
 // implementation
 // macro "!" "todo!()"=pass
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Supplier{
     quantity_available: u32,
     // is_busy: bool
@@ -629,6 +631,7 @@ impl OfficeManager{
     }
 }
 
+#[derive(Clone)]
 pub struct Company{
     money: u64,
     monthly_costs : i64,
