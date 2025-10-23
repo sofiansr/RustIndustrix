@@ -1,4 +1,4 @@
-use std::{fmt, cell::RefCell, sync::Arc, mem, path::Components}; // display  // todo: check error for "fn produce" : path::Components
+use std::{fmt, sync::Arc, mem, path::Components}; // display  // todo: check error for "fn produce" : path::Components
 use rand::Rng; // random number 
 mod consts; // game constants
 mod displays; // impl fmt::Display for Struct
@@ -788,7 +788,7 @@ fn main(){
 
     // --------------------------------------------------------------------------------------- 
     // GAME START CONDITIONS
-    let exail: RefCell<Company> = RefCell::new(Company {
+    let mut exail: Company = Company {
         money: 20000,
         monthly_costs: 320+200+200,
         building: {
@@ -810,25 +810,15 @@ fn main(){
         customers: Vec::new(),
         suppliers: Vec::new(),
         months_passed: 0            
-    });
+    };
 
-    let worker = exail.borrow().workers[0].clone();
-    exail.borrow_mut().building[0].workers.push(worker);
+    exail.building[0].workers.push(exail.workers[0].clone());
+    exail.building[2].workers.push(exail.workers[2].clone());
+    exail.building[1].workers.push(exail.workers[1].clone());
+    exail.building[0].workers.push(exail.workers[0].clone());
+    exail.building[0].workers.push(exail.workers[0].clone());
 
-    let worker = exail.borrow().workers[2].clone();
-    exail.borrow_mut().building[2].workers.push(worker);
-
-    let worker = exail.borrow().workers[1].clone();
-    exail.borrow_mut().building[1].workers.push(worker);
-
-    let worker = exail.borrow().workers[0].clone();
-    exail.borrow_mut().building[0].workers.push(worker);
-    
-    let worker = exail.borrow().workers[0].clone();
-    exail.borrow_mut().building[0].workers.push(worker);
-
-    let exail_binding = exail.borrow().clone();
-    let commercial = exail_binding.search_worker(WorkerEnum::Commercial(Commercial));
+    let commercial = exail.search_worker(WorkerEnum::Commercial(Commercial));
     println!("{:?}", commercial);
     match commercial{
         Some(_aaa) => println!("lets gooo"),
@@ -840,13 +830,13 @@ fn main(){
         //println!("oiu");
         println!("{:?}", client);
         // println!("{}", exail.customers[0]);
-        c.vendre(&mut client, exail.borrow().months_passed);
-        exail.borrow_mut().customers.push(client); // obligé de vendre puis push parce que push prend la pleine pro de client
-        println!("{:?}", exail.borrow().customers[0]);
+        c.vendre(&mut client, exail.months_passed);
+        exail.customers.push(client); // obligé de vendre puis push parce que push prend la pleine pro de client
+        println!("{:?}", exail.customers[0]);
     }
 
-    let exail_binding = exail.borrow().clone();
-    let human: Option<&Worker> = exail_binding.search_worker(WorkerEnum::HumanResources(HumanResources));
+    let exail_clone = exail.clone();
+    let human: Option<&Worker> = exail_clone.search_worker(WorkerEnum::HumanResources(HumanResources));
 
     println!("{:?}", human);
 
@@ -863,8 +853,8 @@ fn main(){
         let profiles_wanted = hr.prospecter(lst_profiles_wanted).unwrap();
 
         for profile in profiles_wanted{
-            let tmp = hr.hire(profile, &exail.borrow().building).unwrap();
-            exail.borrow_mut().workers.push(tmp.into());
+            let tmp = hr.hire(profile, &exail.building).unwrap();
+            exail.workers.push(tmp.into());
         }
         /*
         for profile in profiles.unwrap(){ 
