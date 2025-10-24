@@ -2,42 +2,42 @@ use std::{fmt, mem, path::Components}; // display  // todo: check error for "fn 
 use rand::Rng; // random number 
 mod displays; // impl fmt::Display for Struct
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct ServiceDirector{
     services: Vec<JobService>,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct TeamManager{
     services: Vec<JobService>,
     under_team: Vec<WorkerEnum>
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct PurchasingManager;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct LogisticsAgent;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct ProductionAgent;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct QualityManager;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct HumanResources;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct OfficeManager;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Commercial;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct MarketingManager;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Worker{
     job: WorkerEnum,
     category: JobCategory,
@@ -45,7 +45,7 @@ pub struct Worker{
     salary: f32,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum WorkerEnum{
     ServiceDirector(ServiceDirector),
     TeamManager(TeamManager),
@@ -59,7 +59,7 @@ pub enum WorkerEnum{
     MarketingManager(MarketingManager),
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum JobService{
     Versatile,
     Operations,
@@ -67,7 +67,7 @@ pub enum JobService{
     Commercial,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum JobCategory{
     Director,
     Executive,
@@ -536,7 +536,7 @@ impl HumanResources{
                             }
                             // si tjr pas d'erreur arrivée ici, c'est un bureau adéquat
                             // element.workers.push(Worker::new(456, profile.potential_job));
-                            return Ok(Worker::new(999, profile.potential_job));
+                            return Ok(Worker::new(999, profile.potential_job.clone()));
                         }
                         _ =>{
                             // pas ok (pas de bureau adéquat dispo)
@@ -566,7 +566,7 @@ impl HumanResources{
                                 // err
                                 continue;
                             }
-                            return Ok(Worker::new(999, profile.potential_job));
+                            return Ok(Worker::new(999, profile.potential_job.clone()));
                         }
                         BuildingCategory::Storage(oui ) => {
                             if !element.is_furnished{
@@ -578,7 +578,7 @@ impl HumanResources{
                                 // return Err("Already a technician there".to_string());
                                 continue;
                             }
-                            return Ok(Worker::new(999, profile.potential_job));
+                            return Ok(Worker::new(999, profile.potential_job.clone()));
                         }
                         _ => {
                             // pas ok (pas de bureau adéquat dispo)
@@ -642,8 +642,26 @@ pub struct Company{
 }
 
 // api pour attraper un employé d'un type
+impl Company{
+    fn search_worker(&self, job: WorkerEnum) -> Option<&Worker>{
+        for worker in &self.workers{
+            // cf Jean (merci)
+            if std::mem::discriminant(&job) == std::mem::discriminant(&worker.job) {
+                return Some(worker)
+            }
+        }
+        None
+    }
+    fn buy(&self, money: u64){
+        todo!();
+    }
+    fn next_month(&self){
+        todo!();
+    }
+}
 
 fn main(){
+    /*
     /*
     let office = BuildingCategory::OpenSpace;
     let mut entrepot = Building::new(office, vec![], 1, 2, 3, 4, 7);
@@ -764,4 +782,79 @@ fn main(){
             }
         }
     }
+    */
+
+    // --------------------------------------------------------------------------------------- 
+    // GAME START CONDITIONS
+    let mut exail = Company{
+        money: 20000,
+        monthly_costs: 320+200+200,
+        buildings: {
+            vec![
+                // Office::new(office, is_furnished, workers, space_per_worker, material_per_worker, mensual_space_cost, mensual_cost, one_shot_cost)
+                Building::new(BuildingCategory::Office, true, Vec::new(), 10+30, 50+30, 1, 320, 800),
+                Building::new(BuildingCategory::Workshop, true, Vec::new(), 50, 200, 1, 200, 800),
+                Building::new(BuildingCategory::Storage(None), true, Vec::new(), 200, 100, 1, 200, 800)                
+            ]},
+        profiles: Vec::new(),
+        workers:{
+            vec![
+                Worker::new(1, WorkerEnum::PurchasingManager(PurchasingManager)),
+                Worker::new(2, WorkerEnum::LogisticsAgent(LogisticsAgent)),
+                Worker::new(3, WorkerEnum::ProductionAgent(ProductionAgent)),
+                Worker::new(4, WorkerEnum::HumanResources(HumanResources)),
+                Worker::new(5, WorkerEnum::Commercial(Commercial))
+            ]},
+        customers: Vec::new(),
+        suppliers: Vec::new(),
+        months_passed: 0            
+    };
+    exail.buildings[0].workers.push(exail.workers[0].clone());
+    exail.buildings[2].workers.push(exail.workers[1].clone());
+    exail.buildings[1].workers.push(exail.workers[2].clone());
+    exail.buildings[0].workers.push(exail.workers[3].clone());
+    exail.buildings[0].workers.push(exail.workers[4].clone());
+
+
+    let commercial = exail.search_worker(WorkerEnum::Commercial(Commercial));
+    println!("{:?}", commercial);
+    match commercial{
+        Some(aaa) => println!("lets gooo"),
+        None => println!("pas lets goooo")
+    }
+    if let WorkerEnum::Commercial(c) = &commercial.unwrap().job {
+        // you are a Commercial in this scope
+        let mut client = c.prospecter();
+        //println!("oiu");
+        println!("{:?}", client);
+        // println!("{}", exail.customers[0]);
+        c.vendre(&mut client, exail.months_passed);
+        exail.customers.push(client); // obligé de vendre puis push parce que push prend la pleine pro de client
+        println!("{:?}", exail.customers[0]);
+    }
+
+    let human: Option<&Worker> = exail.search_worker(WorkerEnum::HumanResources(HumanResources));
+    println!("{:?}", human);
+    match human{
+        Some(aaa) => println!("lets gooo"),
+        None => println!("pas lets goooo")
+    }
+    if let WorkerEnum::HumanResources(hr) = &human.unwrap().job {
+        // you are a HR in this scope
+        let lst_profiles_wanted = vec![WorkerEnum::OfficeManager(OfficeManager), WorkerEnum::MarketingManager(MarketingManager)];
+        let profiles_wanted = hr.prospecter(lst_profiles_wanted);
+        for profile in profiles_wanted.unwrap(){
+            // let offices = exail.buildings; crash ?????
+            // let tmp = hr.hire(profile, &exail.buildings); 
+            // exail.workers.push(tmp.unwrap());
+        }
+        /*
+        for profile in profiles.unwrap(){ 
+            exail.profiles.push(profile);
+        }
+        */ 
+    }
+
+
+
 }
