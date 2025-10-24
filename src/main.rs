@@ -1,4 +1,4 @@
-use std::{fmt, mem, path::Components}; // display  // todo: check error for "fn produce" : path::Components
+use std::{fmt, sync::Arc, mem, path::Components}; // display  // todo: check error for "fn produce" : path::Components
 use rand::Rng; // random number 
 mod displays; // impl fmt::Display for Struct
 
@@ -74,16 +74,17 @@ pub enum JobCategory{
     Technician,
 }
 
+#[derive(Debug, Clone)]
 pub struct Profile{
     potential_job: WorkerEnum,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Building{
     category: BuildingCategory,
     //storage: Option<Storage>, // 
     is_furnished: bool,
-    workers: Vec<Worker>,
+    workers: Vec<Arc<Worker>>, // smart pointers
     space_per_worker: u32,
     material_per_worker: u32,
     mensual_space_cost: u32, // ?
@@ -91,7 +92,7 @@ pub struct Building{
     one_shot_cost: u32,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum BuildingCategory{
     // OpenSpace, an open space is included in a office
     Office,
@@ -100,14 +101,14 @@ pub enum BuildingCategory{
     Storage(Option<Storage>),
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Product;
 
 #[derive(Debug, Clone)]
 pub struct Component;
 
 // composants vs produit par rapport à la place
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Storage{
     storage_left: usize,
     // agent: LogisticsAgent,
@@ -116,7 +117,7 @@ pub struct Storage{
     // total storage = 1*nb_composant+2*nb_products <=100
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Customer{
     id: u32,
     // orders: Vec<Order>,
@@ -124,7 +125,7 @@ pub struct Customer{
 }
 
 //1 seul type de compo
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Order{
     quantity: u32,
     // components: MaterialType, // components needed for the product XX
@@ -138,7 +139,7 @@ pub struct Order{
 // implementation
 // macro "!" "todo!()"=pass
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Supplier{
     quantity_available: u32,
     // is_busy: bool
@@ -306,7 +307,7 @@ impl Customer{
 
 
 impl Building{
-    fn new(category: BuildingCategory, is_furnished: bool, workers : Vec<Worker>, space_per_worker: u32, material_per_worker: u32, mensual_space_cost: u32, mensual_cost: u32, one_shot_cost: u32) -> Building{
+    fn new(category: BuildingCategory, is_furnished: bool, workers : Vec<Arc<Worker>>, space_per_worker: u32, material_per_worker: u32, mensual_space_cost: u32, mensual_cost: u32, one_shot_cost: u32) -> Building{
         match category{
             // if user wants a new storage building
             BuildingCategory::Storage(storage) => {
@@ -630,12 +631,13 @@ impl OfficeManager{
     }
 }
 
+#[derive(Clone)]
 pub struct Company{
     money: u64,
     monthly_costs : i64,
     buildings: Vec<Building>,
     profiles: Vec<Profile>,     // for HR
-    workers: Vec<Worker>,
+    workers: Vec<Arc<Worker>>,
     customers: Vec<Customer>,
     suppliers: Vec<Supplier>,
     months_passed: u32,
@@ -799,11 +801,11 @@ fn main(){
         profiles: Vec::new(),
         workers:{
             vec![
-                Worker::new(1, WorkerEnum::PurchasingManager(PurchasingManager)),
-                Worker::new(2, WorkerEnum::LogisticsAgent(LogisticsAgent)),
-                Worker::new(3, WorkerEnum::ProductionAgent(ProductionAgent)),
-                Worker::new(4, WorkerEnum::HumanResources(HumanResources)),
-                Worker::new(5, WorkerEnum::Commercial(Commercial))
+                Arc::new(Worker::new(1, WorkerEnum::PurchasingManager(PurchasingManager))),
+                Arc::new(Worker::new(2, WorkerEnum::LogisticsAgent(LogisticsAgent))),
+                Arc::new(Worker::new(3, WorkerEnum::ProductionAgent(ProductionAgent))),
+                Arc::new(Worker::new(4, WorkerEnum::HumanResources(HumanResources))),
+                Arc::new(Worker::new(5, WorkerEnum::Commercial(Commercial)))
             ]},
         customers: Vec::new(),
         suppliers: Vec::new(),
@@ -833,7 +835,8 @@ fn main(){
         println!("{:?}", exail.customers[0]);
     }
 
-    let human: Option<&Worker> = exail.search_worker(WorkerEnum::HumanResources(HumanResources));
+    let exail_clone = exail.clone();
+    let human: Option<&Worker> = exail_clone.search_worker(WorkerEnum::HumanResources(HumanResources));
     println!("{:?}", human);
     match human{
         Some(aaa) => println!("lets gooo"),
@@ -844,9 +847,8 @@ fn main(){
         let lst_profiles_wanted = vec![WorkerEnum::OfficeManager(OfficeManager), WorkerEnum::MarketingManager(MarketingManager)];
         let profiles_wanted = hr.prospecter(lst_profiles_wanted);
         for profile in profiles_wanted.unwrap(){
-            // let offices = exail.buildings; crash ?????
-            // let tmp = hr.hire(profile, &exail.buildings); 
-            // exail.workers.push(tmp.unwrap());
+            let tmp = hr.hire(profile, &exail.buildings).unwrap();
+            exail.workers.push(tmp.into());
         }
         /*
         for profile in profiles.unwrap(){ 
