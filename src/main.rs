@@ -459,7 +459,7 @@ impl ProductionAgent{
 }
 
 impl PurchasingManager{
-    fn prospecter() -> Supplier{
+    fn prospecter(&self) -> Supplier{
         // Supplier::new(????? quantity_available)
         // max 10 par shot mais infini shots
         // peut donc recevoir 5 composants
@@ -469,7 +469,7 @@ impl PurchasingManager{
             quantity_available: 10,
         }
     }
-    fn buy(quantity_wanted : u32, supplier: &mut Supplier, money: u32) -> Vec<Component>{
+    fn buy(&self, quantity_wanted : usize, supplier: &mut Supplier, money: &mut isize) -> Vec<Component>{
         //supplier.quantity_available -= 10;
         // buy QUE ce qu'on a besoin (limité a 10)
         // vec![Component{};10]
@@ -478,7 +478,8 @@ impl PurchasingManager{
             quantity = 10;
         }
         supplier.quantity_available = quantity;
-        vec![Component{};quantity.try_into().unwrap()]
+        *money -= COMPONENT_PRICE;
+        vec![Component{};quantity]
     }
 }
 
@@ -853,13 +854,28 @@ fn main(){
             exail.profiles.push(profile);
             exail.workers.push(tmp.into());
         }
-        /*
-        for profile in profiles.unwrap(){ 
-            exail.profiles.push(profile);
-        }
-        */ 
     }
 
+    let pmanager = exail_clone.search_worker(WorkerEnum::PurchasingManager(PurchasingManager));
+    println!("{:?}", pmanager);
+    if let WorkerEnum::PurchasingManager(pm) = &pmanager.unwrap().job {
+        // you are a PurchasingManager in this scope
+        let supplier = pm.prospecter();
+        exail.suppliers.push(supplier);
+        let component = pm.buy(6, &mut exail.suppliers[0], &mut exail.money);
+        println!("{:?}", exail.money);
+
+        let agent = exail_clone.search_worker(WorkerEnum::LogisticsAgent(LogisticsAgent));
+        println!("{:?}", agent);
+        if let WorkerEnum::LogisticsAgent(la) = &agent.unwrap().job{
+            let test = la.stocker(component, Vec::new(), &mut exail.buildings[0]);
+            match test{
+                Ok(aa) => println!("oiu"), // oula
+                Err(err) => println!("{}", err),
+            }
+        }
+    }
+    
 
 
 }
