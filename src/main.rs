@@ -1,5 +1,7 @@
 use std::{fmt, sync::Arc, mem, path::Components}; // display  // todo: check error for "fn produce" : path::Components
 use rand::Rng; // random number 
+mod consts; // game constants
+use crate::consts::*; 
 mod displays; // impl fmt::Display for Struct
 
 #[derive(Debug, Clone)]

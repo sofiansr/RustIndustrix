@@ -1,0 +1,44 @@
+// SALARY
+pub const SERVICE_DIRECTOR_SALARY: f32 = 300.0;
+pub const TEAM_MANAGER_SALARY: f32 = 200.0;
+pub const PURCHASING_MANAGER_SALARY: f32 = 200.0;
+pub const LOGISTICS_AGENT_SALARY: f32 = 100.0;
+pub const PRODUCTION_AGENT_SALARY: f32 = 100.0;
+pub const QUALITY_MANAGER_SALARY: f32 = 200.0;
+pub const HUMAN_RESOURCES_SALARY: f32 = 200.0;
+pub const OFFICE_MANAGER_SALARY: f32 = 200.0;
+pub const COMMERCIAL_SALARY: f32 = 20.0;
+pub const MARKETING_MANAGER_SALARY: f32 = 200.0;
+
+// MAXIMUM WORKERS/SPACE (per Building)
+pub const WORKSHOP_MAXIMUM_WORKERS: usize = 4;
+pub const OFFICE_MAXIMUM_WORKERS: usize = 4;
+pub const OPENSPACE_MAXIMUM_WORKERS: usize = 20;
+pub const STORAGE_MAXIMUM_SPACE: usize = 100;
+
+// MENSUAL COST (Building)
+pub const WORKSHOP_MENSUAL_COST: isize = 200;
+pub const OFFICE_MENSUAL_COST: isize = 320;
+pub const STORAGE_MENSUAL_COST: isize = 200;
+
+// ONE SHOT COST (Building)
+pub const WORKSHOP_ONESHOT_COST: isize = 800;
+pub const OFFICE_ONESHOT_COST: isize = 800;
+pub const STORAGE_ONESHOT_COST: isize = 100;
+
+// TIME ACTIONS
+pub const COMMERCIAL_PROSPECT_TIME: usize = 1;
+pub const COMMERCIAL_SELL_TIME: usize = 1;
+pub const COMMERCIAL_DELIVER_TIME: usize = 1;
+pub const MARKETING_MANAGER_PROSPECT_TIME: usize = 1;
+pub const MARKETING_MANAGER_BUY_TIME: usize = 2;
+pub const LOGISTICS_AGENT_STORE_TIME: usize = 0;
+pub const PRODUCTION_AGENT_PRODUCE_TIME: usize = 3;
+pub const OFFICE_MANAGER_RENT_TIME: usize = 6;
+pub const OFFICE_MANAGER_FURNISH_TIME: usize = 1;
+pub const HUMAN_RESOURCES_PROSPECT_TIME: usize = 1;
+pub const HUMAN_RESOURCES_HIRE_TIME: usize = 3;
+
+// COMPONENT/PRODUCT PRICES
+pub const COMPONENT_PRICE: isize = 70;
+pub const PRODUCT_PRICE: isize = 4000;
