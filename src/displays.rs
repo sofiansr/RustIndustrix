@@ -7,7 +7,6 @@ impl fmt::Display for JobService{
             JobService::Operations => write!(f, "Operations"),
             JobService::General => write!(f, "General"),
             JobService::Commercial => write!(f, "Commercial"),
-            _ => write!(f, "error")
         }
     }
 }
@@ -18,7 +17,6 @@ impl fmt::Display for JobCategory{
             JobCategory::Director => write!(f, "Director"),
             JobCategory::Executive => write!(f, "Executive"),
             JobCategory::Technician => write!(f, "Technician"),            
-            _ => write!(f, "error")
         }
     }
 }
@@ -36,7 +34,6 @@ impl fmt::Display for WorkerEnum{
             WorkerEnum::OfficeManager(_) => write!(f, "OfficeManager"),
             WorkerEnum::Commercial(_) => write!(f, "Commercial"),
             WorkerEnum::MarketingManager(_) => write!(f, "MarketingManager"),
-            _ => write!(f, "error")
         }
     }
 }
@@ -45,24 +42,24 @@ impl fmt::Display for Worker{
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match &self.job {
             WorkerEnum::ServiceDirector(sd) => {
-                write!(f, "Cet employé {} est un {} n°{} et gagne {} euros\n", self.category, self.job, self.id, self.salary);
-                write!(f, "Ce directeur dirige les services suivant : ");
+                let _ = write!(f, "Cet employé {} est un {} n°{} et gagne {} euros\n", self.category, self.job, self.id, self.salary);
+                let _ = write!(f, "Ce directeur dirige les services suivant : ");
                 for element in &sd.services{
-                    write!(f, "{}, ", element);
+                    let _ = write!(f, "{}, ", element);
                 }
-                write!(f, "\nFin de la liste\n");
+                let _ = write!(f, "\nFin de la liste\n");
             }
             WorkerEnum::TeamManager(tm) => {
-                write!(f, "Cet employé {} est un {} n°{} et gagne {} euros\n", self.category, self.job, self.id, self.salary);
-                write!(f, "Ce manager dirige les services suivant : ");
+                let _ = write!(f, "Cet employé {} est un {} n°{} et gagne {} euros\n", self.category, self.job, self.id, self.salary);
+                let _ = write!(f, "Ce manager dirige les services suivant : ");
                 for element in &tm.services{
-                    write!(f, "{}, ", element);
+                    let _ = write!(f, "{}, ", element);
                 }
-                write!(f, "\nCe manager manage les métiers suivant : ");
+                let _ = write!(f, "\nCe manager manage les métiers suivant : ");
                 for element in &tm.under_team{
-                    write!(f, "{}, ", element);
+                    let _ = write!(f, "{}, ", element);
                 }
-                write!(f, "\nFin de la liste\n");                
+                let _ = write!(f, "\nFin de la liste\n");                
             }
             _ => {}
         }
@@ -87,7 +84,7 @@ impl fmt::Display for Customer{
         write!(f, "\nListe de commande terminée")
         */
         //write!(f, "test {}", self.id)
-        write!(f, "Client n°{}, commande actuelle: \n", self.id);
+        let _ = write!(f, "Client n°{}, commande actuelle: \n", self.id);
         match &self.order{
             Some(a) => write!(f, "Quantité:{}, date de début:{}, deadline:{}, prix:{}", a.quantity, a.start_time, a.deadline, a.price),
             None => write!(f, "Pas de commande")
@@ -104,9 +101,9 @@ impl fmt::Display for Building{
             BuildingCategory::Workshop => "Workshop",
             BuildingCategory::Storage(_) => "Storage",
         };
-        write!(f, "Ce bâtiment est un {}, avec les employés suivant dedans :\n", type_office);
+        let _ = write!(f, "Ce bâtiment est un {}, avec les employés suivant dedans :\n", type_office);
         for element in &self.workers{
-            write!(f, "{}, ", element);
+            let _ = write!(f, "{}, ", element);
         }
         write!(f, "\nAménagé:{}, {} place par employé, {} matériaux par employé, coûte mensuellement {} espaces, coûte mensuellement {} euros, 
             et à couté {} euros lors de son aménagement",

@@ -406,7 +406,7 @@ impl Commercial{
             }
             let money = aaa.price;
             customer.order = None;  // fix the line under
-            mem::drop(customer);    // useless : "calls to `std::mem::drop` with a reference instead of an owned value does nothing"
+            //mem::drop(customer);    // useless : "calls to `std::mem::drop` with a reference instead of an owned value does nothing"
             Ok(money)
         }
         else{
@@ -529,7 +529,7 @@ impl HumanResources{
                                     }
                                 }
                             }
-                            if(total >= 320){
+                            if total >= 320{
                                 // pas de place
                                 // return Err("Not enough space".to_string());
                                 continue;
@@ -561,14 +561,14 @@ impl HumanResources{
                                     _ => {},
                                 }
                             }
-                            if(total >= 200){
+                            if total >= 200 {
                                 // pas de place
                                 // err
                                 continue;
                             }
                             return Ok(Worker::new(999, profile.potential_job.clone()));
                         }
-                        BuildingCategory::Storage(oui ) => {
+                        BuildingCategory::Storage(_) => {
                             if !element.is_furnished{
                                 // err
                                 continue;
@@ -622,7 +622,7 @@ impl OfficeManager{
     }
     fn furnish(building: &mut Building, money: u64, ) -> Result<(), String>{
         // todo!()
-        if(money < building.one_shot_cost.into()){
+        if money < building.one_shot_cost.into() {
             return Err("Not enough money".to_string());
         }
         building.is_furnished = true;
