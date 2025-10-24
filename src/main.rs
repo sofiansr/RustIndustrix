@@ -1,4 +1,4 @@
-use std::{fmt, sync::Arc, mem, path::Components}; // display  // todo: check error for "fn produce" : path::Components
+use std::{fmt, sync::Arc, mem}; // display, smartPointers, (deprecated)
 use rand::Rng; // random number 
 mod consts; // game constants
 use crate::consts::*; 
@@ -448,7 +448,7 @@ impl LogisticsAgent{
 }
 
 impl ProductionAgent{
-    fn produce(components: Vec<Components>) -> Result<Product, String>{
+    fn produce(components: Vec<Component>) -> Result<Product, String>{
         //crate anyhow
         // formalise les result et permet de recup un result mais que T
         if components.len() != 6{
@@ -498,7 +498,7 @@ impl HumanResources{
         }
         Ok(lst)
     }
-    fn hire(&self, profile: Profile, buildings: &Vec<Building>) -> Result<Worker, String>{
+    fn hire(&self, profile: &Profile, buildings: &Vec<Building>) -> Result<Worker, String>{
         for element in buildings{
             match profile.potential_job{
                 WorkerEnum::ServiceDirector(_) | WorkerEnum::TeamManager(_) | WorkerEnum::PurchasingManager(_)
@@ -837,7 +837,7 @@ fn main(){
         println!("{:?}", exail.customers[0]);
     }
 
-    let exail_clone = exail.clone();
+    let exail_clone = exail.clone();    // read
     let human: Option<&Worker> = exail_clone.search_worker(WorkerEnum::HumanResources(HumanResources));
     println!("{:?}", human);
     match human{
@@ -849,7 +849,8 @@ fn main(){
         let lst_profiles_wanted = vec![WorkerEnum::OfficeManager(OfficeManager), WorkerEnum::MarketingManager(MarketingManager)];
         let profiles_wanted = hr.prospecter(lst_profiles_wanted);
         for profile in profiles_wanted.unwrap(){
-            let tmp = hr.hire(profile, &exail.buildings).unwrap();
+            let tmp = hr.hire(&profile, &exail.buildings).unwrap();
+            exail.profiles.push(profile);
             exail.workers.push(tmp.into());
         }
         /*
