@@ -78,8 +78,8 @@ struct Profile{
 }
 
 #[derive(Debug)]
-struct Office{
-    office: OfficeType,
+pub struct Building{
+    category: BuildingCategory,
     //storage: Option<Storage>, // 
     is_furnished: bool,
     workers: Vec<Worker>,
@@ -91,7 +91,7 @@ struct Office{
 }
 
 #[derive(Debug)]
-enum OfficeType{
+pub enum BuildingCategory{
     // OpenSpace, an open space is included in a office
     Office,
     Workshop,
@@ -398,12 +398,12 @@ impl fmt::Display for Customer{
     }
 }
 
-impl Office{
-    fn new(office: OfficeType, is_furnished: bool, workers : Vec<Worker>, space_per_worker: u32, material_per_worker: u32, mensual_space_cost: u32, mensual_cost: u32, one_shot_cost: u32) -> Office{
-        match office{
+impl Building{
+    fn new(category: BuildingCategory, is_furnished: bool, workers : Vec<Worker>, space_per_worker: u32, material_per_worker: u32, mensual_space_cost: u32, mensual_cost: u32, one_shot_cost: u32) -> Building{
+        match category{
             // if user wants a new storage building
-            OfficeType::Storage(storage) => {
-                Office{
+            BuildingCategory::Storage(storage) => {
+                Building{
                     /*
                     office: OfficeType::Storage(Some(Storage{
                         storage_left:100,
@@ -413,12 +413,12 @@ impl Office{
                     })),
                    */
                     // if an existing storage is provided, use it, otherwise create it
-                    office: match storage {
+                    category: match storage {
                         Some(storage) => {
-                            OfficeType::Storage(Some(storage))
+                            BuildingCategory::Storage(Some(storage))
                         },
                         None => {
-                            OfficeType::Storage(Some(Storage{
+                            BuildingCategory::Storage(Some(Storage{
                                 storage_left:100,
                                 // agent: LogisticsAgent,
                                 products:Vec::new(),
@@ -437,8 +437,8 @@ impl Office{
             }
             // if he wants a office, etc... :
             _ =>{
-                Office{
-                    office,
+                Building{
+                    category,
                     //storage: None, //
                     is_furnished,
                     workers,
@@ -456,13 +456,13 @@ impl Office{
     }
 }
 
-impl fmt::Display for Office{
+impl fmt::Display for Building{
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let type_office = match self.office{
+        let type_office = match self.category{
             // OfficeType::OpenSpace => "OpenSpace",
-            OfficeType::Office => "Office",
-            OfficeType::Workshop => "Workshop",
-            OfficeType::Storage(_) => "Storage",
+            BuildingCategory::Office => "Office",
+            BuildingCategory::Workshop => "Workshop",
+            BuildingCategory::Storage(_) => "Storage",
         };
         write!(f, "Ce bâtiment est un {}, avec les employés suivant dedans :\n", type_office);
         for element in &self.workers{
@@ -547,13 +547,13 @@ impl Commercial{
 }
 
 impl LogisticsAgent{
-    fn stocker(&self, components: Vec<Component>, products: Vec<Product>, warehouse: &mut Office) -> Result<(), String> {
+    fn stocker(&self, components: Vec<Component>, products: Vec<Product>, warehouse: &mut Building) -> Result<(), String> {
         let total = components.len() + 2*products.len();
         if total > 100{
             return Err(String::from("pas assez de place"));
             // je sais pas pourquoi le return est obligé
         }
-        if let OfficeType::Storage(Some(ref mut storage)) = warehouse.office{
+        if let BuildingCategory::Storage(Some(ref mut storage)) = warehouse.category{
             storage.storage_left -= total;
             storage.products.extend(products);
             storage.components.extend(components);
@@ -618,15 +618,15 @@ impl HumanResources{
         }
         Ok(lst)
     }
-    fn hire(&self, profile: Profile, offices: Vec<Office>) -> Result<Worker, String>{
-        for element in offices{
+    fn hire(&self, profile: Profile, buildings: &Vec<Building>) -> Result<Worker, String>{
+        for element in buildings{
             match profile.potential_job{
                 WorkerEnum::ServiceDirector(_) | WorkerEnum::TeamManager(_) | WorkerEnum::PurchasingManager(_)
                 | WorkerEnum::QualityManager(_) | WorkerEnum::HumanResources(_) | WorkerEnum::OfficeManager(_) 
                 | WorkerEnum::Commercial(_) | WorkerEnum::MarketingManager(_) => {
                     // directeurs et cadres
-                    match element.office{
-                        OfficeType::Office =>{
+                    match element.category{
+                        BuildingCategory::Office =>{
                             // Ok
                             if !element.is_furnished{
                                 // return Err("Not furnished".to_string());
@@ -670,8 +670,8 @@ impl HumanResources{
                 }
                 WorkerEnum::LogisticsAgent(_) | WorkerEnum::ProductionAgent(_) => {
                     // techniciens
-                    match &element.office{
-                        OfficeType::Workshop => {
+                    match &element.category{
+                        BuildingCategory::Workshop => {
                             // Ok
                             if !element.is_furnished{
                                 // err
@@ -691,7 +691,7 @@ impl HumanResources{
                             }
                             return Ok(Worker::new(999, profile.potential_job));
                         }
-                        OfficeType::Storage(oui ) => {
+                        BuildingCategory::Storage(oui ) => {
                             if !element.is_furnished{
                                 // err
                                 continue;
@@ -718,37 +718,37 @@ impl HumanResources{
 }
 
 impl OfficeManager{
-    fn rent(office_type : OfficeType, money: u64) -> Result<Office, String>{
+    fn rent(office_type : BuildingCategory, money: u64) -> Result<Building, String>{
         match office_type{
-            OfficeType::Office => {
+            BuildingCategory::Office => {
                 if money< 320+800{
                     return Err("Not enough money".to_string());
                 }
-                Ok(Office::new(office_type, false, Vec::new(), 20*10+4*30, 20*30+4*50, 20*10+4*30, 320, 800))
+                Ok(Building::new(office_type, false, Vec::new(), 20*10+4*30, 20*30+4*50, 20*10+4*30, 320, 800))
                 // 20 spots*10 spaces (openspace) + 4 spots*30 spaces (closed office)
                 // 20 spots*30 material (openspace) + 4 spots*50 material (closed office)
                 // mensual_space_cost <=> space_per_worker (obviously)               
             }
-            OfficeType::Workshop => {
+            BuildingCategory::Workshop => {
                 if money< 200+800{
                     return Err("Not enough money".to_string());
                 }
-                Ok(Office::new(office_type, false, Vec::new(), 4*50, 4*200, 4*50, 200, 800)) 
+                Ok(Building::new(office_type, false, Vec::new(), 4*50, 4*200, 4*50, 200, 800)) 
             }
-            OfficeType::Storage(_) => {
+            BuildingCategory::Storage(_) => {
                 if money< 200+100{
                     return Err("Not enough money".to_string());
                 }
-                Ok(Office::new(office_type, false, Vec::new(), 200, 100, 200, 200, 100))                 
+                Ok(Building::new(office_type, false, Vec::new(), 200, 100, 200, 200, 100))                 
             }
         }
     }
-    fn furnish(office: &mut Office, money: u64, ) -> Result<(), String>{
+    fn furnish(building: &mut Building, money: u64, ) -> Result<(), String>{
         // todo!()
-        if(money < office.one_shot_cost.into()){
+        if(money < building.one_shot_cost.into()){
             return Err("Not enough money".to_string());
         }
-        office.is_furnished = true;
+        building.is_furnished = true;
         Ok(())
     }
 }
@@ -756,7 +756,7 @@ impl OfficeManager{
 struct Company{
     money: u64,
     monthly_costs : i64,
-    offices: Vec<Office>,
+    buildings: Vec<Building>,
     profiles: Vec<Profile>,     // for HR
     workers: Vec<Worker>,
     customers: Vec<Customer>,
@@ -768,17 +768,17 @@ struct Company{
 
 fn main(){
     /*
-    let office = OfficeType::OpenSpace;
-    let mut entrepot = Office::new(office, vec![], 1, 2, 3, 4, 7);
+    let office = BuildingCategory::OpenSpace;
+    let mut entrepot = Building::new(office, vec![], 1, 2, 3, 4, 7);
 
-    let office = OfficeType::Storage(None);
+    let office = BuildingCategory::Storage(None);
 
-    let mut entrepot = Office::new(office, vec![], 1, 2, 3, 4, 7);
+    let mut entrepot = Building::new(office, vec![], 1, 2, 3, 4, 7);
     println!("aaa");*/
 
     // test office API/display
     let worker0 = Worker::new(1, WorkerEnum::LogisticsAgent(LogisticsAgent));
-    let mut patate = Office::new(OfficeType::Storage(None), false, vec![worker0],12,12,12,12,12);
+    let mut patate = Building::new(BuildingCategory::Storage(None), false, vec![worker0],12,12,12,12,12);
     // println!("{:?}", patate);
     // println!("{}", patate);
 
@@ -826,19 +826,19 @@ fn main(){
 
     // test stockage ---------------------------------------
     let ouvrier = Worker::new(5, WorkerEnum::LogisticsAgent((LogisticsAgent)));
-    let mut entrepot = Office::new(OfficeType::Storage((None)), false, vec![ouvrier], 6,6,6,6,6);
+    let mut entrepot = Building::new(BuildingCategory::Storage((None)), false, vec![ouvrier], 6,6,6,6,6);
     /*
     // attention changement de type de warehouse, cette ligne va peut etre crash quand tu decommente :
     if let WorkerEnum::LogisticsAgent(ref logistic_agent) = ouvrier.job{
-        if let OfficeType::Storage(Some(ref mut storage)) = entrepot.office{
+        if let BuildingCategory::Storage(Some(ref mut storage)) = entrepot.category{
             println!("{:?}", storage);
         }
-        // let verif = logistic_agent.stocker(vec![Component{}], vec![Product{}], entrepot.office);
+        // let verif = logistic_agent.stocker(vec![Component{}], vec![Product{}], entrepot.category);
         // println!("{:?}", entrepot);
         // println!("{:?}", verif);
     }
     */
-    if let OfficeType::Storage(Some(ref mut storage)) = entrepot.office {
+    if let BuildingCategory::Storage(Some(ref mut storage)) = entrepot.category {
         storage.products.push(Product);
         storage.products.push(Product);
         storage.components.push(Component);
@@ -862,7 +862,7 @@ fn main(){
                 println!("Premier profil: {:?}", &profil_ref.potential_job);
                 // ...utiliser profil_ref en lecture uniquement...
                 let marchepas = Profile{potential_job:WorkerEnum::QualityManager(QualityManager)};
-                match hum.hire(profil_ref, vec![Office::new(OfficeType::Office, true, Vec::new(), 78, 78, 78, 78, 78)]){
+                match hum.hire(profil_ref, vec![Building::new(BuildingCategory::Office, true, Vec::new(), 78, 78, 78, 78, 78)]){
                     Ok(rrr) => {
                         println!("{}", rrr);
                     }
@@ -872,7 +872,7 @@ fn main(){
                 }
                 */
                 for profil in profils{
-                    match hum.hire(profil, vec![Office::new(OfficeType::Office, true, Vec::new(), 78, 78, 78, 78, 78)]){
+                    match hum.hire(profil, &vec![Building::new(BuildingCategory::Office, true, Vec::new(), 78, 78, 78, 78, 78)]){
                         Ok(rrr) => {
                             println!("{}", rrr);
                         }
