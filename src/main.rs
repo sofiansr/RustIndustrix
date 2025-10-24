@@ -43,7 +43,7 @@ pub struct MarketingManager;
 pub struct Worker{
     job: WorkerEnum,
     category: JobCategory,
-    id: u32,
+    id: usize,
     salary: f32,
 }
 
@@ -87,11 +87,11 @@ pub struct Building{
     //storage: Option<Storage>, // 
     is_furnished: bool,
     workers: Vec<Arc<Worker>>, // smart pointers
-    space_per_worker: u32,
-    material_per_worker: u32,
-    mensual_space_cost: u32, // ?
-    mensual_cost: u32,
-    one_shot_cost: u32,
+    space_per_worker: usize,
+    material_per_worker: usize,
+    mensual_space_cost: usize, // ?
+    mensual_cost: usize,
+    one_shot_cost: usize,
 }
 
 #[derive(Debug, Clone)]
@@ -121,7 +121,7 @@ pub struct Storage{
 
 #[derive(Debug, Clone)]
 pub struct Customer{
-    id: u32,
+    id: usize,
     // orders: Vec<Order>,
     order: Option<Order>,   // a client can have either no order or one order
 }
@@ -129,12 +129,12 @@ pub struct Customer{
 //1 seul type de compo
 #[derive(Debug, Clone)]
 pub struct Order{
-    quantity: u32,
+    quantity: usize,
     // components: MaterialType, // components needed for the product XX
     // suppliers: Supplier, // which we buy to the suppliers XX
-    start_time: u32,
-    deadline: u32,
-    price: u32,
+    start_time: usize,
+    deadline: usize,
+    price: usize,
     // ref vers client ? et supprimer orders de customer ?
 }
 
@@ -143,7 +143,7 @@ pub struct Order{
 
 #[derive(Debug, Clone)]
 pub struct Supplier{
-    quantity_available: u32,
+    quantity_available: usize,
     // is_busy: bool
     // or state: state
     // busy_months_left: u32,
@@ -161,7 +161,7 @@ working,
 
 // API ------------------------------------------------------
 impl Worker{
-    fn new(id:u32, metier: WorkerEnum) -> Worker{
+    fn new(id:usize, metier: WorkerEnum) -> Worker{
         /*
         Worker{
             id,
@@ -193,7 +193,7 @@ impl Worker{
             salary: salalary,       // todo: remove salary from parameters            
         }
     }
-    fn new_director(id:u32, services:Vec<JobService>) -> Worker{
+    fn new_director(id:usize, services:Vec<JobService>) -> Worker{
         let tmp = ServiceDirector{services};
         let tmp2 = WorkerEnum::ServiceDirector(tmp);
         Worker{
@@ -203,7 +203,7 @@ impl Worker{
             salary: 300.0,            
         }
     }
-    fn new_manager(id:u32, services:Vec<JobService>, under_team:Vec<WorkerEnum>) -> Worker{
+    fn new_manager(id:usize, services:Vec<JobService>, under_team:Vec<WorkerEnum>) -> Worker{
         let tmp = TeamManager{services, under_team};
         let tmp2 = WorkerEnum::TeamManager(tmp);
         Worker{
@@ -274,7 +274,7 @@ impl TeamManager{
 }
 
 impl Order{
-    fn new(quantity: u32, start_time: u32, deadline: u32, price: u32) -> Order{
+    fn new(quantity: usize, start_time: usize, deadline: usize, price: usize) -> Order{
         Order{
             quantity,
             start_time,
@@ -288,13 +288,13 @@ impl Order{
 }
 
 impl Customer{
-    fn new(id:u32) -> Customer{
+    fn new(id:usize) -> Customer{
         Customer{
             id,
             order: None, // could be empty
         }
     }
-    fn new_order(&mut self, quantity: u32, start_time: u32, deadline: u32, price: u32){
+    fn new_order(&mut self, quantity: usize, start_time: usize, deadline: usize, price: usize){
         self.order = Some(Order{
             quantity,
             start_time,
@@ -309,7 +309,7 @@ impl Customer{
 
 
 impl Building{
-    fn new(category: BuildingCategory, is_furnished: bool, workers : Vec<Arc<Worker>>, space_per_worker: u32, material_per_worker: u32, mensual_space_cost: u32, mensual_cost: u32, one_shot_cost: u32) -> Building{
+    fn new(category: BuildingCategory, is_furnished: bool, workers : Vec<Arc<Worker>>, space_per_worker: usize, material_per_worker: usize, mensual_space_cost: usize, mensual_cost: usize, one_shot_cost: usize) -> Building{
         match category{
             // if user wants a new storage building
             BuildingCategory::Storage(storage) => {
@@ -367,12 +367,12 @@ impl Building{
 }
 
 impl Supplier{
-    fn new(quantity_available: u32) -> Supplier{
+    fn new(quantity_available: usize) -> Supplier{
         Supplier{
             quantity_available
         }
     }
-    fn update_quantity(&mut self, quantity: u32){
+    fn update_quantity(&mut self, quantity: usize){
         self.quantity_available += quantity;
     }
     fn show(&self){
@@ -384,7 +384,7 @@ impl Commercial{
     fn prospecter(&self)->Customer{
         Customer::new(1)
     }
-    fn vendre(&self, customer: &mut Customer, start_time: u32){
+    fn vendre(&self, customer: &mut Customer, start_time: usize){
         let quantity= rand::thread_rng().gen_range(1..11);
         let deadline = rand::thread_rng().gen_range(6..25);
         let commande = Order{
@@ -395,7 +395,7 @@ impl Commercial{
         };
         customer.order = Some(commande);
     }
-    fn livrer(&self, customer: &mut Customer, products: Vec<Product>, time:u32) -> Result<u32,String>{
+    fn livrer(&self, customer: &mut Customer, products: Vec<Product>, time:usize) -> Result<usize,String>{
         // todo!()
         /*
         let order = customer.order;
@@ -598,7 +598,7 @@ impl HumanResources{
 }
 
 impl OfficeManager{
-    fn rent(office_type : BuildingCategory, money: u64) -> Result<Building, String>{
+    fn rent(office_type : BuildingCategory, money: isize) -> Result<Building, String>{
         match office_type{
             BuildingCategory::Office => {
                 if money< 320+800{
@@ -623,9 +623,9 @@ impl OfficeManager{
             }
         }
     }
-    fn furnish(building: &mut Building, money: u64, ) -> Result<(), String>{
+    fn furnish(building: &mut Building, money: isize, ) -> Result<(), String>{
         // todo!()
-        if money < building.one_shot_cost.into() {
+        if money < building.one_shot_cost as isize {
             return Err("Not enough money".to_string());
         }
         building.is_furnished = true;
@@ -635,14 +635,14 @@ impl OfficeManager{
 
 #[derive(Clone)]
 pub struct Company{
-    money: u64,
-    monthly_costs : i64,
+    money: isize,
+    monthly_costs : usize,
     buildings: Vec<Building>,
     profiles: Vec<Profile>,     // for HR
     workers: Vec<Arc<Worker>>,
     customers: Vec<Customer>,
     suppliers: Vec<Supplier>,
-    months_passed: u32,
+    months_passed: usize,
 }
 
 // api pour attraper un employé d'un type
@@ -656,7 +656,7 @@ impl Company{
         }
         None
     }
-    fn buy(&self, money: u64){
+    fn buy(&self, money: isize){
         todo!();
     }
     fn next_month(&self){
