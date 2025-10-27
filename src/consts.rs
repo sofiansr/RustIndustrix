@@ -15,6 +15,9 @@ pub const WORKSHOP_MAXIMUM_WORKERS: usize = 4;
 pub const OFFICE_MAXIMUM_WORKERS: usize = 4;
 pub const OPENSPACE_MAXIMUM_WORKERS: usize = 20;
 pub const STORAGE_MAXIMUM_SPACE: usize = 100;
+pub const OFFICE_SPACE_PER_WORKER: usize = 30;
+pub const OPENSPACE_SPACE_PER_WORKER: usize = 10;
+pub const WORKSHOP_SPACE_PER_WORKER: usize = 50;
 
 // MENSUAL COST (Building)
 pub const WORKSHOP_MENSUAL_COST: isize = 200;
@@ -42,3 +45,7 @@ pub const HUMAN_RESOURCES_HIRE_TIME: usize = 3;
 // COMPONENT/PRODUCT PRICES
 pub const COMPONENT_PRICE: isize = 70;
 pub const PRODUCT_PRICE: isize = 4000;
+
+// 
+pub const SUPPLIER_MAX_COMPONENT: usize = 10;
+pub const PRODUCTION_AGENT_COMPONENTS_NEEDED: usize = 6;

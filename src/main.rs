@@ -169,16 +169,16 @@ impl Worker{
             job: metier,
         }*/
         let salalary = match metier{
-            WorkerEnum::ServiceDirector(_) => 300.0,
-            WorkerEnum::TeamManager(_) => 200.0,
-            WorkerEnum::PurchasingManager(_) => 200.0,
-            WorkerEnum::LogisticsAgent(_) => 100.0,
-            WorkerEnum::ProductionAgent(_) => 100.0,
-            WorkerEnum::QualityManager(_) => 200.0,
-            WorkerEnum::HumanResources(_) => 200.0,
-            WorkerEnum::OfficeManager(_) => 200.0,
-            WorkerEnum::Commercial(_) => 200.0,
-            WorkerEnum::MarketingManager(_) => 200.0,
+            WorkerEnum::ServiceDirector(_) => SERVICE_DIRECTOR_SALARY,
+            WorkerEnum::TeamManager(_) => TEAM_MANAGER_SALARY,
+            WorkerEnum::PurchasingManager(_) => PURCHASING_MANAGER_SALARY,
+            WorkerEnum::LogisticsAgent(_) => LOGISTICS_AGENT_SALARY,
+            WorkerEnum::ProductionAgent(_) => PRODUCTION_AGENT_SALARY,
+            WorkerEnum::QualityManager(_) => QUALITY_MANAGER_SALARY,
+            WorkerEnum::HumanResources(_) => HUMAN_RESOURCES_SALARY,
+            WorkerEnum::OfficeManager(_) => OFFICE_MANAGER_SALARY,
+            WorkerEnum::Commercial(_) => COMMERCIAL_SALARY,
+            WorkerEnum::MarketingManager(_) => MARKETING_MANAGER_SALARY,
         };
         let categorry = match metier{
             WorkerEnum::ServiceDirector(_) => JobCategory::Director,
@@ -190,7 +190,7 @@ impl Worker{
             job: metier,
             category: categorry,
             id,
-            salary: salalary,       // todo: remove salary from parameters            
+            salary: salalary,         
         }
     }
     fn new_director(id:usize, services:Vec<JobService>) -> Worker{
@@ -200,7 +200,7 @@ impl Worker{
             job: tmp2,            
             category: JobCategory::Director,
             id,
-            salary: 300.0,            
+            salary: SERVICE_DIRECTOR_SALARY,            
         }
     }
     fn new_manager(id:usize, services:Vec<JobService>, under_team:Vec<WorkerEnum>) -> Worker{
@@ -210,7 +210,7 @@ impl Worker{
             job: tmp2,            
             category: JobCategory::Executive,
             id,
-            salary: 200.0,            
+            salary: TEAM_MANAGER_SALARY,            
         }
     }
     fn show(self){
@@ -391,7 +391,7 @@ impl Commercial{
             quantity: quantity,
             start_time: start_time,
             deadline: deadline,
-            price: 4000*quantity,
+            price: PRODUCT_PRICE as usize*quantity,
         };
         customer.order = Some(commande);
     }
@@ -429,7 +429,7 @@ impl Commercial{
 impl LogisticsAgent{
     fn stocker(&self, components: Vec<Component>, products: Vec<Product>, warehouse: &mut Building) -> Result<(), String> {
         let total = components.len() + 2*products.len();
-        if total > 100{
+        if total > STORAGE_MAXIMUM_SPACE{
             return Err(String::from("pas assez de place"));
             // je sais pas pourquoi le return est obligé
         }
@@ -451,7 +451,7 @@ impl ProductionAgent{
     fn produce(components: Vec<Component>) -> Result<Product, String>{
         //crate anyhow
         // formalise les result et permet de recup un result mais que T
-        if components.len() != 6{
+        if components.len() != PRODUCTION_AGENT_COMPONENTS_NEEDED as usize{
             return Err("too much or not enough components".to_string());
         }
         Ok(Product{})
@@ -466,7 +466,7 @@ impl PurchasingManager{
         // todo!()
         // en partant du fait qu'un fournisseur spawn avec déja des composants au max :
         Supplier{
-            quantity_available: 10,
+            quantity_available: SUPPLIER_MAX_COMPONENT,
         }
     }
     fn buy(&self, quantity_wanted : usize, supplier: &mut Supplier, money: &mut isize) -> Vec<Component>{
@@ -474,8 +474,8 @@ impl PurchasingManager{
         // buy QUE ce qu'on a besoin (limité a 10)
         // vec![Component{};10]
         let mut quantity = quantity_wanted;
-        if quantity_wanted >10{
-            quantity = 10;
+        if quantity_wanted >SUPPLIER_MAX_COMPONENT{
+            quantity = SUPPLIER_MAX_COMPONENT;
         }
         supplier.quantity_available = quantity;
         *money -= COMPONENT_PRICE;
@@ -516,19 +516,19 @@ impl HumanResources{
                             let mut total = 0;
                             for worker in &element.workers{
                                 match worker.category{
-                                    JobCategory::Director => total += 30,
-                                    JobCategory::Executive => total +=10,
+                                    JobCategory::Director => total += OFFICE_SPACE_PER_WORKER,
+                                    JobCategory::Executive => total +=OPENSPACE_SPACE_PER_WORKER,
                                     _ => {},
                                 }
                             }
                             match profile.potential_job{
                                 WorkerEnum::ServiceDirector(_) =>{
-                                    if total+30 > 320{
+                                    if total+OFFICE_SPACE_PER_WORKER > 320{
                                         continue;
                                     }
                                 }
                                 _ =>{
-                                    if total+10 >320{
+                                    if total+OPENSPACE_SPACE_PER_WORKER >320{
                                         continue;
                                     }
                                 }
@@ -561,11 +561,11 @@ impl HumanResources{
                             let mut total = 0;
                             for worker in &element.workers{
                                 match worker.category{
-                                    JobCategory::Technician => total += 50,
+                                    JobCategory::Technician => total += WORKSHOP_SPACE_PER_WORKER,
                                     _ => {},
                                 }
                             }
-                            if total >= 200 {
+                            if total+WORKSHOP_SPACE_PER_WORKER > 200 {
                                 // pas de place
                                 // err
                                 continue;
