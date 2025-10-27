@@ -438,6 +438,12 @@ impl LogisticsAgent{
             storage.products.extend(products);
             storage.components.extend(components);
         }
+        else{
+            return Err("not a storage".to_string());
+        }
+        if warehouse.is_furnished != true{
+            return Err("not furnished".to_string());
+        }        
         /*
         warehouse.storage_left -= total;
         warehouse.products.extend(products);
@@ -868,10 +874,13 @@ fn main(){
         let agent = exail_clone.search_worker(WorkerEnum::LogisticsAgent(LogisticsAgent));
         println!("{:?}", agent);
         if let WorkerEnum::LogisticsAgent(la) = &agent.unwrap().job{
-            let test = la.stocker(component, Vec::new(), &mut exail.buildings[0]);
+            let test = la.stocker(component, Vec::new(), &mut exail.buildings[2]);
             match test{
-                Ok(aa) => println!("oiu"), // oula
+                Ok(aa) => println!("oiu"),
                 Err(err) => println!("{}", err),
+            }
+            if let BuildingCategory::Storage(storage) = &exail.buildings[2].category{ // ah bon
+                println!("{}", storage.clone().unwrap());
             }
         }
     }
