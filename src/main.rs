@@ -1,4 +1,4 @@
-use std::{fmt, sync::Arc, mem}; // display, smartPointers, (deprecated)
+use std::{fmt, rc::Rc, mem}; // display, smartPointers, (deprecated)
 use rand::Rng; // random number 
 mod consts; // game constants
 use crate::consts::*; 
@@ -86,7 +86,7 @@ pub struct Building{
     category: BuildingCategory,
     //storage: Option<Storage>, // 
     is_furnished: bool,
-    workers: Vec<Arc<Worker>>, // smart pointers
+    workers: Vec<Rc<Worker>>, // smart pointers
     space_per_worker: usize,
     material_per_worker: usize,
     mensual_space_cost: usize, // ?
@@ -309,7 +309,7 @@ impl Customer{
 
 
 impl Building{
-    fn new(category: BuildingCategory, is_furnished: bool, workers : Vec<Arc<Worker>>, space_per_worker: usize, material_per_worker: usize, mensual_space_cost: usize, mensual_cost: usize, one_shot_cost: usize) -> Building{
+    fn new(category: BuildingCategory, is_furnished: bool, workers : Vec<Rc<Worker>>, space_per_worker: usize, material_per_worker: usize, mensual_space_cost: usize, mensual_cost: usize, one_shot_cost: usize) -> Building{
         match category{
             // if user wants a new storage building
             BuildingCategory::Storage(storage) => {
@@ -646,7 +646,7 @@ pub struct Company{
     monthly_costs : usize,
     buildings: Vec<Building>,
     profiles: Vec<Profile>,     // for HR
-    workers: Vec<Arc<Worker>>,
+    workers: Vec<Rc<Worker>>,
     customers: Vec<Customer>,
     suppliers: Vec<Supplier>,
     months_passed: usize,
@@ -892,11 +892,11 @@ fn main(){
         profiles: Vec::new(),
         workers:{
             vec![
-                Arc::new(Worker::new(1, WorkerEnum::PurchasingManager(PurchasingManager))),
-                Arc::new(Worker::new(2, WorkerEnum::LogisticsAgent(LogisticsAgent))),
-                Arc::new(Worker::new(3, WorkerEnum::ProductionAgent(ProductionAgent))),
-                Arc::new(Worker::new(4, WorkerEnum::HumanResources(HumanResources))),
-                Arc::new(Worker::new(5, WorkerEnum::Commercial(Commercial)))
+                Rc::new(Worker::new(1, WorkerEnum::PurchasingManager(PurchasingManager))),
+                Rc::new(Worker::new(2, WorkerEnum::LogisticsAgent(LogisticsAgent))),
+                Rc::new(Worker::new(3, WorkerEnum::ProductionAgent(ProductionAgent))),
+                Rc::new(Worker::new(4, WorkerEnum::HumanResources(HumanResources))),
+                Rc::new(Worker::new(5, WorkerEnum::Commercial(Commercial)))
             ]},
         customers: Vec::new(),
         suppliers: Vec::new(),
@@ -930,7 +930,7 @@ fn main(){
     if let Some(hr) = exail.get_human_resources(){
         let lst_profiles_wanted = vec![WorkerEnum::OfficeManager(OfficeManager), WorkerEnum::MarketingManager(MarketingManager)];
         let profiles_wanted = hr.prospecter(lst_profiles_wanted);
-        let mut lst: Vec<Arc<Worker>> = Vec::new();
+        let mut lst: Vec<Rc<Worker>> = Vec::new();
         let mut lst2: Vec<Profile> = Vec::new();
         for profile in profiles_wanted.unwrap(){
             let tmp = hr.hire(&profile, &exail.buildings).unwrap();
@@ -954,7 +954,7 @@ fn main(){
                 let mut new_workers = Vec::new();
                 for profile in &profiles_wanted {
                     if let Ok(hired_worker) = hr.hire(profile, &exail.buildings) {
-                        new_workers.push(Arc::new(hired_worker));
+                        new_workers.push(Rc::new(hired_worker));
                     }
                     // exail.profiles.push(profile);                    
                 }
