@@ -669,6 +669,88 @@ impl Company{
     fn next_month(&self){
         todo!();
     }
+
+    fn get_service_director(&self) -> Option<&ServiceDirector>{
+        for worker in &self.workers{
+            if let WorkerEnum::ServiceDirector(sd) = &worker.job {
+                return Some(sd);
+            }
+        }
+        None
+    }
+    fn get_team_manager(&self) -> Option<&TeamManager>{
+        for worker in &self.workers{
+            if let WorkerEnum::TeamManager(tm) = &worker.job {
+                return Some(tm);
+            }
+        }
+        None
+    }
+    fn get_purchasing_manager(&self) -> Option<&PurchasingManager>{
+        for worker in &self.workers{
+            if let WorkerEnum::PurchasingManager(pm) = &worker.job {
+                return Some(pm);
+            }
+        }
+        None
+    }
+    fn get_logistics_agent(&self) -> Option<&LogisticsAgent>{
+        for worker in &self.workers{
+            if let WorkerEnum::LogisticsAgent(la) = &worker.job {
+                return Some(la);
+            }
+        }
+        None
+    }
+    fn get_production_agent(&self) -> Option<&ProductionAgent>{
+        for worker in &self.workers{
+            if let WorkerEnum::ProductionAgent(pa) = &worker.job {
+                return Some(pa);
+            }
+        }
+        None
+    }
+    fn get_quality_manager(&self) -> Option<&QualityManager>{
+        for worker in &self.workers{
+            if let WorkerEnum::QualityManager(qm) = &worker.job {
+                return Some(qm);
+            }
+        }
+        None
+    }
+    fn get_office_manager(&self) -> Option<&OfficeManager>{
+        for worker in &self.workers{
+            if let WorkerEnum::OfficeManager(om) = &worker.job {
+                return Some(om);
+            }
+        }
+        None
+    }
+    fn get_commercial(&self) -> Option<&Commercial>{
+        for worker in &self.workers{
+            if let WorkerEnum::Commercial(c) = &worker.job {
+                return Some(c);
+            }
+        }
+        None
+    }
+    fn get_marketing_manager(&self) -> Option<&MarketingManager>{
+        for worker in &self.workers{
+            if let WorkerEnum::MarketingManager(mm) = &worker.job {
+                return Some(mm);
+            }
+        }
+        None
+    }
+    fn get_human_resources(&self) -> Option<&HumanResources>{
+        for worker in &self.workers{
+            if let WorkerEnum::HumanResources(hr) = &worker.job {
+                return Some(hr);
+            }
+        }
+        None
+    }
+    
 }
 
 fn main(){
@@ -844,6 +926,61 @@ fn main(){
         println!("{:?}", exail.customers[0]);
     }
 
+    // new way
+    if let Some(hr) = exail.get_human_resources(){
+        let lst_profiles_wanted = vec![WorkerEnum::OfficeManager(OfficeManager), WorkerEnum::MarketingManager(MarketingManager)];
+        let profiles_wanted = hr.prospecter(lst_profiles_wanted);
+        let mut lst: Vec<Arc<Worker>> = Vec::new();
+        let mut lst2: Vec<Profile> = Vec::new();
+        for profile in profiles_wanted.unwrap(){
+            let tmp = hr.hire(&profile, &exail.buildings).unwrap();
+            lst2.push(profile);
+            lst.push(tmp.into());
+        }
+        exail.workers.extend( lst); // or append(&mut lst)
+        exail.profiles.extend(lst2);
+        // crash if try to use hr after this line        
+    }
+
+    
+    /* Lionel :
+    let human = exail.search_worker(WorkerEnum::HumanResources(HumanResources));
+    println!("{:?}", human);
+    let mut new_workers = if let Some(worker) = human { // 3
+        let new_workers = if let WorkerEnum::HumanResources(ref hr) = worker.job { // 2
+            // you are a HR in this scope
+            let lst_profiles_wanted = vec![WorkerEnum::OfficeManager(OfficeManager), WorkerEnum::MarketingManager(MarketingManager)];
+            let new_workers = if let Ok(profiles_wanted) = hr.prospecter(lst_profiles_wanted) { // 1
+                let mut new_workers = Vec::new();
+                for profile in &profiles_wanted {
+                    if let Ok(hired_worker) = hr.hire(profile, &exail.buildings) {
+                        new_workers.push(Arc::new(hired_worker));
+                    }
+                    // exail.profiles.push(profile);                    
+                }
+                new_workers
+            } else { // 1
+                Vec::new()
+            };
+            new_workers
+        } else { // 2
+            Vec::new()
+        };
+        new_workers
+    } else { // 3
+        Vec::new()
+    };
+    exail.workers.append(&mut new_workers);
+    */
+
+
+    print!("\x1B[2J\x1B[1;1H"); // "clear" screen
+    println!("{}", exail);
+    println!("{:?}", exail.profiles);
+
+
+
+    /* Me: 
     let exail_clone = exail.clone();    // read
     let human: Option<&Worker> = exail_clone.search_worker(WorkerEnum::HumanResources(HumanResources));
     println!("{:?}", human);
@@ -884,6 +1021,7 @@ fn main(){
             }
         }
     }
+    */
     
 
 
