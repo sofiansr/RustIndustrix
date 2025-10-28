@@ -1,5 +1,9 @@
 use crate::*;
 
+use colorize::*; // text colors
+use colorize::Color::BrightRed;
+use colorize::AnsiColor;
+
 impl fmt::Display for JobService{
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self{
@@ -120,5 +124,82 @@ impl fmt::Display for Storage{
 impl fmt::Display for Supplier{
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "Ce fournisseur possède {} composant(s)", self.quantity_available)
+    }
+}
+
+impl fmt::Display for Company{
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        println!();
+        println!();
+        println!("========================= RustIndustrix =========================");
+        println!("                         C Sofiane NISAR                      ");
+        println!();
+        // colorize::global_fg(BrightRed);
+        println!("{}", format!("TIME = {}", self.months_passed).blue());
+        println!("{}", format!("MONEY = {}", self.money).green());
+        println!("{}", format!("MONTHLY COSTS = {}", self.monthly_costs).green());
+
+        let mut total_office = 0;
+        let mut total_workshop = 0;
+        let mut total_storage = 0;
+        for building in &self.buildings{
+            match building.category{
+                BuildingCategory::Office => total_office+=1,
+                BuildingCategory::Workshop => total_workshop+=1,
+                BuildingCategory::Storage(_) => total_storage+=1,
+            };
+        }
+        
+        println!("{} {}, {} {}, {} {}", total_office.to_string().red(), "OFFICES".red(), total_workshop.to_string().red(), "WORKSHOPS".red(), total_storage.to_string().red(), "STORAGES".red());
+
+        let mut total_service_directors = 0;
+        let mut total_team_managers = 0;
+        let mut total_purchasing_managers = 0;
+        let mut total_logistics_agents = 0;
+        let mut total_production_agents = 0;
+        let mut total_quality_managers = 0;
+        let mut total_human_resources = 0;
+        let mut total_office_managers = 0;
+        let mut total_commercials = 0;
+        let mut total_marketing_managers = 0;
+        for worker in &self.workers{
+            match worker.job{
+                WorkerEnum::ServiceDirector(_) => total_service_directors +=1,
+                WorkerEnum::TeamManager(_) => total_team_managers +=1,
+                WorkerEnum::PurchasingManager(_) => total_purchasing_managers +=1,
+                WorkerEnum::LogisticsAgent(_) => total_logistics_agents +=1,
+                WorkerEnum::ProductionAgent(_) => total_production_agents +=1,
+                WorkerEnum::QualityManager(_) => total_quality_managers +=1,
+                WorkerEnum::HumanResources(_) => total_human_resources +=1,
+                WorkerEnum::OfficeManager(_) => total_office_managers +=1,
+                WorkerEnum::Commercial(_) => total_commercials +=1,
+                WorkerEnum::MarketingManager(_) => total_marketing_managers +=1,
+            };
+        }
+        println!("{}", format!("ServiceDirector * {}", total_service_directors).magenta());
+        println!("{}", format!("TeamManager * {}", total_team_managers).magenta());
+        println!("{}", format!("PurchasingManager * {}", total_purchasing_managers).magenta());
+        println!("{}", format!("LogisticsAgent * {}", total_logistics_agents).magenta());
+        println!("{}", format!("ProductionAgent * {}", total_production_agents).magenta());
+        println!("{}", format!("QualityManager * {}", total_quality_managers).magenta());
+        println!("{}", format!("HumanResources * {}", total_human_resources).magenta());
+        println!("{}", format!("OfficeManager * {}", total_office_managers).magenta());
+        println!("{}", format!("Commercial * {}", total_commercials).magenta());
+        println!("{}", format!("MarketingManager * {}", total_marketing_managers).magenta());
+
+        println!("{}", format!("{} suppliers", self.suppliers.len()).cyan());
+        // components
+        // products
+        println!("{}", format!("{} customers", self.customers.len()).cyan());
+
+        print!("{}", format!("{} profiles : ", self.profiles.len()).yellow());
+        for profile in &self.profiles{
+            print!("{}", format!("{}, ", profile.potential_job).yellow());
+        }
+        
+
+
+        println!();
+        write!(f, "")
     }
 }
