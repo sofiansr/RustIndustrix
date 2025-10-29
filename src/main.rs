@@ -605,7 +605,7 @@ impl HumanResources{
 }
 
 impl OfficeManager{
-    fn rent(office_type : BuildingCategory, money: isize) -> Result<Building, String>{
+    fn rent(&self, office_type : BuildingCategory, money: isize) -> Result<Building, String>{
         match office_type{
             BuildingCategory::Office => {
                 if money< 320+800{
@@ -630,7 +630,7 @@ impl OfficeManager{
             }
         }
     }
-    fn furnish(building: &mut Building, money: isize, ) -> Result<(), String>{
+    fn furnish(&self, building: &mut Building, money: isize) -> Result<(), String>{
         // todo!()
         if money < building.one_shot_cost as isize {
             return Err("Not enough money".to_string());
@@ -987,6 +987,21 @@ fn main(){
     };
     exail.workers.append(&mut new_workers);
     */
+
+    if let Some(om) = exail.get_office_manager(){
+        let new_build = om.borrow().rent(BuildingCategory::Office, exail.money);
+        let test = new_build.unwrap();
+        println!("{}", test);
+        exail.buildings.push(test);
+    }
+    if let Some(om) = exail.get_office_manager(){
+        for office in &mut exail.buildings{
+            if office.is_furnished == false{
+                om.borrow().furnish(office, exail.money);
+            }
+        }
+        println!("{:?}", exail.buildings);
+    }
 
 
     print!("\x1B[2J\x1B[1;1H"); // "clear" screen
