@@ -517,31 +517,33 @@ impl HumanResources{
                                 // return Err("Not furnished".to_string());
                                 continue;
                             }
-                            let mut total = 0;
+                            let mut total_directors_space = 0;
+                            let mut total_executive_space = 0;
                             for worker in &element.workers{
                                 match worker.borrow().category{
-                                    JobCategory::Director => total += OFFICE_SPACE_PER_WORKER,
-                                    JobCategory::Executive => total +=OPENSPACE_SPACE_PER_WORKER,
+                                    JobCategory::Director => total_directors_space += OFFICE_SPACE_PER_WORKER,
+                                    JobCategory::Executive => total_executive_space +=OPENSPACE_SPACE_PER_WORKER,
                                     _ => {},
                                 }
                             }
                             match profile.potential_job{
                                 WorkerEnum::ServiceDirector(_) =>{
-                                    if total+OFFICE_SPACE_PER_WORKER > 320{
+                                    if total_directors_space+OFFICE_SPACE_PER_WORKER > 120{
                                         continue;
                                     }
                                 }
                                 _ =>{
-                                    if total+OPENSPACE_SPACE_PER_WORKER >320{
+                                    if total_executive_space+OPENSPACE_SPACE_PER_WORKER >200{
                                         continue;
                                     }
                                 }
                             }
+                            /*
                             if total >= 320{
                                 // pas de place
                                 // return Err("Not enough space".to_string());
                                 continue;
-                            }
+                            }*/
                             // si tjr pas d'erreur arrivée ici, c'est un bureau adéquat
                             // element.workers.push(Worker::new(456, profile.potential_job));
                             return Ok(Worker::new(999, profile.potential_job.clone()));
