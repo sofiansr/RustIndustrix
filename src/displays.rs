@@ -188,8 +188,17 @@ impl fmt::Display for Company{
         println!("{}", format!("MarketingManager * {}", total_marketing_managers).magenta());
 
         println!("{}", format!("{} suppliers", self.suppliers.len()).cyan());
-        // components
-        // products
+
+        // components & products
+        let mut total_components = 0;
+        let mut total_products = 0;
+        for storage in &self.storages{
+            total_components += storage.borrow().components;
+            total_products += storage.borrow().products;
+        }
+        println!("{}", format!("{} components", total_components.to_string()).cyan());
+        println!("{}", format!("{} products", total_products.to_string()).cyan());
+
         println!("{}", format!("{} customers", self.customers.len()).cyan());
 
         print!("{}", format!("{} profiles : ", self.profiles.len()).yellow());
