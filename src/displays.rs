@@ -42,8 +42,27 @@ impl fmt::Display for WorkerEnum{
     }
 }
 
+// ...existing code...
 impl fmt::Display for Worker{
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let (is_busy, busy_for) = match &self.job{
+            WorkerEnum::ServiceDirector(data) => (data.is_busy, data.busy_for),
+            WorkerEnum::TeamManager(data) => (data.is_busy, data.busy_for),
+            WorkerEnum::PurchasingManager(data) => (data.is_busy, data.busy_for),
+            WorkerEnum::LogisticsAgent(data) => (data.is_busy, data.busy_for),
+            WorkerEnum::ProductionAgent(data) => (data.is_busy, data.busy_for),
+            WorkerEnum::QualityManager(data) => (data.is_busy, data.busy_for),
+            WorkerEnum::HumanResources(data) => (data.is_busy, data.busy_for),
+            WorkerEnum::OfficeManager(data) => (data.is_busy, data.busy_for),
+            WorkerEnum::Commercial(data) => (data.is_busy, data.busy_for),
+            WorkerEnum::MarketingManager(data) => (data.is_busy, data.busy_for),
+        };
+        if is_busy {
+            let _ = write!(f, "Occupé pour {} mois; ", busy_for);
+        }
+        else {
+            let _ = write!(f, "Disponible; ");
+        }
         match &self.job {
             WorkerEnum::ServiceDirector(sd) => {
                 let _ = write!(f, "Cet employé {} est un {} n°{} et gagne {} euros\n", self.category, self.job, self.id, self.salary);
@@ -51,7 +70,7 @@ impl fmt::Display for Worker{
                 for element in &sd.services{
                     let _ = write!(f, "{}, ", element);
                 }
-                let _ = write!(f, "\nFin de la liste\n");
+                write!(f, "\nFin de la liste\n")
             }
             WorkerEnum::TeamManager(tm) => {
                 let _ = write!(f, "Cet employé {} est un {} n°{} et gagne {} euros\n", self.category, self.job, self.id, self.salary);
@@ -63,12 +82,12 @@ impl fmt::Display for Worker{
                 for element in &tm.under_team{
                     let _ = write!(f, "{}, ", element);
                 }
-                let _ = write!(f, "\nFin de la liste\n");                
+                write!(f, "\nFin de la liste\n")                
             }
-            _ => {}
-        }
-        // -
-        write!(f, "Cet employé {} est un {} n°{} et gagne {} euros", self.category, self.job, self.id, self.salary)
+            _ => {
+                write!(f, "Cet employé {} est un {} n°{} et gagne {} euros", self.category, self.job, self.id, self.salary)
+            }
+        }        
     }
 }
 

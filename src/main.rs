@@ -6,40 +6,67 @@ mod displays; // impl fmt::Display for Struct
 
 #[derive(Debug, Clone)]
 pub struct ServiceDirector{
+    is_busy: bool,
+    busy_for: usize,
     services: Vec<JobService>,
 }
 
 #[derive(Debug, Clone)]
 pub struct TeamManager{
+    is_busy: bool,
+    busy_for: usize,
     services: Vec<JobService>,
     under_team: Vec<WorkerEnum>
 }
 
 #[derive(Debug, Clone)]
-pub struct PurchasingManager;
+pub struct PurchasingManager{
+    is_busy: bool,
+    busy_for: usize,
+}
 
 #[derive(Debug, Clone)]
 pub struct LogisticsAgent{
+    is_busy: bool,
+    busy_for: usize,
     storage: Option<Rc<RefCell<Storage>>>,
 }
 
 #[derive(Debug, Clone)]
-pub struct ProductionAgent;
+pub struct ProductionAgent{
+    is_busy: bool,
+    busy_for: usize,
+}
 
 #[derive(Debug, Clone)]
-pub struct QualityManager;
+pub struct QualityManager{
+    is_busy: bool,
+    busy_for: usize,
+}
 
 #[derive(Debug, Clone)]
-pub struct HumanResources;
+pub struct HumanResources{
+    is_busy: bool,
+    busy_for: usize,
+}
 
 #[derive(Debug, Clone)]
-pub struct OfficeManager;
+pub struct OfficeManager{
+    is_busy: bool,
+    busy_for: usize,
+}
 
 #[derive(Debug, Clone)]
-pub struct Commercial;
+pub struct Commercial{
+    is_busy: bool,
+    busy_for: usize,
+}
 
 #[derive(Debug, Clone)]
-pub struct MarketingManager;
+pub struct MarketingManager{
+    is_busy: bool,
+    busy_for: usize,
+}
 
 #[derive(Debug, Clone)]
 pub struct Worker{
@@ -191,7 +218,7 @@ impl Worker{
         }
     }
     fn new_director(id:usize, services:Vec<JobService>) -> Worker{
-        let tmp = ServiceDirector{services};
+        let tmp = ServiceDirector{services, is_busy: false, busy_for: 0};
         let tmp2 = WorkerEnum::ServiceDirector(tmp);
         Worker{
             job: tmp2,            
@@ -201,7 +228,7 @@ impl Worker{
         }
     }
     fn new_manager(id:usize, services:Vec<JobService>, under_team:Vec<WorkerEnum>) -> Worker{
-        let tmp = TeamManager{services, under_team};
+        let tmp = TeamManager{services, under_team, is_busy: false, busy_for: 0};
         let tmp2 = WorkerEnum::TeamManager(tmp);
         Worker{
             job: tmp2,            
@@ -667,13 +694,16 @@ impl Company{
     fn buy(&self, money: isize){
         todo!();
     }
-    fn next_month(&self){
-        todo!();
+    fn next_month(&mut self){
+        self.months_passed +=1;
     }
 
     fn get_service_director(&self) -> Option<Rc<RefCell<ServiceDirector>>>{
         for worker in &self.workers{
             if let WorkerEnum::ServiceDirector(sd) = &worker.borrow().job {
+                if sd.is_busy{
+                    continue;
+                }
                 return Some(Rc::new(RefCell::new(sd.clone())));
             }
         }
@@ -682,6 +712,9 @@ impl Company{
     fn get_team_manager(&self) -> Option<Rc<RefCell<TeamManager>>>{
         for worker in &self.workers{
             if let WorkerEnum::TeamManager(tm) = &worker.borrow().job {
+                if tm.is_busy{
+                    continue;
+                }
                 return Some(Rc::new(RefCell::new(tm.clone())));
             }
         }
@@ -690,6 +723,9 @@ impl Company{
     fn get_purchasing_manager(&self) -> Option<Rc<RefCell<PurchasingManager>>>{
         for worker in &self.workers{
             if let WorkerEnum::PurchasingManager(pm) = &worker.borrow().job {
+                if pm.is_busy{
+                    continue;
+                }
                 return Some(Rc::new(RefCell::new(pm.clone())));
             }
         }
@@ -698,6 +734,9 @@ impl Company{
     fn get_logistics_agent(&self) -> Option<Rc<RefCell<LogisticsAgent>>>{
         for worker in &self.workers{
             if let WorkerEnum::LogisticsAgent(la) = &worker.borrow().job {
+                if la.is_busy{
+                    continue;
+                }
                 return Some(Rc::new(RefCell::new(la.clone())));
             }
         }
@@ -706,6 +745,9 @@ impl Company{
     fn get_production_agent(&self) -> Option<Rc<RefCell<ProductionAgent>>>{
         for worker in &self.workers{
             if let WorkerEnum::ProductionAgent(pa) = &worker.borrow().job {
+                if pa.is_busy{
+                    continue;
+                }
                 return Some(Rc::new(RefCell::new(pa.clone())));
             }
         }
@@ -714,6 +756,9 @@ impl Company{
     fn get_quality_manager(&self) -> Option<Rc<RefCell<QualityManager>>>{
         for worker in &self.workers{
             if let WorkerEnum::QualityManager(qm) = &worker.borrow().job {
+                if qm.is_busy{
+                    continue;
+                }
                 return Some(Rc::new(RefCell::new(qm.clone())));
             }
         }
@@ -722,6 +767,9 @@ impl Company{
     fn get_office_manager(&self) -> Option<Rc<RefCell<OfficeManager>>>{
         for worker in &self.workers{
             if let WorkerEnum::OfficeManager(om) = &worker.borrow().job {
+                if om.is_busy{
+                    continue;
+                }
                 return Some(Rc::new(RefCell::new(om.clone())));
             }
         }
@@ -730,6 +778,9 @@ impl Company{
     fn get_commercial(&self) -> Option<Rc<RefCell<Commercial>>>{
         for worker in &self.workers{
             if let WorkerEnum::Commercial(c) = &worker.borrow().job {
+                if c.is_busy{
+                    continue;
+                }
                 return Some(Rc::new(RefCell::new(c.clone())));
             }
         }
@@ -738,6 +789,9 @@ impl Company{
     fn get_marketing_manager(&self) -> Option<Rc<RefCell<MarketingManager>>>{
         for worker in &self.workers{
             if let WorkerEnum::MarketingManager(mm) = &worker.borrow().job {
+                if mm.is_busy{
+                    continue;
+                }
                 return Some(Rc::new(RefCell::new(mm.clone())));
             }
         }
@@ -746,6 +800,9 @@ impl Company{
     fn get_human_resources(&self) -> Option<Rc<RefCell<HumanResources>>>{
         for worker in &self.workers{
             if let WorkerEnum::HumanResources(hr) = &worker.borrow().job {
+                if hr.is_busy{
+                    continue;
+                }
                 return Some(Rc::new(RefCell::new(hr.clone())));
             }
         }
@@ -893,16 +950,16 @@ fn main(){
         profiles: Vec::new(),
         workers:{
             vec![
-                Rc::new(RefCell::new(Worker::new(1, WorkerEnum::PurchasingManager(PurchasingManager)))),
-                Rc::new(RefCell::new(Worker::new(2, WorkerEnum::LogisticsAgent(LogisticsAgent{storage: Some(Rc::new(RefCell::new(Storage{ 
+                Rc::new(RefCell::new(Worker::new(1, WorkerEnum::PurchasingManager(PurchasingManager{is_busy: false, busy_for: 0})))),
+                Rc::new(RefCell::new(Worker::new(2, WorkerEnum::LogisticsAgent(LogisticsAgent{is_busy: false, busy_for:0, storage: Some(Rc::new(RefCell::new(Storage{ 
                     storage_left: 100,
                     products: 0,
                     components: 0,
                     is_assigned: true,
                 })))})))),
-                Rc::new(RefCell::new(Worker::new(3, WorkerEnum::ProductionAgent(ProductionAgent)))),
-                Rc::new(RefCell::new(Worker::new(4, WorkerEnum::HumanResources(HumanResources)))),
-                Rc::new(RefCell::new(Worker::new(5, WorkerEnum::Commercial(Commercial))))
+                Rc::new(RefCell::new(Worker::new(3, WorkerEnum::ProductionAgent(ProductionAgent{is_busy: false, busy_for: 0})))),
+                Rc::new(RefCell::new(Worker::new(4, WorkerEnum::HumanResources(HumanResources{is_busy: false, busy_for: 0})))),
+                Rc::new(RefCell::new(Worker::new(5, WorkerEnum::Commercial(Commercial{is_busy: false, busy_for: 0}))))
             ]},
         storages:Vec::new(),
         customers: Vec::new(),
@@ -924,7 +981,7 @@ fn main(){
     println!("{:?}", exail.get_logistics_agent().unwrap().borrow().storage);
 
 
-    let commercial = exail.search_worker(WorkerEnum::Commercial(Commercial));
+    let commercial = exail.search_worker(WorkerEnum::Commercial(Commercial{is_busy: false, busy_for: 0}));
     println!("{:?}", commercial);
     match &commercial{
         Some(aaa) => println!("lets gooo"),
@@ -943,7 +1000,7 @@ fn main(){
 
     // new way
     if let Some(hr) = exail.get_human_resources(){
-        let lst_profiles_wanted = vec![WorkerEnum::OfficeManager(OfficeManager), WorkerEnum::MarketingManager(MarketingManager)];
+        let lst_profiles_wanted = vec![WorkerEnum::OfficeManager(OfficeManager{is_busy: false, busy_for: 0}), WorkerEnum::MarketingManager(MarketingManager{is_busy: false, busy_for: 0})];
         let profiles_wanted = hr.borrow().prospecter(lst_profiles_wanted);
         let mut lst: Vec<Rc<RefCell<Worker>>> = Vec::new();
         let mut lst2: Vec<Profile> = Vec::new();
