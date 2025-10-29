@@ -107,7 +107,7 @@ impl fmt::Display for Building{
         };
         let _ = write!(f, "Ce bâtiment est un {}, avec les employés suivant dedans :\n", type_office);
         for element in &self.workers{
-            let _ = write!(f, "{}, ", element);
+            let _ = write!(f, "{}, ", element.borrow());
         }
         write!(f, "\nAménagé:{}, {} place par employé, {} matériaux par employé, coûte mensuellement {} espaces, coûte mensuellement {} euros, 
             et à couté {} euros lors de son aménagement",
@@ -163,7 +163,7 @@ impl fmt::Display for Company{
         let mut total_commercials = 0;
         let mut total_marketing_managers = 0;
         for worker in &self.workers{
-            match worker.job{
+            match worker.borrow().job{
                 WorkerEnum::ServiceDirector(_) => total_service_directors +=1,
                 WorkerEnum::TeamManager(_) => total_team_managers +=1,
                 WorkerEnum::PurchasingManager(_) => total_purchasing_managers +=1,

@@ -88,7 +88,7 @@ pub struct Building{
     category: BuildingCategory,
     //storage: Option<Storage>, // 
     is_furnished: bool,
-    workers: Vec<Rc<Worker>>, // smart pointers
+    workers: Vec<Rc<RefCell<Worker>>>, // smart pointers
     space_per_worker: usize,
     material_per_worker: usize,
     mensual_space_cost: usize, // ?
@@ -306,7 +306,7 @@ impl Customer{
 
 
 impl Building{
-    fn new(category: BuildingCategory, is_furnished: bool, workers : Vec<Rc<Worker>>, space_per_worker: usize, material_per_worker: usize, mensual_space_cost: usize, mensual_cost: usize, one_shot_cost: usize) -> Building{
+    fn new(category: BuildingCategory, is_furnished: bool, workers : Vec<Rc<RefCell<Worker>>>, space_per_worker: usize, material_per_worker: usize, mensual_space_cost: usize, mensual_cost: usize, one_shot_cost: usize) -> Building{
         match category{
             // if user wants a new storage building
             BuildingCategory::Storage(storage) => {
@@ -519,7 +519,7 @@ impl HumanResources{
                             }
                             let mut total = 0;
                             for worker in &element.workers{
-                                match worker.category{
+                                match worker.borrow().category{
                                     JobCategory::Director => total += OFFICE_SPACE_PER_WORKER,
                                     JobCategory::Executive => total +=OPENSPACE_SPACE_PER_WORKER,
                                     _ => {},
@@ -564,7 +564,7 @@ impl HumanResources{
                             }
                             let mut total = 0;
                             for worker in &element.workers{
-                                match worker.category{
+                                match worker.borrow().category{
                                     JobCategory::Technician => total += WORKSHOP_SPACE_PER_WORKER,
                                     _ => {},
                                 }
@@ -645,7 +645,7 @@ pub struct Company{
     buildings: Vec<Building>,
     storages: Vec<Rc<RefCell<Storage>>>,
     profiles: Vec<Profile>,     // for HR
-    workers: Vec<Rc<Worker>>,
+    workers: Vec<Rc<RefCell<Worker>>>,
     customers: Vec<Customer>,
     suppliers: Vec<Supplier>,
     months_passed: usize,
@@ -653,11 +653,11 @@ pub struct Company{
 
 // api pour attraper un employé d'un type
 impl Company{
-    fn search_worker(&self, job: WorkerEnum) -> Option<&Worker>{
+    fn search_worker(&self, job: WorkerEnum) -> Option<Rc<RefCell<Worker>>>{
         for worker in &self.workers{
             // cf Jean (merci)
-            if std::mem::discriminant(&job) == std::mem::discriminant(&worker.job) {
-                return Some(worker)
+            if std::mem::discriminant(&job) == std::mem::discriminant(&worker.borrow().job) {
+                return Some(worker.clone())
             }
         }
         None
@@ -669,82 +669,82 @@ impl Company{
         todo!();
     }
 
-    fn get_service_director(&self) -> Option<&ServiceDirector>{
+    fn get_service_director(&self) -> Option<Rc<RefCell<ServiceDirector>>>{
         for worker in &self.workers{
-            if let WorkerEnum::ServiceDirector(sd) = &worker.job {
-                return Some(sd);
+            if let WorkerEnum::ServiceDirector(sd) = &worker.borrow().job {
+                return Some(Rc::new(RefCell::new(sd.clone())));
             }
         }
         None
     }
-    fn get_team_manager(&self) -> Option<&TeamManager>{
+    fn get_team_manager(&self) -> Option<Rc<RefCell<TeamManager>>>{
         for worker in &self.workers{
-            if let WorkerEnum::TeamManager(tm) = &worker.job {
-                return Some(tm);
+            if let WorkerEnum::TeamManager(tm) = &worker.borrow().job {
+                return Some(Rc::new(RefCell::new(tm.clone())));
             }
         }
         None
     }
-    fn get_purchasing_manager(&self) -> Option<&PurchasingManager>{
+    fn get_purchasing_manager(&self) -> Option<Rc<RefCell<PurchasingManager>>>{
         for worker in &self.workers{
-            if let WorkerEnum::PurchasingManager(pm) = &worker.job {
-                return Some(pm);
+            if let WorkerEnum::PurchasingManager(pm) = &worker.borrow().job {
+                return Some(Rc::new(RefCell::new(pm.clone())));
             }
         }
         None
     }
-    fn get_logistics_agent(&self) -> Option<&LogisticsAgent>{
+    fn get_logistics_agent(&self) -> Option<Rc<RefCell<LogisticsAgent>>>{
         for worker in &self.workers{
-            if let WorkerEnum::LogisticsAgent(la) = &worker.job {
-                return Some(la);
+            if let WorkerEnum::LogisticsAgent(la) = &worker.borrow().job {
+                return Some(Rc::new(RefCell::new(la.clone())));
             }
         }
         None
     }
-    fn get_production_agent(&self) -> Option<&ProductionAgent>{
+    fn get_production_agent(&self) -> Option<Rc<RefCell<ProductionAgent>>>{
         for worker in &self.workers{
-            if let WorkerEnum::ProductionAgent(pa) = &worker.job {
-                return Some(pa);
+            if let WorkerEnum::ProductionAgent(pa) = &worker.borrow().job {
+                return Some(Rc::new(RefCell::new(pa.clone())));
             }
         }
         None
     }
-    fn get_quality_manager(&self) -> Option<&QualityManager>{
+    fn get_quality_manager(&self) -> Option<Rc<RefCell<QualityManager>>>{
         for worker in &self.workers{
-            if let WorkerEnum::QualityManager(qm) = &worker.job {
-                return Some(qm);
+            if let WorkerEnum::QualityManager(qm) = &worker.borrow().job {
+                return Some(Rc::new(RefCell::new(qm.clone())));
             }
         }
         None
     }
-    fn get_office_manager(&self) -> Option<&OfficeManager>{
+    fn get_office_manager(&self) -> Option<Rc<RefCell<OfficeManager>>>{
         for worker in &self.workers{
-            if let WorkerEnum::OfficeManager(om) = &worker.job {
-                return Some(om);
+            if let WorkerEnum::OfficeManager(om) = &worker.borrow().job {
+                return Some(Rc::new(RefCell::new(om.clone())));
             }
         }
         None
     }
-    fn get_commercial(&self) -> Option<&Commercial>{
+    fn get_commercial(&self) -> Option<Rc<RefCell<Commercial>>>{
         for worker in &self.workers{
-            if let WorkerEnum::Commercial(c) = &worker.job {
-                return Some(c);
+            if let WorkerEnum::Commercial(c) = &worker.borrow().job {
+                return Some(Rc::new(RefCell::new(c.clone())));
             }
         }
         None
     }
-    fn get_marketing_manager(&self) -> Option<&MarketingManager>{
+    fn get_marketing_manager(&self) -> Option<Rc<RefCell<MarketingManager>>>{
         for worker in &self.workers{
-            if let WorkerEnum::MarketingManager(mm) = &worker.job {
-                return Some(mm);
+            if let WorkerEnum::MarketingManager(mm) = &worker.borrow().job {
+                return Some(Rc::new(RefCell::new(mm.clone())));
             }
         }
         None
     }
-    fn get_human_resources(&self) -> Option<&HumanResources>{
+    fn get_human_resources(&self) -> Option<Rc<RefCell<HumanResources>>>{
         for worker in &self.workers{
-            if let WorkerEnum::HumanResources(hr) = &worker.job {
-                return Some(hr);
+            if let WorkerEnum::HumanResources(hr) = &worker.borrow().job {
+                return Some(Rc::new(RefCell::new(hr.clone())));
             }
         }
         None
@@ -891,16 +891,16 @@ fn main(){
         profiles: Vec::new(),
         workers:{
             vec![
-                Rc::new(Worker::new(1, WorkerEnum::PurchasingManager(PurchasingManager))),
-                Rc::new(Worker::new(2, WorkerEnum::LogisticsAgent(LogisticsAgent{storage: Some(Rc::new(RefCell::new(Storage{ 
+                Rc::new(RefCell::new(Worker::new(1, WorkerEnum::PurchasingManager(PurchasingManager)))),
+                Rc::new(RefCell::new(Worker::new(2, WorkerEnum::LogisticsAgent(LogisticsAgent{storage: Some(Rc::new(RefCell::new(Storage{ 
                     storage_left: 100,
                     products: 0,
                     components: 0,
                     is_assigned: true,
-                })))}))),
-                Rc::new(Worker::new(3, WorkerEnum::ProductionAgent(ProductionAgent))),
-                Rc::new(Worker::new(4, WorkerEnum::HumanResources(HumanResources))),
-                Rc::new(Worker::new(5, WorkerEnum::Commercial(Commercial)))
+                })))})))),
+                Rc::new(RefCell::new(Worker::new(3, WorkerEnum::ProductionAgent(ProductionAgent)))),
+                Rc::new(RefCell::new(Worker::new(4, WorkerEnum::HumanResources(HumanResources)))),
+                Rc::new(RefCell::new(Worker::new(5, WorkerEnum::Commercial(Commercial))))
             ]},
         storages:Vec::new(),
         customers: Vec::new(),
@@ -919,16 +919,16 @@ fn main(){
         // mettre ce storage dans le building Storage déja existant :
         exail.buildings[2].category = BuildingCategory::Storage(storage.clone());
     }
-    println!("{:?}", exail.get_logistics_agent().unwrap().storage);
+    println!("{:?}", exail.get_logistics_agent().unwrap().borrow().storage);
 
 
     let commercial = exail.search_worker(WorkerEnum::Commercial(Commercial));
     println!("{:?}", commercial);
-    match commercial{
+    match &commercial{
         Some(aaa) => println!("lets gooo"),
         None => println!("pas lets goooo")
     }
-    if let WorkerEnum::Commercial(c) = &commercial.unwrap().job {
+    if let WorkerEnum::Commercial(c) = &commercial.unwrap().borrow().job {
         // you are a Commercial in this scope
         let mut client = c.prospecter();
         //println!("oiu");
@@ -942,13 +942,13 @@ fn main(){
     // new way
     if let Some(hr) = exail.get_human_resources(){
         let lst_profiles_wanted = vec![WorkerEnum::OfficeManager(OfficeManager), WorkerEnum::MarketingManager(MarketingManager)];
-        let profiles_wanted = hr.prospecter(lst_profiles_wanted);
-        let mut lst: Vec<Rc<Worker>> = Vec::new();
+        let profiles_wanted = hr.borrow().prospecter(lst_profiles_wanted);
+        let mut lst: Vec<Rc<RefCell<Worker>>> = Vec::new();
         let mut lst2: Vec<Profile> = Vec::new();
         for profile in profiles_wanted.unwrap(){
-            let tmp = hr.hire(&profile, &exail.buildings).unwrap();
+            let tmp = hr.borrow().hire(&profile, &exail.buildings).unwrap();
             lst2.push(profile);
-            lst.push(tmp.into());
+            lst.push(Rc::new(RefCell::new(tmp)));
         }
         exail.workers.extend( lst); // or append(&mut lst)
         exail.profiles.extend(lst2);
