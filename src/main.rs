@@ -1,4 +1,4 @@
-use std::{fmt, rc::Rc, mem}; // display, smartPointers, (deprecated)
+use std::{fmt, rc::Rc, cell::RefCell, mem}; // display, smartPointers, (deprecated)
 use rand::Rng; // random number 
 mod consts; // game constants
 use crate::consts::*; 
@@ -19,7 +19,9 @@ pub struct TeamManager{
 pub struct PurchasingManager;
 
 #[derive(Debug, Clone)]
-pub struct LogisticsAgent;
+pub struct LogisticsAgent{
+    storage: Option<Rc<RefCell<Storage>>>,
+}
 
 #[derive(Debug, Clone)]
 pub struct ProductionAgent;
@@ -100,23 +102,18 @@ pub enum BuildingCategory{
     Office,
     Workshop,
     //Storage,
-    Storage(Option<Storage>),
+    Storage(Option<Rc<RefCell<Storage>>>),
 }
-
-#[derive(Debug, Clone)]
-pub struct Product;
-
-#[derive(Debug, Clone)]
-pub struct Component;
 
 // composants vs produit par rapport à la place
 #[derive(Debug, Clone)]
 pub struct Storage{
     storage_left: usize,
     // agent: LogisticsAgent,
-    products: Vec<Product>,
-    components: Vec<Component>,
+    products: usize,
+    components: usize,
     // total storage = 1*nb_composant+2*nb_products <=100
+    is_assigned: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -328,12 +325,13 @@ impl Building{
                             BuildingCategory::Storage(Some(storage))
                         },
                         None => {
-                            BuildingCategory::Storage(Some(Storage{
+                            BuildingCategory::Storage(Some(Rc::new(RefCell::new(Storage{
                                 storage_left:100,
                                 // agent: LogisticsAgent,
-                                products:Vec::new(),
-                                components:Vec::new(),
-                            }))
+                                products:0,
+                                components:0,
+                                is_assigned: false,
+                            }))))
                         }
                     },
                     is_furnished,
@@ -395,7 +393,7 @@ impl Commercial{
         };
         customer.order = Some(commande);
     }
-    fn livrer(&self, customer: &mut Customer, products: Vec<Product>, time:usize) -> Result<usize,String>{
+    fn livrer(&self, customer: &mut Customer, products: usize, time:usize) -> Result<usize,String>{
         // todo!()
         /*
         let order = customer.order;
@@ -427,16 +425,16 @@ impl Commercial{
 }
 
 impl LogisticsAgent{
-    fn stocker(&self, components: Vec<Component>, products: Vec<Product>, warehouse: &mut Building) -> Result<(), String> {
-        let total = components.len() + 2*products.len();
+    fn stocker(&self, components: usize, products: usize, warehouse: &mut Building) -> Result<(), String> {
+        let total = components + 2*products;
         if total > STORAGE_MAXIMUM_SPACE{
             return Err(String::from("pas assez de place"));
             // je sais pas pourquoi le return est obligé
         }
         if let BuildingCategory::Storage(Some(ref mut storage)) = warehouse.category{
-            storage.storage_left -= total;
-            storage.products.extend(products);
-            storage.components.extend(components);
+            storage.borrow_mut().storage_left -= total;
+            storage.borrow_mut().products+=products;
+            storage.borrow_mut().components+=components;
         }
         else{
             return Err("not a storage".to_string());
@@ -454,13 +452,13 @@ impl LogisticsAgent{
 }
 
 impl ProductionAgent{
-    fn produce(components: Vec<Component>) -> Result<Product, String>{
+    fn produce(components: usize) -> Result<usize, String>{
         //crate anyhow
         // formalise les result et permet de recup un result mais que T
-        if components.len() != PRODUCTION_AGENT_COMPONENTS_NEEDED as usize{
+        if components != PRODUCTION_AGENT_COMPONENTS_NEEDED{
             return Err("too much or not enough components".to_string());
         }
-        Ok(Product{})
+        Ok(1)
     }
 }
 
@@ -475,7 +473,7 @@ impl PurchasingManager{
             quantity_available: SUPPLIER_MAX_COMPONENT,
         }
     }
-    fn buy(&self, quantity_wanted : usize, supplier: &mut Supplier, money: &mut isize) -> Vec<Component>{
+    fn buy(&self, quantity_wanted : usize, supplier: &mut Supplier, money: &mut isize) -> usize{ //Component
         //supplier.quantity_available -= 10;
         // buy QUE ce qu'on a besoin (limité a 10)
         // vec![Component{};10]
@@ -485,7 +483,7 @@ impl PurchasingManager{
         }
         supplier.quantity_available = quantity;
         *money -= COMPONENT_PRICE;
-        vec![Component{};quantity]
+        quantity
     }
 }
 
@@ -645,6 +643,7 @@ pub struct Company{
     money: isize,
     monthly_costs : usize,
     buildings: Vec<Building>,
+    storages: Vec<Rc<RefCell<Storage>>>,
     profiles: Vec<Profile>,     // for HR
     workers: Vec<Rc<Worker>>,
     customers: Vec<Customer>,
@@ -893,11 +892,17 @@ fn main(){
         workers:{
             vec![
                 Rc::new(Worker::new(1, WorkerEnum::PurchasingManager(PurchasingManager))),
-                Rc::new(Worker::new(2, WorkerEnum::LogisticsAgent(LogisticsAgent))),
+                Rc::new(Worker::new(2, WorkerEnum::LogisticsAgent(LogisticsAgent{storage: Some(Rc::new(RefCell::new(Storage{ 
+                    storage_left: 100,
+                    products: 0,
+                    components: 0,
+                    is_assigned: true,
+                })))}))),
                 Rc::new(Worker::new(3, WorkerEnum::ProductionAgent(ProductionAgent))),
                 Rc::new(Worker::new(4, WorkerEnum::HumanResources(HumanResources))),
                 Rc::new(Worker::new(5, WorkerEnum::Commercial(Commercial)))
             ]},
+        storages:Vec::new(),
         customers: Vec::new(),
         suppliers: Vec::new(),
         months_passed: 0            
@@ -907,6 +912,14 @@ fn main(){
     exail.buildings[1].workers.push(exail.workers[2].clone());
     exail.buildings[0].workers.push(exail.workers[3].clone());
     exail.buildings[0].workers.push(exail.workers[4].clone());
+    //--
+    if let BuildingCategory::Storage(storage) = &exail.buildings[2].category{
+        // mettre le storage de l'employe dans la liste storages :
+        exail.storages.push(storage.clone().unwrap());
+        // mettre ce storage dans le building Storage déja existant :
+        exail.buildings[2].category = BuildingCategory::Storage(storage.clone());
+    }
+    println!("{:?}", exail.get_logistics_agent().unwrap().storage);
 
 
     let commercial = exail.search_worker(WorkerEnum::Commercial(Commercial));
