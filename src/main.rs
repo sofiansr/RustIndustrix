@@ -531,22 +531,22 @@ impl HumanResources{
         Ok(lst)
     }
     fn hire(&self, profile: &Profile, buildings: &Vec<Building>) -> Result<Worker, String>{
-        for element in buildings{
+        for building in buildings{
             match profile.potential_job{
                 WorkerEnum::ServiceDirector(_) | WorkerEnum::TeamManager(_) | WorkerEnum::PurchasingManager(_)
                 | WorkerEnum::QualityManager(_) | WorkerEnum::HumanResources(_) | WorkerEnum::OfficeManager(_) 
                 | WorkerEnum::Commercial(_) | WorkerEnum::MarketingManager(_) => {
                     // directeurs et cadres
-                    match element.category{
+                    match building.category{
                         BuildingCategory::Office =>{
                             // Ok
-                            if !element.is_furnished{
+                            if !building.is_furnished{
                                 // return Err("Not furnished".to_string());
                                 continue;
                             }
                             let mut total_directors_space = 0;
                             let mut total_executive_space = 0;
-                            for worker in &element.workers{
+                            for worker in &building.workers{
                                 match worker.borrow().category{
                                     JobCategory::Director => total_directors_space += OFFICE_SPACE_PER_WORKER,
                                     JobCategory::Executive => total_executive_space +=OPENSPACE_SPACE_PER_WORKER,
@@ -582,17 +582,16 @@ impl HumanResources{
                         }
                     }
                 }
-                WorkerEnum::LogisticsAgent(_) | WorkerEnum::ProductionAgent(_) => {
-                    // techniciens
-                    match &element.category{
+                WorkerEnum::ProductionAgent(_) => {
+                    match &building.category{
                         BuildingCategory::Workshop => {
                             // Ok
-                            if !element.is_furnished{
+                            if !building.is_furnished{
                                 // err
                                 continue;
                             }
                             let mut total = 0;
-                            for worker in &element.workers{
+                            for worker in &building.workers{
                                 match worker.borrow().category{
                                     JobCategory::Technician => total += WORKSHOP_SPACE_PER_WORKER,
                                     _ => {},
@@ -605,29 +604,37 @@ impl HumanResources{
                             }
                             return Ok(Worker::new(999, profile.potential_job.clone()));
                         }
+                        _ =>{
+                            // pas ok (pas d'ateliers adéquat dispo)
+                            // return Err("No adequate worksop".to_string());
+                            continue;
+                        }
+                    }
+                }
+                WorkerEnum::LogisticsAgent(_) =>{
+                    match &building.category{
                         BuildingCategory::Storage(_) => {
-                            if !element.is_furnished{
+                            if !building.is_furnished{
                                 // err
                                 continue;
                             }
-                            if element.workers.len() >=1{
-                                // 1 technicien max par entrepot
-                                // return Err("Already a technician there".to_string());
+                            if building.workers.len() >=1{
+                                // 1 agent logistique max par entrepot
+                                // return Err("Already a LogisticAgent there".to_string());
                                 continue;
                             }
                             return Ok(Worker::new(999, profile.potential_job.clone()));
                         }
                         _ => {
-                            // pas ok (pas de bureau adéquat dispo)
-                            // return Err("Pas de bureau adéquat dispo".to_string());
+                            // pas ok (pas de Storage adéquat dispo)
+                            // return Err("Pas de storage adéquat dispo".to_string());
                             continue;
                         }
                     }
                 }
             }
         }
-        // Ok(Worker::new(999, profile.potential_job))
-        return Err("Pas de bureau adéquat dispo".to_string());
+        return Err("Pas de bâiment adéquat dispo".to_string());
     }
 }
 
