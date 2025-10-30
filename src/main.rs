@@ -970,12 +970,7 @@ fn main(){
         workers:{
             vec![
                 Rc::new(RefCell::new(Worker::new(1, WorkerEnum::PurchasingManager(PurchasingManager{is_busy: false, busy_for: 0})))),
-                Rc::new(RefCell::new(Worker::new(2, WorkerEnum::LogisticsAgent(LogisticsAgent{is_busy: false, busy_for:0, storage: Some(Rc::new(RefCell::new(Storage{ 
-                    storage_left: 100,
-                    products: 0,
-                    components: 0,
-                    is_assigned: true,
-                })))})))),
+                Rc::new(RefCell::new(Worker::new(2, WorkerEnum::LogisticsAgent(LogisticsAgent{is_busy: false, busy_for:0, storage: None})))),
                 Rc::new(RefCell::new(Worker::new(3, WorkerEnum::ProductionAgent(ProductionAgent{is_busy: false, busy_for: 0})))),
                 Rc::new(RefCell::new(Worker::new(4, WorkerEnum::HumanResources(HumanResources{is_busy: false, busy_for: 0})))),
                 Rc::new(RefCell::new(Worker::new(5, WorkerEnum::Commercial(Commercial{is_busy: false, busy_for: 0}))))
@@ -991,14 +986,14 @@ fn main(){
     exail.buildings[0].workers.push(exail.workers[3].clone());
     exail.buildings[0].workers.push(exail.workers[4].clone());
     //--
-    if let BuildingCategory::Storage(storage) = &exail.buildings[2].category{
-        // mettre le storage de l'employe dans la liste storages :
-        exail.storages.push(storage.clone().unwrap());
-        // mettre ce storage dans le building Storage déja existant :
-        exail.buildings[2].category = BuildingCategory::Storage(storage.clone());
-    }
-    println!("{:?}", exail.get_logistics_agent().unwrap().borrow().storage);
-
+    let storage = Rc::new(RefCell::new(Storage{storage_left: STORAGE_MAXIMUM_SPACE, products: 0, components: 0, is_assigned: false}));
+    let bc = BuildingCategory::Storage(Some(storage.clone()));
+    let al = LogisticsAgent{is_busy: false, busy_for:0, storage: Some(storage.clone())};
+    let worker_al = Rc::new(RefCell::new(Worker::new(465, WorkerEnum::LogisticsAgent(al))));
+    let storage_building = Building::new(bc, false, vec![worker_al.clone()], 200, 100, 1, STORAGE_MENSUAL_COST as usize, STORAGE_ONESHOT_COST as usize);
+    exail.buildings[2].workers.push(worker_al);
+    exail.storages.push(storage);
+    println!("{}", exail.buildings[2]);
 
     let commercial = exail.search_worker(WorkerEnum::Commercial(Commercial{is_busy: false, busy_for: 0}));
     println!("{:?}", commercial);
@@ -1076,7 +1071,6 @@ fn main(){
                 om.borrow().furnish(office, exail.money);
             }
         }
-        println!("{:?}", exail.buildings);
     }
 
 
