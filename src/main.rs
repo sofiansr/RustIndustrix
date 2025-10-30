@@ -990,7 +990,6 @@ fn main(){
     let bc = BuildingCategory::Storage(Some(storage.clone()));
     let al = LogisticsAgent{is_busy: false, busy_for:0, storage: Some(storage.clone())};
     let worker_al = Rc::new(RefCell::new(Worker::new(465, WorkerEnum::LogisticsAgent(al))));
-    let storage_building = Building::new(bc, false, vec![worker_al.clone()], 200, 100, 1, STORAGE_MENSUAL_COST as usize, STORAGE_ONESHOT_COST as usize);
     exail.buildings[2].workers.push(worker_al);
     exail.storages.push(storage);
     println!("{}", exail.buildings[2]);

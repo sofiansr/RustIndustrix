@@ -172,39 +172,99 @@ impl fmt::Display for Company{
         println!("{} {}, {} {}, {} {}", total_office.to_string().red(), "OFFICES".red(), total_workshop.to_string().red(), "WORKSHOPS".red(), total_storage.to_string().red(), "STORAGES".red());
 
         let mut total_service_directors = 0;
+        let mut total_free_service_directors = 0;
         let mut total_team_managers = 0;
+        let mut total_free_team_managers = 0;
         let mut total_purchasing_managers = 0;
+        let mut total_free_purchasing_managers = 0;
         let mut total_logistics_agents = 0;
+        let mut total_free_logistics_agents = 0;
         let mut total_production_agents = 0;
+        let mut total_free_production_agents = 0;
         let mut total_quality_managers = 0;
+        let mut total_free_quality_managers = 0;
         let mut total_human_resources = 0;
+        let mut total_free_human_resources = 0;
         let mut total_office_managers = 0;
+        let mut total_free_office_managers = 0;
         let mut total_commercials = 0;
+        let mut total_free_commercials = 0;
         let mut total_marketing_managers = 0;
+        let mut total_free_marketing_managers = 0;
         for worker in &self.workers{
-            match worker.borrow().job{
-                WorkerEnum::ServiceDirector(_) => total_service_directors +=1,
-                WorkerEnum::TeamManager(_) => total_team_managers +=1,
-                WorkerEnum::PurchasingManager(_) => total_purchasing_managers +=1,
-                WorkerEnum::LogisticsAgent(_) => total_logistics_agents +=1,
-                WorkerEnum::ProductionAgent(_) => total_production_agents +=1,
-                WorkerEnum::QualityManager(_) => total_quality_managers +=1,
-                WorkerEnum::HumanResources(_) => total_human_resources +=1,
-                WorkerEnum::OfficeManager(_) => total_office_managers +=1,
-                WorkerEnum::Commercial(_) => total_commercials +=1,
-                WorkerEnum::MarketingManager(_) => total_marketing_managers +=1,
+            match &worker.borrow().job{
+                WorkerEnum::ServiceDirector(sd) => {
+                    total_service_directors +=1;
+                    if !sd.is_busy{
+                        total_free_service_directors +=1;
+                    }                    
+                }
+                WorkerEnum::TeamManager(tm) => {
+                    total_team_managers +=1;
+                    if !tm.is_busy{
+                        total_free_team_managers +=1;
+                    }  
+                }
+                WorkerEnum::PurchasingManager(pm) => {
+                    total_purchasing_managers +=1;
+                    if !pm.is_busy{
+                        total_free_purchasing_managers +=1;
+                    }      
+                }
+                WorkerEnum::LogisticsAgent(la) => {
+                    total_logistics_agents +=1;
+                    if !la.is_busy{
+                        total_free_logistics_agents +=1;
+                    }      
+                }
+                WorkerEnum::ProductionAgent(pa) => {
+                    total_production_agents +=1;
+                    if !pa.is_busy{
+                        total_free_production_agents +=1;
+                    }      
+                }
+                WorkerEnum::QualityManager(qm) => {
+                    total_quality_managers +=1;
+                    if !qm.is_busy{
+                        total_free_quality_managers +=1;
+                    }      
+                }
+                WorkerEnum::HumanResources(hr) => {
+                    total_human_resources +=1;
+                    if !hr.is_busy{
+                        total_free_human_resources +=1;
+                    }      
+                }
+                WorkerEnum::OfficeManager(om) => {
+                    total_office_managers +=1;
+                    if !om.is_busy{
+                        total_free_office_managers +=1;
+                    }      
+                }
+                WorkerEnum::Commercial(c) => {
+                    total_commercials +=1;
+                    if !c.is_busy{
+                        total_free_commercials +=1;
+                    }      
+                }
+                WorkerEnum::MarketingManager(mm) => {
+                    total_marketing_managers +=1;
+                    if !mm.is_busy{
+                        total_free_marketing_managers +=1;
+                    }      
+                }
             };
         }
-        println!("{}", format!("ServiceDirector * {}", total_service_directors).magenta());
-        println!("{}", format!("TeamManager * {}", total_team_managers).magenta());
-        println!("{}", format!("PurchasingManager * {}", total_purchasing_managers).magenta());
-        println!("{}", format!("LogisticsAgent * {}", total_logistics_agents).magenta());
-        println!("{}", format!("ProductionAgent * {}", total_production_agents).magenta());
-        println!("{}", format!("QualityManager * {}", total_quality_managers).magenta());
-        println!("{}", format!("HumanResources * {}", total_human_resources).magenta());
-        println!("{}", format!("OfficeManager * {}", total_office_managers).magenta());
-        println!("{}", format!("Commercial * {}", total_commercials).magenta());
-        println!("{}", format!("MarketingManager * {}", total_marketing_managers).magenta());
+        println!("{}", format!("{} * ServiceDirector     {} free", total_service_directors, total_free_service_directors).magenta());
+        println!("{}", format!("{} * TeamManager         {} free", total_team_managers, total_free_team_managers).magenta());
+        println!("{}", format!("{} * PurchasingManager   {} free", total_purchasing_managers, total_free_purchasing_managers).magenta());
+        println!("{}", format!("{} * LogisticsAgent      {} free", total_logistics_agents, total_free_logistics_agents).magenta());
+        println!("{}", format!("{} * ProductionAgent     {} free", total_production_agents, total_free_production_agents).magenta());
+        println!("{}", format!("{} * QualityManager      {} free", total_quality_managers, total_free_quality_managers).magenta());
+        println!("{}", format!("{} * HumanResources      {} free", total_human_resources, total_free_human_resources).magenta());
+        println!("{}", format!("{} * OfficeManager       {} free", total_office_managers, total_free_office_managers).magenta());
+        println!("{}", format!("{} * Commercial          {} free", total_commercials, total_free_commercials).magenta());
+        println!("{}", format!("{} * MarketingManager    {} free", total_marketing_managers, total_free_marketing_managers).magenta());
 
         println!("{}", format!("{} suppliers", self.suppliers.len()).cyan());
 
