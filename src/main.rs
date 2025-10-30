@@ -639,10 +639,10 @@ impl HumanResources{
 }
 
 impl OfficeManager{
-    fn rent(&self, office_type : BuildingCategory, money: isize) -> Result<Building, String>{
+    fn rent(&self, office_type : BuildingCategory, money: &mut isize) -> Result<Building, String>{
         match office_type{
             BuildingCategory::Office => {
-                if money< 320+800{
+                if *money< 320+800{
                     return Err("Not enough money".to_string());
                 }
                 Ok(Building::new(office_type, false, Vec::new(), 20*10+4*30, 20*30+4*50, 20*10+4*30, 320, 800))
@@ -651,13 +651,13 @@ impl OfficeManager{
                 // mensual_space_cost <=> space_per_worker (obviously)               
             }
             BuildingCategory::Workshop => {
-                if money< 200+800{
+                if *money< 200+800{
                     return Err("Not enough money".to_string());
                 }
                 Ok(Building::new(office_type, false, Vec::new(), 4*50, 4*200, 4*50, 200, 800)) 
             }
             BuildingCategory::Storage(_) => {
-                if money< 200+100{
+                if *money< 200+100{
                     return Err("Not enough money".to_string());
                 }
                 Ok(Building::new(office_type, false, Vec::new(), 200, 100, 200, 200, 100))                 
@@ -698,11 +698,12 @@ impl Company{
         }
         None
     }
-    fn buy(&self, money: isize){
-        todo!();
+    fn buy(&mut self, money: isize){
+        self.money -= money;
     }
     fn next_month(&mut self){
         self.months_passed +=1;
+        self.money -= self.monthly_costs as isize;
     }
 
     fn get_service_director(&self) -> Option<Rc<RefCell<ServiceDirector>>>{
@@ -828,6 +829,15 @@ impl Company{
         }
         None
     }    
+    fn get_free_storage(&self) -> Option<Rc<RefCell<Storage>>>{
+        for storage in &self.storages{
+            if storage.borrow().storage_left == 0{
+                continue;
+            }
+            return Some(storage.clone());
+        }
+        None
+    }
 }
 
 fn main(){
@@ -1059,7 +1069,7 @@ fn main(){
     */
 
     if let Some(om) = exail.get_office_manager(){
-        let new_build = om.borrow().rent(BuildingCategory::Office, exail.money);
+        let new_build = om.borrow().rent(BuildingCategory::Office, &mut exail.money);
         let test = new_build.unwrap();
         println!("{}", test);
         exail.buildings.push(test);
