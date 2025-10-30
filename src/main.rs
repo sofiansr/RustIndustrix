@@ -815,7 +815,19 @@ impl Company{
         }
         None
     }
-    
+
+    fn get_free_customer(&mut self) -> Option<&mut Customer>{
+        for customer in &mut self.customers{
+            match &customer.order{
+                Some(_) => continue,
+                None => {
+                    let mut oui = customer;
+                    return Some(oui);
+                },
+            }
+        }
+        None
+    }    
 }
 
 fn main(){
