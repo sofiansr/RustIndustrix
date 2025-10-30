@@ -1,3 +1,6 @@
+// INITIAL GAME START
+pub const INITIAL_MONEY: isize = 20000;
+
 // SALARY
 pub const SERVICE_DIRECTOR_SALARY: f32 = 300.0;
 pub const TEAM_MANAGER_SALARY: f32 = 200.0;
@@ -18,6 +21,9 @@ pub const STORAGE_MAXIMUM_SPACE: usize = 100;
 pub const OFFICE_SPACE_PER_WORKER: usize = 30;
 pub const OPENSPACE_SPACE_PER_WORKER: usize = 10;
 pub const WORKSHOP_SPACE_PER_WORKER: usize = 50;
+pub const OFFICE_MATERIAL_PER_WORKER: usize = 50;
+pub const OPENSPACE_MATERIAL_PER_WORKER: usize = 30;
+pub const WORKSHOP_MATERIAL_PER_WORKER: usize = 200;
 
 // MENSUAL COST (Building)
 pub const WORKSHOP_MENSUAL_COST: isize = 200;
@@ -49,3 +55,4 @@ pub const PRODUCT_PRICE: isize = 4000;
 // 
 pub const SUPPLIER_MAX_COMPONENT: usize = 10;
 pub const PRODUCTION_AGENT_COMPONENTS_NEEDED: usize = 6;
+pub const HUMAN_RESOURCES_MAX_PROFILES: usize = 3;

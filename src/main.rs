@@ -353,7 +353,7 @@ impl Building{
                         },
                         None => {
                             BuildingCategory::Storage(Some(Rc::new(RefCell::new(Storage{
-                                storage_left:100,
+                                storage_left:STORAGE_MAXIMUM_SPACE,
                                 // agent: LogisticsAgent,
                                 products:0,
                                 components:0,
@@ -521,7 +521,7 @@ impl HumanResources{
     fn prospecter(&self, profiles: Vec<WorkerEnum>) -> Result<Vec<Profile>, String>{
         // vec![Profile{}, Profile{}, Profile{}]
         // todo!()
-        if profiles.len() > 3 || profiles.len() == 0{
+        if profiles.len() > HUMAN_RESOURCES_MAX_PROFILES || profiles.len() == 0{
             return Err("too much or not enough profiles".to_string())
         }
         let mut lst: Vec<Profile> = Vec::new();
@@ -957,8 +957,8 @@ fn main(){
     // --------------------------------------------------------------------------------------- 
     // GAME START CONDITIONS
     let mut exail = Company{
-        money: 20000,
-        monthly_costs: 320+200+200,
+        money: INITIAL_MONEY,
+        monthly_costs: (OFFICE_MENSUAL_COST+WORKSHOP_MENSUAL_COST+STORAGE_MENSUAL_COST) as usize,
         buildings: {
             vec![
                 // Office::new(office, is_furnished, workers, space_per_worker, material_per_worker, mensual_space_cost, mensual_cost, one_shot_cost)
