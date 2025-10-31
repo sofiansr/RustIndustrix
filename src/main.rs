@@ -865,7 +865,22 @@ impl Company{
             }
         }
         None
-    }    
+    }
+    fn get_customer(&mut self) -> Option<&mut Customer>{
+        // get a customer with an awaiting order
+        for customer in &mut self.customers{
+            match &customer.order{
+                Some(_) => {
+                    let mut oui = customer;
+                    return Some(oui);
+                }
+                None => {
+                    continue;
+                },
+            }
+        }
+        None
+    }
     fn get_free_storage(&self) -> Option<Rc<RefCell<Storage>>>{
         for storage in &self.storages{
             if storage.borrow().storage_left == 0{
