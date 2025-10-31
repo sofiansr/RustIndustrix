@@ -479,6 +479,40 @@ impl LogisticsAgent{
         */
         Ok(())
     }
+    fn get_components(&self, quantity:usize) -> Result<usize, String>{
+        match &self.storage{
+            Some(storage) =>{
+                let mut st_borrow = storage.borrow_mut();
+                if quantity > st_borrow.components{
+                    Err("Not enough components in storage".to_string())
+                }
+                else{
+                    st_borrow.components -= quantity;
+                    Ok(quantity)
+                }
+            }
+            None => {
+                Err("No storage".to_string())
+            }
+        }
+    }
+    fn get_products(&self, quantity:usize) -> Result<usize, String>{
+        match &self.storage{
+            Some(storage) =>{
+                let mut st_borrow = storage.borrow_mut();
+                if quantity > st_borrow.products{
+                    Err("Not enough products in storage".to_string())
+                }
+                else{
+                    st_borrow.products -= quantity;
+                    Ok(quantity)
+                }
+            }
+            None => {
+                Err("No storage".to_string())
+            }
+        }
+    }
 }
 
 impl ProductionAgent{
@@ -840,6 +874,32 @@ impl Company{
             return Some(storage.clone());
         }
         None
+    }
+    fn get_components(&self, quantity:usize) -> Result<usize, String>{
+        for storage in &self.storages{
+            let mut borrow = storage.borrow_mut();
+            if quantity > borrow.components {
+                return Err("Not enough components in storage".to_string());
+            }
+            else{
+                borrow.components -= quantity;
+                return Ok(quantity);
+            }
+        }
+        Err("No components in any storage".to_string())
+    }
+    fn get_products(&self, quantity:usize) -> Result<usize, String>{
+        for storage in &self.storages{
+            let mut borrow = storage.borrow_mut();
+            if quantity > borrow.products {
+                return Err("Not enough products in storage".to_string());
+            }
+            else{
+                borrow.products -= quantity;
+                return Ok(quantity);
+            }
+        }
+        Err("No products in any storage".to_string())
     }
 }
 
