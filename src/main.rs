@@ -420,7 +420,7 @@ impl Commercial{
         };
         customer.order = Some(commande);
     }
-    fn livrer(&self, customer: &mut Customer, products: usize, time:usize) -> Result<usize,String>{
+    fn livrer(&self, customer: &mut Customer, products: usize, time:usize) -> Result<isize,String>{
         // todo!()
         /*
         let order = customer.order;
@@ -432,10 +432,13 @@ impl Commercial{
             if time>time+aaa.deadline{
                 return Err("Deadline exceeded".to_string());
             }
+            if products < aaa.quantity{
+                return Err("Not enough products".to_string());
+            }
             let money = aaa.price;
             customer.order = None;  // fix the line under
             //mem::drop(customer);    // useless : "calls to `std::mem::drop` with a reference instead of an owned value does nothing"
-            Ok(money)
+            Ok(money as isize)
         }
         else{
             return Err("No order".to_string());
