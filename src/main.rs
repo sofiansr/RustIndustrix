@@ -455,29 +455,24 @@ impl Commercial{
 }
 
 impl LogisticsAgent{
-    fn stocker(&self, components: usize, products: usize, warehouse: &mut Building) -> Result<(), String> {
+    fn stocker(&self, components: usize, products: usize) -> Result<(), String> {
         let total = components + 2*products;
-        if total > STORAGE_MAXIMUM_SPACE{
-            return Err(String::from("pas assez de place"));
-            // je sais pas pourquoi le return est obligé
-        }
-        if let BuildingCategory::Storage(Some(ref mut storage)) = warehouse.category{
-            storage.borrow_mut().storage_left -= total;
-            storage.borrow_mut().products+=products;
-            storage.borrow_mut().components+=components;
-        }
-        else{
-            return Err("not a storage".to_string());
-        }
-        if warehouse.is_furnished != true{
-            return Err("not furnished".to_string());
-        }        
-        /*
-        warehouse.storage_left -= total;
-        warehouse.products.extend(products);
-        warehouse.components.extend(components);
-        */
-        Ok(())
+        println!("total={}", total);
+        match &self.storage{
+            Some(storage) =>{
+                println!("storage_left={}", storage.borrow_mut().storage_left);
+                if storage.borrow().storage_left-total < 0{
+                    return Err("Not enough space".to_string());
+                }
+                storage.borrow_mut().components += components;
+                storage.borrow_mut().products += products;
+                storage.borrow_mut().storage_left -= total;
+                return Ok(());
+            }
+            None =>{
+                return Err("No storage".to_string());
+            }
+        } 
     }
     fn get_components(&self, quantity:usize) -> Result<usize, String>{
         match &self.storage{
@@ -1074,13 +1069,18 @@ fn main(){
     exail.buildings[0].workers.push(exail.workers[3].clone());
     exail.buildings[0].workers.push(exail.workers[4].clone());
     //--
+    // on relie le (meme) storage a la liste des batiments, a la liste des storage, et a l'agent logistique :
     let storage = Rc::new(RefCell::new(Storage{storage_left: STORAGE_MAXIMUM_SPACE, products: 0, components: 0, is_assigned: false}));
     let bc = BuildingCategory::Storage(Some(storage.clone()));
     let al = LogisticsAgent{is_busy: false, busy_for:0, storage: Some(storage.clone())};
     let worker_al = Rc::new(RefCell::new(Worker::new(465, WorkerEnum::LogisticsAgent(al))));
-    exail.buildings[2].workers.push(worker_al);
+    exail.buildings[2].workers.push(worker_al.clone());
+    exail.buildings[2].category = bc;
     exail.storages.push(storage);
     println!("{}", exail.buildings[2]);
+    exail.workers[1] = worker_al;
+
+
 
     let commercial = exail.search_worker(WorkerEnum::Commercial(Commercial{is_busy: false, busy_for: 0}));
     println!("{:?}", commercial);
@@ -1160,6 +1160,36 @@ fn main(){
         }
     }
 
+    println!();
+    println!();
+    println!();
+    // to be deleted
+    for storage in &exail.storages{
+        println!("@@@@@@@ {}", storage.borrow());
+    }
+
+    if let Some(la) = exail.get_logistics_agent(){
+        println!("546{:?}", la.borrow());
+        la.borrow().stocker(0, 6);
+        println!("--- {:?}", la.borrow().storage.clone().unwrap());
+    }
+    if let BuildingCategory::Storage(storage) = &exail.buildings[2].category{
+        println!("---/ {}", storage.as_ref().unwrap().borrow());
+    }
+    for storage in &exail.storages{
+        println!("@@@@@@@ {}", storage.borrow());
+    }
+    println!("---- {}", exail.get_free_storage().unwrap().borrow());
+    let quantity = {
+        let client = exail.get_customer().unwrap();
+        client.order.as_ref().unwrap().quantity
+    };
+    println!("client asking for {} but we have 6", quantity);
+    let products = exail.get_products(quantity).unwrap();       // random (deliberate) panic
+    if let Some(c) = exail.get_commercial(){
+        let money = c.borrow().livrer(exail.get_customer().unwrap(), products, 546).unwrap();
+        exail.money += money as isize;
+    }
 
     print!("\x1B[2J\x1B[1;1H"); // "clear" screen
     println!("{}", exail);
