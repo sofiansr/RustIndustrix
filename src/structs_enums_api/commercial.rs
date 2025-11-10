@@ -19,10 +19,10 @@ pub const PRODUCT_PRICE: isize = 4000;
 
 // API ------------------------------------------------------
 impl Commercial{
-    pub fn prospecter(&self)->Customer{
+    pub fn prospect(&self)->Customer{
         Customer::new(1)
     }
-    pub fn vendre(&self, customer: &mut Customer, start_time: usize){
+    pub fn sell(&self, customer: &mut Customer, start_time: usize){
         let quantity= rand::thread_rng().gen_range(1..11);
         let deadline = rand::thread_rng().gen_range(6..25);
         let commande = Order{
@@ -33,14 +33,7 @@ impl Commercial{
         };
         customer.order = Some(commande);
     }
-    pub fn livrer(&self, customer: &mut Customer, products: usize, time:usize) -> Result<isize,String>{
-        // todo!()
-        /*
-        let order = customer.order;
-        let money = order.price // already calculated
-        */
-        // mem::drop(customer.order)
-        // ou mem::drop(customer)
+    pub fn deliver(&self, customer: &mut Customer, products: usize, time:usize) -> Result<isize,String>{
         if let Some(order) = &customer.order{
             if time>time+order.deadline{
                 return Err("Deadline exceeded".to_string());
@@ -49,20 +42,11 @@ impl Commercial{
                 return Err("Not enough products".to_string());
             }
             let money = order.price;
-            customer.order = None;  // fix the line under
-            //mem::drop(customer);    // useless : "calls to `std::mem::drop` with a reference instead of an owned value does nothing"
+            customer.order = None;
             Ok(money as isize)
         }
         else{
             return Err("No order".to_string());
         }
-        /*
-        if time> time+customer.order.deadline{
-            return Err("Deadline exceeded".to_string());
-        }
-        let money = customer.order.price;
-        mem::drop(customer);
-        Ok(money)
-        */
     }
 }

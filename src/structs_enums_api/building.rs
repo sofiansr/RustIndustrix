@@ -6,7 +6,6 @@ use crate::structs_enums_api::worker::*;
 #[derive(Debug, Clone)]
 pub struct Building{
     pub category: BuildingCategory,
-    //storage: Option<Storage>, // 
     pub is_furnished: bool,
     pub workers: Vec<Rc<RefCell<Worker>>>, // smart pointers
     pub space_per_worker: usize,
@@ -21,18 +20,14 @@ pub enum BuildingCategory{
     // OpenSpace, an open space is included in a office
     Office,
     Workshop,
-    //Storage,
     Storage(Option<Rc<RefCell<Storage>>>),
 }
 
-// composants vs produit par rapport à la place
 #[derive(Debug, Clone)]
 pub struct Storage{
-    pub storage_left: usize,
-    // agent: LogisticsAgent,
+    pub storage_left: usize,    // total storage = 1*nb_composant+2*nb_products <=100
     pub products: usize,
     pub components: usize,
-    // total storage = 1*nb_composant+2*nb_products <=100
     pub is_assigned: bool,
 }
 
@@ -70,14 +65,6 @@ impl Building{
             // if user wants a new storage building
             BuildingCategory::Storage(storage) => {
                 Building{
-                    /*
-                    office: OfficeType::Storage(Some(Storage{
-                        storage_left:100,
-                        agent: LogisticsAgent,
-                        products:Vec::new(),
-                        components:Vec::new(),
-                    })),
-                   */
                     // if an existing storage is provided, use it, otherwise create it
                     category: match storage {
                         Some(storage) => {
@@ -86,7 +73,6 @@ impl Building{
                         None => {
                             BuildingCategory::Storage(Some(Rc::new(RefCell::new(Storage{
                                 storage_left:STORAGE_MAXIMUM_SPACE,
-                                // agent: LogisticsAgent,
                                 products:0,
                                 components:0,
                                 is_assigned: false,
@@ -106,7 +92,6 @@ impl Building{
             _ =>{
                 Building{
                     category,
-                    //storage: None, //
                     is_furnished,
                     workers,
                     space_per_worker,
@@ -129,23 +114,22 @@ impl Building{
 impl fmt::Display for Building{
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let type_office = match self.category{
-            // OfficeType::OpenSpace => "OpenSpace",
             BuildingCategory::Office => "Office",
             BuildingCategory::Workshop => "Workshop",
             BuildingCategory::Storage(_) => "Storage",
         };
-        let _ = write!(f, "Ce bâtiment est un {}, avec les employés suivant dedans :\n", type_office);
+        let _ = write!(f, "This building is a {}, with the following employees inside:\n", type_office);
         for element in &self.workers{
             let _ = write!(f, "{}, ", element.borrow());
         }
-        write!(f, "\nAménagé:{}, {} place par employé, {} matériaux par employé, coûte mensuellement {} espaces, coûte mensuellement {} euros, 
-            et à couté {} euros lors de son aménagement",
+        write!(f, "\nFurnished:{}, {} space per employee, {} materials per employee, costs {} spaces per month, costs {} euros per month, 
+            and cost {} euros when furnished",
             self.is_furnished, self.space_per_worker, self.material_per_worker, self.mensual_space_cost, self.mensual_cost, self.one_shot_cost)
     }
 }
 
 impl fmt::Display for Storage{
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "Place restantes : {},  nombre de composants : {}, nombre de produits : {}", self.storage_left, self.components, self.products)
+        write!(f, "Remaining space: {}, number of components: {}, number of products: {}", self.storage_left, self.components, self.products)
     }
 }

@@ -14,7 +14,7 @@ pub struct LogisticsAgent{
 
 // API ------------------------------------------------------
 impl LogisticsAgent{
-    pub fn stocker(&self, components: usize, products: usize) -> Result<(), String> {
+    pub fn store(&self, components: usize, products: usize) -> Result<(), String> {
         let total = components + 2*products;
         println!("total={}", total);
         match &self.storage{

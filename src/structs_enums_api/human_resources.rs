@@ -22,12 +22,10 @@ pub const HUMAN_RESOURCES_MAX_PROFILES: usize = 3;
 
 // API ------------------------------------------------------
 impl HumanResources{
-    // fn prospecter(poste)
-    // donc pas néant mais un métier
-    // pas forcément les même metiers (3 métiers diff)
-    pub fn prospecter(&self, profiles: Vec<WorkerEnum>) -> Result<Vec<Profile>, String>{
-        // vec![Profile{}, Profile{}, Profile{}]
-        // todo!()
+    // fn prospect(job)
+    // not none but a jobtype (commercial, etc...)
+    // not necessarily the same jobtypes (3 different jobtype for example)
+    pub fn prospect(&self, profiles: Vec<WorkerEnum>) -> Result<Vec<Profile>, String>{
         if profiles.len() > HUMAN_RESOURCES_MAX_PROFILES || profiles.len() == 0{
             return Err("too much or not enough profiles".to_string())
         }
@@ -48,7 +46,6 @@ impl HumanResources{
                         BuildingCategory::Office =>{
                             // Ok
                             if !building.is_furnished{
-                                // return Err("Not furnished".to_string());
                                 continue;
                             }
                             let mut total_directors_space = 0;
@@ -72,19 +69,12 @@ impl HumanResources{
                                     }
                                 }
                             }
-                            /*
-                            if total >= 320{
-                                // pas de place
-                                // return Err("Not enough space".to_string());
-                                continue;
-                            }*/
-                            // si tjr pas d'erreur arrivée ici, c'est un bureau adéquat
+                            // if still no errors once arrived here, it's a adeaquate office
                             // element.workers.push(Worker::new(456, profile.potential_job));
                             return Ok(Worker::new(999, profile.potential_job.clone()));
                         }
                         _ =>{
-                            // pas ok (pas de bureau adéquat dispo)
-                            // return Err("No adequate Office".to_string());
+                            // not ok (no adequate office available)
                             continue;
                         }
                     }
@@ -92,7 +82,7 @@ impl HumanResources{
                 WorkerEnum::ProductionAgent(_) => {
                     match &building.category{
                         BuildingCategory::Workshop => {
-                            // Ok
+                            // Ok for ProductionAgent
                             if !building.is_furnished{
                                 // err
                                 continue;
@@ -105,15 +95,13 @@ impl HumanResources{
                                 }
                             }
                             if total+WORKSHOP_SPACE_PER_WORKER > 200 {
-                                // pas de place
-                                // err
+                                // no space
                                 continue;
                             }
                             return Ok(Worker::new(999, profile.potential_job.clone()));
                         }
                         _ =>{
-                            // pas ok (pas d'ateliers adéquat dispo)
-                            // return Err("No adequate worksop".to_string());
+                            // not ok (no adequate workshop available)
                             continue;
                         }
                     }
@@ -126,21 +114,19 @@ impl HumanResources{
                                 continue;
                             }
                             if building.workers.len() >=1{
-                                // 1 agent logistique max par entrepot
-                                // return Err("Already a LogisticAgent there".to_string());
+                                // 1 LogisticsAgent per Storage
                                 continue;
                             }
                             return Ok(Worker::new(999, profile.potential_job.clone()));
                         }
                         _ => {
-                            // pas ok (pas de Storage adéquat dispo)
-                            // return Err("Pas de storage adéquat dispo".to_string());
+                            // not ok (no adequate Storage available)
                             continue;
                         }
                     }
                 }
             }
         }
-        return Err("Pas de bâiment adéquat dispo".to_string());
+        return Err("No suitable building available".to_string());
     }
 }

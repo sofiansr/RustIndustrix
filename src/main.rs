@@ -54,30 +54,30 @@ fn main(){
     {
         // en vrai ça marche mais faut écrire un pavé dans impl Worker
         // donc soit ça soit if let
-        let araar = commercial2.prospecter();
+        let araar = commercial2.prospect();
         println!();
         println!("{}", commercial2);
         println!("{}", araar);
         println!();
     }
     if let WorkerEnum::Commercial(commercial) = commercial2.job {
-        let ttt = commercial.prospecter();
+        let ttt = commercial.prospect();
     } // bonne facon de faire 
     // ------
     let commercial3 = Worker::new(5, WorkerEnum::Commercial(Commercial));
     if let WorkerEnum::Commercial(commercial) = &commercial3.job {
-        let yyy = commercial.prospecter();
+        let yyy = commercial.prospect();
     } // bonne facon de faire avec ref
     /*
     let client1 = match commercial1{
-        WorkerEnum::Commercial(commercial1) => Commercial::prospecter(),
+        WorkerEnum::Commercial(commercial1) => Commercial::prospect(),
         _ => Customer::new(0, Vec::new()),
     };*/
-    let mut client1 = commercial1.prospecter();
+    let mut client1 = commercial1.prospect();
     println!("{:?}", client1);
-    commercial1.vendre(&mut client1, 0);
+    commercial1.sell(&mut client1, 0);
     println!("{}", client1);
-    let a = commercial1.livrer(&mut client1, Vec::new(), 50);
+    let a = commercial1.deliver(&mut client1, Vec::new(), 50);
     println!("{}", client1);
     println!("{:?}", a);
 
@@ -90,7 +90,7 @@ fn main(){
         if let BuildingCategory::Storage(Some(ref mut storage)) = entrepot.category{
             println!("{:?}", storage);
         }
-        // let verif = logistic_agent.stocker(vec![Component{}], vec![Product{}], entrepot.category);
+        // let verif = logistic_agent.store(vec![Component{}], vec![Product{}], entrepot.category);
         // println!("{:?}", entrepot);
         // println!("{:?}", verif);
     }
@@ -110,7 +110,7 @@ fn main(){
     let mut hr = Worker::new(456, WorkerEnum::HumanResources(HumanResources));
     let mut hr_wanted = vec![WorkerEnum::QualityManager(QualityManager)];
     if let WorkerEnum::HumanResources(hum) = &hr.job {
-        match hum.prospecter(hr_wanted) {
+        match hum.prospect(hr_wanted) {
             Ok(profils) => {
                 /*
                 // profil_ref est une référence vers le Profile dans le Vec, pas de move
@@ -199,19 +199,19 @@ fn main(){
     }
     if let WorkerEnum::Commercial(c) = &commercial.unwrap().borrow().job {
         // you are a Commercial in this scope
-        let mut client = c.prospecter();
+        let mut client = c.prospect();
         //println!("oiu");
         println!("{:?}", client);
         // println!("{}", exail.customers[0]);
-        c.vendre(&mut client, exail.months_passed);
-        exail.customers.push(client); // obligé de vendre puis push parce que push prend la pleine pro de client
+        c.sell(&mut client, exail.months_passed);
+        exail.customers.push(client); // obligé de sell puis push parce que push prend la pleine pro de client
         println!("{:?}", exail.customers[0]);
     }
 
     // new way
     if let Some(hr) = exail.get_human_resources(){
         let lst_profiles_wanted = vec![WorkerEnum::OfficeManager(OfficeManager{is_busy: false, busy_for: 0}), WorkerEnum::MarketingManager(MarketingManager{is_busy: false, busy_for: 0})];
-        let profiles_wanted = hr.borrow().prospecter(lst_profiles_wanted);
+        let profiles_wanted = hr.borrow().prospect(lst_profiles_wanted);
         let mut lst: Vec<Rc<RefCell<Worker>>> = Vec::new();
         let mut lst2: Vec<Profile> = Vec::new();
         for profile in profiles_wanted.unwrap(){
@@ -232,7 +232,7 @@ fn main(){
         let new_workers = if let WorkerEnum::HumanResources(ref hr) = worker.job { // 2
             // you are a HR in this scope
             let lst_profiles_wanted = vec![WorkerEnum::OfficeManager(OfficeManager), WorkerEnum::MarketingManager(MarketingManager)];
-            let new_workers = if let Ok(profiles_wanted) = hr.prospecter(lst_profiles_wanted) { // 1
+            let new_workers = if let Ok(profiles_wanted) = hr.prospect(lst_profiles_wanted) { // 1
                 let mut new_workers = Vec::new();
                 for profile in &profiles_wanted {
                     if let Ok(hired_worker) = hr.hire(profile, &exail.buildings) {
@@ -279,7 +279,7 @@ fn main(){
 
     if let Some(la) = exail.get_logistics_agent(){
         println!("546{:?}", la.borrow());
-        la.borrow().stocker(0, 6);
+        la.borrow().store(0, 6);
         println!("--- {:?}", la.borrow().storage.clone().unwrap());
     }
     if let BuildingCategory::Storage(storage) = &exail.buildings[2].category{
@@ -296,7 +296,7 @@ fn main(){
     println!("client asking for {} but we have 6", quantity);
     let products = exail.get_products(quantity).unwrap();       // random (deliberate) panic
     if let Some(c) = exail.get_commercial(){
-        let money = c.borrow().livrer(exail.get_customer().unwrap(), products, 546).unwrap();
+        let money = c.borrow().deliver(exail.get_customer().unwrap(), products, 546).unwrap();
         exail.money += money as isize;
     }
 
@@ -322,7 +322,7 @@ fn main(){
     if let WorkerEnum::HumanResources(hr) = &human.unwrap().job {
         // you are a HR in this scope
         let lst_profiles_wanted = vec![WorkerEnum::OfficeManager(OfficeManager), WorkerEnum::MarketingManager(MarketingManager)];
-        let profiles_wanted = hr.prospecter(lst_profiles_wanted);
+        let profiles_wanted = hr.prospect(lst_profiles_wanted);
         for profile in profiles_wanted.unwrap(){
             let tmp = hr.hire(&profile, &exail.buildings).unwrap();
             exail.profiles.push(profile);
@@ -334,7 +334,7 @@ fn main(){
     println!("{:?}", pmanager);
     if let WorkerEnum::PurchasingManager(pm) = &pmanager.unwrap().job {
         // you are a PurchasingManager in this scope
-        let supplier = pm.prospecter();
+        let supplier = pm.prospect();
         exail.suppliers.push(supplier);
         let component = pm.buy(6, &mut exail.suppliers[0], &mut exail.money);
         println!("{:?}", exail.money);
@@ -342,7 +342,7 @@ fn main(){
         let agent = exail_clone.search_worker(WorkerEnum::LogisticsAgent(LogisticsAgent));
         println!("{:?}", agent);
         if let WorkerEnum::LogisticsAgent(la) = &agent.unwrap().job{
-            let test = la.stocker(component, Vec::new(), &mut exail.buildings[2]);
+            let test = la.store(component, Vec::new(), &mut exail.buildings[2]);
             match test{
                 Ok(aa) => println!("oiu"),
                 Err(err) => println!("{}", err),

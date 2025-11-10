@@ -5,12 +5,6 @@ use std::fmt;
 #[derive(Debug, Clone)]
 pub struct Supplier{
     pub quantity_available: usize,
-    // is_busy: bool
-    // or state: state
-    // busy_months_left: u32,
-    // ça mais pour tous les métiers en fait
-    // peut etre mettre aussi l'action en cours en attribut de chaque structure
-    // donc bientot plus de structure unitaire
 }
 
 
@@ -40,6 +34,6 @@ impl Supplier{
 // Display ------------------------------------------------------
 impl fmt::Display for Supplier{
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "Ce fournisseur possède {} composant(s)", self.quantity_available)
+        write!(f, "This supplier has {} component(s)", self.quantity_available)
     }
 }

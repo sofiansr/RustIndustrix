@@ -41,11 +41,11 @@ pub const INITIAL_MONEY: isize = 20000;
 
 
 // API ------------------------------------------------------
-// api pour attraper un employé d'un type
+// Catch Worker's API from a WorkerEnum from Company
 impl Company{
     pub fn search_worker(&self, job: WorkerEnum) -> Option<Rc<RefCell<Worker>>>{
         for worker in &self.workers{
-            // cf Jean (merci)
+            // cf Jean (thanks)
             if std::mem::discriminant(&job) == std::mem::discriminant(&worker.borrow().job) {
                 return Some(worker.clone())
             }
@@ -238,7 +238,7 @@ impl Company{
             let worker_borrow = worker.borrow_mut();
             match &worker_borrow.job{
                 WorkerEnum::LogisticsAgent(la) =>{
-                    match la.stocker(quantity, 0){
+                    match la.store(quantity, 0){
                         Ok(_) => return Ok(()),
                         Err(err) => return Err(err),
                     }
@@ -266,7 +266,7 @@ impl Company{
             let worker_borrow = worker.borrow_mut();
             match &worker_borrow.job{
                 WorkerEnum::LogisticsAgent(la) =>{
-                    match la.stocker(0, quantity){
+                    match la.store(0, quantity){
                         Ok(_) => return Ok(()),
                         Err(err) => return Err(err),
                     }
@@ -281,8 +281,6 @@ impl Company{
 
 
 // Display ------------------------------------------------------
-use colorize::*; // text colors
-use colorize::Color::BrightRed;
 use colorize::AnsiColor;
 
 impl fmt::Display for Company{
@@ -290,7 +288,7 @@ impl fmt::Display for Company{
         println!();
         println!();
         println!("========================= RustIndustrix =========================");
-        println!("                         C Sofiane NISAR                      ");
+        println!("                         © Sofiane NISAR                      ");
         println!();
         // colorize::global_fg(BrightRed);
         println!("{}", format!("TIME = {}", self.months_passed).blue());

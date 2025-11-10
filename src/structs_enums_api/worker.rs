@@ -86,12 +86,6 @@ pub const HUMAN_RESOURCES_HIRE_TIME: usize = 3;
 // API ------------------------------------------------------
 impl Worker{
     pub fn new(id:usize, metier: WorkerEnum) -> Worker{
-        /*
-        Worker{
-            id,
-            salary,
-            job: metier,
-        }*/
         let salalary = match metier{
             WorkerEnum::ServiceDirector(_) => SERVICE_DIRECTOR_SALARY,
             WorkerEnum::TeamManager(_) => TEAM_MANAGER_SALARY,
@@ -140,17 +134,17 @@ impl Worker{
     pub fn show(self){
         println!("{}", self);
     }
-    pub fn prospecter(&self) -> Customer{ 
+    pub fn prospect(&self) -> Customer{ 
         //1
-        self.job.prospecter().unwrap()
+        self.job.prospect().unwrap()
     }
 }
 
 impl WorkerEnum{
-    pub fn prospecter(&self) -> Result<Customer,()>{
+    pub fn prospect(&self) -> Result<Customer,()>{
         // 2
         match self{
-            WorkerEnum::Commercial(c) => Ok(c.prospecter()),
+            WorkerEnum::Commercial(c) => Ok(c.prospect()),
             _ => Err(())
         }
     }
@@ -212,34 +206,34 @@ impl fmt::Display for Worker{
             WorkerEnum::MarketingManager(data) => (data.is_busy, data.busy_for),
         };
         if is_busy {
-            let _ = write!(f, "Occupé pour {} mois; ", busy_for);
+            let _ = write!(f, "Busy for {} months; ", busy_for);
         }
         else {
-            let _ = write!(f, "Disponible; ");
+            let _ = write!(f, "Available; ");
         }
         match &self.job {
             WorkerEnum::ServiceDirector(sd) => {
-                let _ = write!(f, "Cet employé {} est un {} n°{} et gagne {} euros\n", self.category, self.job, self.id, self.salary);
-                let _ = write!(f, "Ce directeur dirige les services suivant : ");
+                let _ = write!(f, "This {} employee is a {} #{} and earns {} euros\n", self.category, self.job, self.id, self.salary);
+                let _ = write!(f, "This director leads the following services: ");
                 for element in &sd.services{
                     let _ = write!(f, "{}, ", element);
                 }
-                write!(f, "\nFin de la liste\n")
+                write!(f, "\nEnd of list\n")
             }
             WorkerEnum::TeamManager(tm) => {
-                let _ = write!(f, "Cet employé {} est un {} n°{} et gagne {} euros\n", self.category, self.job, self.id, self.salary);
-                let _ = write!(f, "Ce manager dirige les services suivant : ");
+                let _ = write!(f, "This {} employee is a {} #{} and earns {} euros\n", self.category, self.job, self.id, self.salary);
+                let _ = write!(f, "This manager leads the following services: ");
                 for element in &tm.services{
                     let _ = write!(f, "{}, ", element);
                 }
-                let _ = write!(f, "\nCe manager manage les métiers suivant : ");
+                let _ = write!(f, "\nThis manager manages the following jobs: ");
                 for element in &tm.under_team{
                     let _ = write!(f, "{}, ", element);
                 }
-                write!(f, "\nFin de la liste\n")                
+                write!(f, "\nEnd of list\n")                
             }
             _ => {
-                write!(f, "Cet employé {} est un {} n°{} et gagne {} euros", self.category, self.job, self.id, self.salary)
+                write!(f, "This {} employee is a {} #{} and earns {} euros", self.category, self.job, self.id, self.salary)
             }
         }        
     }
