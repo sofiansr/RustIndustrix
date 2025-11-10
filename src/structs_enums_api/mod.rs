@@ -1,0 +1,15 @@
+pub mod building;
+pub mod commercial;
+pub mod company;
+pub mod customer;
+pub mod human_resources;
+pub mod logistics_agent;
+pub mod marketing_manager;
+pub mod office_manager;
+pub mod production_agent;
+pub mod purchasing_manager;
+pub mod quality_manager;
+pub mod service_director;
+pub mod supplier;
+pub mod team_manager;
+pub mod worker;
