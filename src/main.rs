@@ -461,7 +461,9 @@ impl LogisticsAgent{
         match &self.storage{
             Some(storage) =>{
                 println!("storage_left={}", storage.borrow_mut().storage_left);
-                if storage.borrow().storage_left-total < 0{
+                if storage.borrow().storage_left-total == 0 
+                 || storage.borrow().components + components > STORAGE_MAXIMUM_SPACE
+                 || storage.borrow().products + products > STORAGE_MAXIMUM_SPACE{
                     return Err("Not enough space".to_string());
                 }
                 storage.borrow_mut().components += components;
@@ -911,6 +913,49 @@ impl Company{
         }
         Err("No products in any storage".to_string())
     }
+    fn store_components(&self, quantity:usize) -> Result<(), String>{
+        for worker in &self.workers{
+            let worker_borrow = worker.borrow_mut();
+            match &worker_borrow.job{
+                WorkerEnum::LogisticsAgent(la) =>{
+                    match la.stocker(quantity, 0){
+                        Ok(_) => return Ok(()),
+                        Err(err) => return Err(err),
+                    }
+                    /*
+                    match &la.storage{
+                        Some(storage) =>{
+                            if storage.borrow().components + quantity > STORAGE_MAXIMUM_SPACE{
+                                continue;
+                            }
+                            storage.borrow_mut().components += quantity;
+                            storage.borrow_mut().storage_left -= quantity;
+                            return Ok(());
+                        }
+                        None => continue
+                    }
+                    */
+                }
+                _ => continue
+            }
+        }
+        Err("Not enough space in storages".to_string())
+    }
+    fn store_products(&self, quantity:usize) -> Result<(), String>{
+        for worker in &self.workers{
+            let worker_borrow = worker.borrow_mut();
+            match &worker_borrow.job{
+                WorkerEnum::LogisticsAgent(la) =>{
+                    match la.stocker(0, quantity){
+                        Ok(_) => return Ok(()),
+                        Err(err) => return Err(err),
+                    }
+                }
+                _ => continue
+            }
+        }
+        Err("Not enough space in storages".to_string())
+    }
 }
 
 fn main(){
@@ -1189,6 +1234,11 @@ fn main(){
     if let Some(c) = exail.get_commercial(){
         let money = c.borrow().livrer(exail.get_customer().unwrap(), products, 546).unwrap();
         exail.money += money as isize;
+    }
+
+    exail.store_components(4);
+    for storage in &exail.storages{
+        println!("@@@@@@@ {}", storage.borrow());
     }
 
     print!("\x1B[2J\x1B[1;1H"); // "clear" screen
