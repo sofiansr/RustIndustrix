@@ -271,12 +271,16 @@ impl fmt::Display for Company{
         // components & products
         let mut total_components = 0;
         let mut total_products = 0;
+        let mut total_storage_left = 0;
         for storage in &self.storages{
             total_components += storage.borrow().components;
             total_products += storage.borrow().products;
+            total_storage_left += storage.borrow().storage_left;
         }
-        println!("{}", format!("{} components", total_components.to_string()).cyan());
-        println!("{}", format!("{} products", total_products.to_string()).cyan());
+        println!("{}", format!("{} storage left :", total_storage_left.to_string()).cyan());
+        println!("{}", format!("    {} components", total_components.to_string()).cyan());
+        println!("{}", format!("    {} products", total_products.to_string()).cyan());
+        
 
         println!("{}", format!("{} customers", self.customers.len()).cyan());
 
