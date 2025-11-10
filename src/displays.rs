@@ -136,7 +136,7 @@ impl fmt::Display for Building{
 
 impl fmt::Display for Storage{
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "Place restantes : {},  nombre de composants : {}, nombre de produits : {}", self.storage_left, self.products, self.components)
+        write!(f, "Place restantes : {},  nombre de composants : {}, nombre de produits : {}", self.storage_left, self.components, self.products)
     }
 }
 

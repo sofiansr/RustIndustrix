@@ -428,14 +428,14 @@ impl Commercial{
         */
         // mem::drop(customer.order)
         // ou mem::drop(customer)
-        if let Some(aaa) = &customer.order{
-            if time>time+aaa.deadline{
+        if let Some(order) = &customer.order{
+            if time>time+order.deadline{
                 return Err("Deadline exceeded".to_string());
             }
-            if products < aaa.quantity{
+            if products < order.quantity{
                 return Err("Not enough products".to_string());
             }
-            let money = aaa.price;
+            let money = order.price;
             customer.order = None;  // fix the line under
             //mem::drop(customer);    // useless : "calls to `std::mem::drop` with a reference instead of an owned value does nothing"
             Ok(money as isize)
@@ -1085,8 +1085,8 @@ fn main(){
     let commercial = exail.search_worker(WorkerEnum::Commercial(Commercial{is_busy: false, busy_for: 0}));
     println!("{:?}", commercial);
     match &commercial{
-        Some(aaa) => println!("lets gooo"),
-        None => println!("pas lets goooo")
+        Some(aaa) => println!("commercial found"),
+        None => println!("commercial not found")
     }
     if let WorkerEnum::Commercial(c) = &commercial.unwrap().borrow().job {
         // you are a Commercial in this scope
