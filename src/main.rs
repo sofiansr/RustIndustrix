@@ -1,6 +1,116 @@
 use std::{rc::Rc, cell::RefCell}; // smartPointers
 
+// Rustyline (CLI)
+use rustyline::error::ReadlineError;
+use rustyline::{DefaultEditor, Result};
 
+enum MyCommand{
+    // command(Option<T>) ?
+    Help,
+    ProspectClients,
+    SellToCustomer(Option<String>),
+    DeliverToCustomer(Option<String>),
+    ProspectSupplier,
+    BuyComponents(Option<String>),
+    StoreComponents,
+    StoreProducts,
+    ProduceProduct,
+    RentOffice(Option<String>),
+    FurnishOffice(Option<String>),
+    ProspectProfiles(Option<String>),
+    HireProfiles(Option<String>),
+    Exit,
+}
+
+enum Token{
+    Command(String),
+    Value(String)
+}
+
+fn tokenize_input(input: &str) -> Vec<Token>{
+    // command value(s)
+    // for eg:
+    // ProspectClients 
+    // ProspectProfiles Commercial,OfficeManager
+    let str_tokens: Vec<_> = input.split(' ').collect();
+    let mut tokens = Vec::new();
+    for(index, token) in str_tokens.iter().enumerate(){
+        if index == 0 {
+            // First token must be the command
+            tokens.push(Token::Command(token.to_string()));
+        }
+        else if token.len() > 0{
+            tokens.push(Token::Value(token.to_string()));
+        }
+    }
+    tokens
+}
+
+fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String>{
+    if tokens.len() == 0{
+        return Err("write something".to_string()); // never reached (????)
+    }
+    let command = if let Token::Command(cmd) = &tokens[0] {
+        println!("{}", cmd);
+        match cmd.as_str(){            
+            "Help" => {
+                println!("checkpoint 1");
+                Ok(MyCommand::Help)
+            }
+            "ProspectClients" => {
+                Ok(MyCommand::ProspectClients)
+            }
+            "SellToCustomer" => {
+                Ok(MyCommand::SellToCustomer(None))
+            }
+            "DeliverToCustomer" => {
+                Ok(MyCommand::DeliverToCustomer(None))
+            }
+            "ProspectSupplier" => {
+                Ok(MyCommand::ProspectSupplier)
+            }
+            "BuyComponents" => {
+                Ok(MyCommand::BuyComponents(None))
+            }
+            "StoreComponents" => {
+                Ok(MyCommand::StoreComponents)
+            }
+            "StoreProducts" => {
+                Ok(MyCommand::StoreProducts)
+            }
+            "ProduceProduct" => {
+                Ok(MyCommand::ProduceProduct)
+            }
+            "RentOffice" => {
+                Ok(MyCommand::RentOffice(None))
+            }
+            "FurnishOffice" => {
+                Ok(MyCommand::FurnishOffice(None))
+            }
+            "ProspectProfiles" => {
+                Ok(MyCommand::ProspectProfiles(None))
+            }
+            "HireProfiles" => {
+                Ok(MyCommand::HireProfiles(None))
+            }
+            "Exit" => {
+                Ok(MyCommand::Exit)
+            }
+            _ =>{
+                Err("not a command".to_string()) // never reached
+            }
+        }
+    }
+    else{
+        Err("Error".to_string()) // never reached
+    };
+    
+
+
+
+    command
+    //Err("error".to_string())
+}
 
 // files import (src/structs_enum_api)
 mod structs_enums_api;
@@ -22,7 +132,7 @@ use structs_enums_api::worker::*;
 
 
 
-fn main(){
+fn main() -> Result<()> {
     /*
     /*
     let office = BuildingCategory::OpenSpace;
@@ -355,5 +465,72 @@ fn main(){
     */
     
 
+    // RUSTYLINE ---------------------------------------------------------------------------------------
+    let mut rl = DefaultEditor::new()?;
+    loop {
+        let readline = rl.readline(">> ");
+        match readline {
+            Ok(line) => {
+                let tokens_lst = tokenize_input(&line);
+                let result = validate(tokens_lst);
+                if let Ok(command) = result{
+                    match command{
+                        MyCommand::Help => {
+                            println!("checkpoint 2");
+                        }
+                        MyCommand::ProspectClients =>{
 
+                        }
+                        MyCommand::SellToCustomer(string) => {
+
+                        }
+                        MyCommand::DeliverToCustomer(string) => {
+
+                        }
+                        MyCommand::ProspectSupplier =>{
+
+                        }
+                        MyCommand::BuyComponents(string) => {
+
+                        }
+                        MyCommand::StoreComponents =>{
+
+                        }
+                        MyCommand::StoreProducts =>{
+
+                        }
+                        MyCommand::ProduceProduct =>{
+
+                        }
+                        MyCommand::RentOffice(string) =>{
+
+                        }
+                        MyCommand::FurnishOffice(string) =>{
+
+                        }
+                        MyCommand::ProspectProfiles(string) =>{
+
+                        }
+                        MyCommand::HireProfiles(string) =>{
+
+                        }
+                        MyCommand::Exit =>{
+
+                        }
+                    }
+                }
+                else{
+                    println!("Not a command"); // reached
+                }
+                /*
+                match &line {
+                    
+                }*/
+            }
+            Err(err) => {
+                println!("{}", err); // never reached
+            }
+        }
+    }
+    Ok(())
 }
