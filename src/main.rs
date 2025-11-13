@@ -3,10 +3,12 @@ use std::{rc::Rc, cell::RefCell}; // smartPointers
 // Rustyline (CLI)
 use rustyline::error::ReadlineError;
 use rustyline::{DefaultEditor, Result};
+use colorize::AnsiColor;
 
 enum MyCommand{
     // command(Option<T>) ?
     Help,
+    Display,
     ProspectClients,
     SellToCustomer(Option<String>),
     DeliverToCustomer(Option<String>),
@@ -54,8 +56,11 @@ fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String>{
         println!("{}", cmd);
         match cmd.as_str(){            
             "Help" => {
-                println!("checkpoint 1");
+                //println!("checkpoint 1");
                 Ok(MyCommand::Help)
+            }
+            "Display" => {
+                Ok(MyCommand::Display)
             }
             "ProspectClients" => {
                 Ok(MyCommand::ProspectClients)
@@ -129,6 +134,9 @@ use structs_enums_api::service_director::*;
 use structs_enums_api::supplier::*;
 use structs_enums_api::team_manager::*;
 use structs_enums_api::worker::*;
+mod help;
+use crate::help::*;
+
 
 
 
@@ -471,12 +479,15 @@ fn main() -> Result<()> {
         let readline = rl.readline(">> ");
         match readline {
             Ok(line) => {
-                let tokens_lst = tokenize_input(&line);
-                let result = validate(tokens_lst);
+                let tokens_lst = tokenize_input(&line); // [ Token{Command("Help")} ]
+                let result = validate(tokens_lst); 
                 if let Ok(command) = result{
                     match command{
                         MyCommand::Help => {
-                            println!("checkpoint 2");
+                            println!("{}", help());
+                        }
+                        MyCommand::Display =>{
+                            println!("{}", exail);
                         }
                         MyCommand::ProspectClients =>{
 
@@ -515,12 +526,12 @@ fn main() -> Result<()> {
 
                         }
                         MyCommand::Exit =>{
-
+                            break
                         }
                     }
                 }
                 else{
-                    println!("Not a command"); // reached
+                    println!("{}", format!("Not a command").red()); // reached
                 }
                 /*
                 match &line {
