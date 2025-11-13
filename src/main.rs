@@ -21,6 +21,7 @@ enum MyCommand{
     FurnishOffice(Option<String>),
     ProspectProfiles(Option<String>),
     HireProfiles(Option<String>),
+    NextMonth,
     Exit,
 }
 
@@ -53,7 +54,7 @@ fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String>{
         return Err("write something".to_string()); // never reached (????)
     }
     let command = if let Token::Command(cmd) = &tokens[0] {
-        println!("{}", cmd);
+        //println!("{}", cmd);
         match cmd.as_str(){            
             "Help" => {
                 //println!("checkpoint 1");
@@ -419,13 +420,14 @@ fn main() -> Result<()> {
     }
 
     exail.store_components(4);
+    exail.store_products(15);
     for storage in &exail.storages{
         println!("@@@@@@@ {}", storage.borrow());
     }
 
     print!("\x1B[2J\x1B[1;1H"); // "clear" screen
     println!("{}", exail);
-    println!("{:?}", exail.profiles);
+    //println!("{:?}", exail.profiles);
 
 
 
@@ -490,13 +492,89 @@ fn main() -> Result<()> {
                             println!("{}", exail);
                         }
                         MyCommand::ProspectClients =>{
-
+                            let commercial = exail.get_commercial();
+                            match &commercial{
+                                Some(commercial) =>{
+                                    exail.customers.push(commercial.borrow().prospect())
+                                }
+                                None => println!("No commercial available")
+                            }
                         }
                         MyCommand::SellToCustomer(string) => {
-
+                            let commercial = exail.get_commercial();
+                            match &commercial{
+                                Some(commercial) =>{
+                                    let mut customer = exail.get_free_customer();
+                                    match customer{
+                                        Some(customer) =>{
+                                            commercial.borrow().sell(customer, 0);
+                                        }
+                                        None =>{
+                                            println!("No customer without order")
+                                        }
+                                    }
+                                }
+                                None => println!("No commercial available")
+                            }
                         }
                         MyCommand::DeliverToCustomer(string) => {
+                            let mut products = 0;
+                            let commercial = exail.get_commercial();
+                            let mut commercial_exists = false;
+                            let mut customer_exists = false;
+                            match &commercial{
+                                Some(commercial) =>{
+                                    commercial_exists = true;
+                                    let customer = exail.get_customer();
+                                    // a customer with orders
+                                    match customer{
+                                        Some(customer) =>{
+                                            match &customer.order{
+                                                Some(order) =>{
+                                                    customer_exists = true;
+                                                    products = order.quantity;
+                                                }
+                                                None =>{
+                                                    // should not happen (because get_customer() check
+                                                    // if there is a order in customer)
+                                                }
+                                            }
+                                        }
+                                        None =>{
+                                            println!("No customer to sell")
+                                        }
+                                    }
+                                }
+                                None =>{
+                                    println!("No commercial available");
 
+                                }
+                            }
+                            if commercial_exists && customer_exists{
+                                let la = exail.get_logistics_agent();
+                                match la{
+                                    Some(la) =>{
+                                        let products = la.borrow_mut().get_products(products);
+                                        match products{
+                                            Ok(products) =>{
+                                                let customer = exail.get_customer();
+                                                // we can safely unwrap because at this point we're sure commercial is a Some()
+                                                let delivery = commercial.unwrap().borrow().deliver(customer.unwrap(), products, 0);
+                                                match delivery{
+                                                    Ok(money) => exail.money += money,
+                                                    Err(err) => println!("{}", err)
+                                                }
+                                            }
+                                            Err(err) =>{
+                                                println!("{}", err)
+                                            }
+                                        }
+                                    }
+                                    None =>{
+                                        println!("Can't deliver because no LogisticsAgent available")
+                                    }
+                                }
+                            }
                         }
                         MyCommand::ProspectSupplier =>{
 
@@ -523,6 +601,9 @@ fn main() -> Result<()> {
 
                         }
                         MyCommand::HireProfiles(string) =>{
+
+                        }
+                        MyCommand::NextMonth =>{
 
                         }
                         MyCommand::Exit =>{

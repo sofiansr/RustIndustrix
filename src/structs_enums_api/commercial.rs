@@ -39,7 +39,7 @@ impl Commercial{
                 return Err("Deadline exceeded".to_string());
             }
             if products < order.quantity{
-                return Err("Not enough products".to_string());
+                return Err(format!("Not enough products (expected {}, found {})", order.quantity, products).to_string());
             }
             let money = order.price;
             customer.order = None;
