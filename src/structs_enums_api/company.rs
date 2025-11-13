@@ -215,6 +215,7 @@ impl Company{
             }
             else{
                 borrow.components -= quantity;
+                borrow.storage_left += quantity;
                 return Ok(quantity);
             }
         }
@@ -228,6 +229,7 @@ impl Company{
             }
             else{
                 borrow.products -= quantity;
+                borrow.storage_left += 2*quantity;
                 return Ok(quantity);
             }
         }

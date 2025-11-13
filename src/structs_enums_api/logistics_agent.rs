@@ -44,6 +44,7 @@ impl LogisticsAgent{
                 }
                 else{
                     st_borrow.components -= quantity;
+                    st_borrow.storage_left += quantity;
                     Ok(quantity)
                 }
             }
@@ -61,6 +62,7 @@ impl LogisticsAgent{
                 }
                 else{
                     st_borrow.products -= quantity;
+                    st_borrow.storage_left += 2*quantity;
                     Ok(quantity)
                 }
             }

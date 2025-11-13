@@ -419,8 +419,16 @@ fn main() -> Result<()> {
         exail.money += money as isize;
     }
 
+    println!();
+    println!();
+    for storage in &exail.storages{
+        println!("@@@@@@@ {}", storage.borrow());
+    }
+    println!();
     exail.store_components(4);
+    println!();
     exail.store_products(15);
+    println!();
     for storage in &exail.storages{
         println!("@@@@@@@ {}", storage.borrow());
     }
