@@ -539,7 +539,16 @@ fn main() -> Result<()> {
                 }*/
             }
             Err(err) => {
-                println!("{}", err); // never reached
+                println!("{}", err); // reached in case of ReadlineError
+                match err{
+                    ReadlineError::Interrupted =>{
+                        // CTRL + C
+                        break
+                    }
+                    _ =>{
+
+                    }
+                }
             }
         }
     }
