@@ -20,7 +20,7 @@ impl LogisticsAgent{
         match &self.storage{
             Some(storage) =>{
                 //println!("storage_left={}", storage.borrow_mut().storage_left);
-                if storage.borrow().storage_left-total == 0 
+                if storage.borrow().storage_left<total 
                  || storage.borrow().components + components > STORAGE_MAXIMUM_SPACE
                  || storage.borrow().products + products > STORAGE_MAXIMUM_SPACE{
                     return Err("Not enough space".to_string());
