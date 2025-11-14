@@ -278,6 +278,15 @@ impl Company{
         }
         Err("Not enough space in storages".to_string())
     }
+    pub fn can_store_components(&self, quantity: usize) -> bool{
+        for storage in &self.storages{
+            let st = storage.borrow();
+            if st.storage_left >= quantity && st.components + quantity <= STORAGE_MAXIMUM_SPACE{
+                return true;
+            }
+        }
+        false
+    }
     pub fn get_supplier(&mut self, quantity_wanted: usize) -> Option<&mut Supplier>{
         let mut quantity = quantity_wanted;
         if quantity_wanted >SUPPLIER_MAX_COMPONENT{

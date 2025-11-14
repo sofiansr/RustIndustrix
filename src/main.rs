@@ -620,27 +620,34 @@ fn main() -> Result<()> {
                                         Ok(quantity) => quantity,
                                         Err(_) => 11    // will trigger an err after
                                     };
+                                    let check_storage = exail.can_store_components(quantity_wanted);
                                     let pm = exail.get_purchasing_manager();
                                     match &pm{
                                         Some(pm) =>{
                                             let eligible_supplier = exail.get_supplier(quantity_wanted);
                                             match eligible_supplier{
                                                 Some(supplier)=>{
-                                                    let result = pm.borrow().buy(quantity_wanted, supplier);
-                                                    match result{
-                                                        Ok(quantity) =>{
-                                                            exail.buy(COMPONENT_PRICE*quantity_wanted as isize);
-                                                            let storage_try = exail.store_components(quantity);
-                                                            match storage_try{
-                                                                Ok(_) => {
-                                                                    // buy and store opperation sucess
+                                                    if check_storage{   // fixed with that i guess... WIP
+                                                        let result = pm.borrow().buy(quantity_wanted, supplier); // -10 components
+                                                        match result{
+                                                            Ok(quantity) =>{
+                                                                
+                                                                let storage_try = exail.store_components(quantity); // can fail if not enough storage
+                                                                match storage_try{
+                                                                    Ok(_) => {
+                                                                        // buy and store opperation sucess      // if so, supplier still lose 10 components
+                                                                        exail.buy(COMPONENT_PRICE*quantity_wanted as isize);
+                                                                    }
+                                                                    Err(err) => println!("{}", err)
                                                                 }
-                                                                Err(err) => println!("{}", err)
+                                                            }
+                                                            Err(err) =>{
+                                                                println!("{}", err)
                                                             }
                                                         }
-                                                        Err(err) =>{
-                                                            println!("{}", err)
-                                                        }
+                                                    }
+                                                    else{
+                                                        println!("ERROR: not enough space in storages");
                                                     }
                                                 }
                                                 None =>{
