@@ -16,10 +16,10 @@ pub struct LogisticsAgent{
 impl LogisticsAgent{
     pub fn store(&self, components: usize, products: usize) -> Result<(), String> {
         let total = components + 2*products;
-        println!("total={}", total);
+        //println!("total={}", total);
         match &self.storage{
             Some(storage) =>{
-                println!("storage_left={}", storage.borrow_mut().storage_left);
+                //println!("storage_left={}", storage.borrow_mut().storage_left);
                 if storage.borrow().storage_left-total == 0 
                  || storage.borrow().components + components > STORAGE_MAXIMUM_SPACE
                  || storage.borrow().products + products > STORAGE_MAXIMUM_SPACE{

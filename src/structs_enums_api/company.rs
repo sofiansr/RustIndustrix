@@ -278,6 +278,19 @@ impl Company{
         }
         Err("Not enough space in storages".to_string())
     }
+    pub fn get_supplier(&mut self, quantity_wanted: usize) -> Option<&mut Supplier>{
+        let mut quantity = quantity_wanted;
+        if quantity_wanted >SUPPLIER_MAX_COMPONENT{
+            quantity = SUPPLIER_MAX_COMPONENT;
+        }
+        for supplier in &mut self.suppliers{
+            if supplier.quantity_available < quantity_wanted{
+                continue;
+            }
+            return Some(supplier);
+        }
+        None
+    }
 }
 
 

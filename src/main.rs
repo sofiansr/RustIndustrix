@@ -53,67 +53,86 @@ fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String>{
     if tokens.len() == 0{
         return Err("write something".to_string()); // never reached (????)
     }
+    let option=&tokens.get(1);  // try to get option (tokens[1])
     let command = if let Token::Command(cmd) = &tokens[0] {
-        //println!("{}", cmd);
-        match cmd.as_str(){            
-            "Help" => {
-                //println!("checkpoint 1");
-                Ok(MyCommand::Help)
+        //let options = if let Token::Value(val) = &tokens[1]{       
+            //println!("{}", cmd);
+            match cmd.as_str(){            
+                "Help" => {
+                    //println!("checkpoint 1");
+                    Ok(MyCommand::Help)
+                }
+                "Display" => {
+                    Ok(MyCommand::Display)
+                }
+                "ProspectClients" => {
+                    Ok(MyCommand::ProspectClients)
+                }
+                "SellToCustomer" => {
+                    Ok(MyCommand::SellToCustomer(None))
+                }
+                "DeliverToCustomer" => {
+                    Ok(MyCommand::DeliverToCustomer(None))
+                }
+                "ProspectSupplier" => {
+                    Ok(MyCommand::ProspectSupplier)
+                }
+                "BuyComponents" => {                    
+                    match option{
+                        Some(opt) => Ok(MyCommand::BuyComponents(Some({
+                            let options = if let Token::Value(val) = &tokens[1]{
+                                val
+                            }
+                            else{
+                                ""
+                            };
+                            options.to_string()
+                        }))),
+                        None => {
+                            println!("wooooooooo");
+                            Err("Please enter a number between 0 and 10".to_string())
+                        } 
+                    }
+                    //Ok(MyCommand::BuyComponents(Some(val.to_string())))
+                }
+                "StoreComponents" => {
+                    Ok(MyCommand::StoreComponents)
+                }
+                "StoreProducts" => {
+                    Ok(MyCommand::StoreProducts)
+                }
+                "ProduceProduct" => {
+                    Ok(MyCommand::ProduceProduct)
+                }
+                "RentOffice" => {
+                    Ok(MyCommand::RentOffice(None))
+                }
+                "FurnishOffice" => {
+                    Ok(MyCommand::FurnishOffice(None))
+                }
+                "ProspectProfiles" => {
+                    Ok(MyCommand::ProspectProfiles(None))
+                }
+                "HireProfiles" => {
+                    Ok(MyCommand::HireProfiles(None))
+                }
+                "Exit" => {
+                    Ok(MyCommand::Exit)
+                }
+                _ =>{
+                    Err("Not a command".to_string()) // reached
+                }
             }
-            "Display" => {
-                Ok(MyCommand::Display)
-            }
-            "ProspectClients" => {
-                Ok(MyCommand::ProspectClients)
-            }
-            "SellToCustomer" => {
-                Ok(MyCommand::SellToCustomer(None))
-            }
-            "DeliverToCustomer" => {
-                Ok(MyCommand::DeliverToCustomer(None))
-            }
-            "ProspectSupplier" => {
-                Ok(MyCommand::ProspectSupplier)
-            }
-            "BuyComponents" => {
-                Ok(MyCommand::BuyComponents(None))
-            }
-            "StoreComponents" => {
-                Ok(MyCommand::StoreComponents)
-            }
-            "StoreProducts" => {
-                Ok(MyCommand::StoreProducts)
-            }
-            "ProduceProduct" => {
-                Ok(MyCommand::ProduceProduct)
-            }
-            "RentOffice" => {
-                Ok(MyCommand::RentOffice(None))
-            }
-            "FurnishOffice" => {
-                Ok(MyCommand::FurnishOffice(None))
-            }
-            "ProspectProfiles" => {
-                Ok(MyCommand::ProspectProfiles(None))
-            }
-            "HireProfiles" => {
-                Ok(MyCommand::HireProfiles(None))
-            }
-            "Exit" => {
-                Ok(MyCommand::Exit)
-            }
-            _ =>{
-                Err("not a command".to_string()) // never reached
-            }
-        }
+        /*}
+        else{
+            Err("jsp".to_string())
+        };
+        options
+        */
     }
     else{
         Err("Error".to_string()) // never reached
     };
-    
-
-
-
     command
     //Err("error".to_string())
 }
@@ -585,10 +604,56 @@ fn main() -> Result<()> {
                             }
                         }
                         MyCommand::ProspectSupplier =>{
-
+                            let pm = exail.get_purchasing_manager();
+                            match &pm{
+                                Some(pm) =>{
+                                    exail.suppliers.push(pm.borrow().prospect())
+                                }
+                                None => println!("No PurchasingManager available")
+                            }
                         }
                         MyCommand::BuyComponents(string) => {
-
+                            // match-ception
+                            match string{
+                                Some(string) =>{
+                                    let quantity_wanted = match string.parse(){
+                                        Ok(quantity) => quantity,
+                                        Err(_) => 11    // will trigger an err after
+                                    };
+                                    let pm = exail.get_purchasing_manager();
+                                    match &pm{
+                                        Some(pm) =>{
+                                            let eligible_supplier = exail.get_supplier(quantity_wanted);
+                                            match eligible_supplier{
+                                                Some(supplier)=>{
+                                                    let result = pm.borrow().buy(quantity_wanted, supplier);
+                                                    match result{
+                                                        Ok(quantity) =>{
+                                                            exail.buy(COMPONENT_PRICE*quantity_wanted as isize);
+                                                            let storage_try = exail.store_components(quantity);
+                                                            match storage_try{
+                                                                Ok(_) => {
+                                                                    // buy and store opperation sucess
+                                                                }
+                                                                Err(err) => println!("{}", err)
+                                                            }
+                                                        }
+                                                        Err(err) =>{
+                                                            println!("{}", err)
+                                                        }
+                                                    }
+                                                }
+                                                None =>{
+                                                    println!("No suppliers available for this amount of components")
+                                                }
+                                            }
+                                        }
+                                        None => println!("No PurchasingManager available")
+                                    }
+                                }
+                                None => println!("Please give how much components you want (<=10)") // never reached
+                            }
+                            
                         }
                         MyCommand::StoreComponents =>{
 
@@ -619,8 +684,9 @@ fn main() -> Result<()> {
                         }
                     }
                 }
-                else{
-                    println!("{}", format!("Not a command").red()); // reached
+                else if let Err(err) = result {
+                    println!("{}", format!("{}", err).red());
+                    //println!("{}", format!("Not a command").red()); // reached
                 }
                 /*
                 match &line {
@@ -628,7 +694,7 @@ fn main() -> Result<()> {
                 }*/
             }
             Err(err) => {
-                println!("{}", err); // reached in case of ReadlineError
+                println!("ReadlineError: {}", err); // reached in case of ReadlineError
                 match err{
                     ReadlineError::Interrupted =>{
                         // CTRL + C

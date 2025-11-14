@@ -26,14 +26,17 @@ impl PurchasingManager{
             quantity_available: SUPPLIER_MAX_COMPONENT,
         }
     }
-    pub fn buy(&self, quantity_wanted : usize, supplier: &mut Supplier, money: &mut isize) -> usize{ //Component
+    pub fn buy(&self, quantity_wanted : usize, supplier: &mut Supplier) -> Result<usize, String>{ //Component
         // buy ONLY what we need (max 10)
         let mut quantity = quantity_wanted;
         if quantity_wanted >SUPPLIER_MAX_COMPONENT{
             quantity = SUPPLIER_MAX_COMPONENT;
         }
-        supplier.quantity_available = quantity;
-        *money -= COMPONENT_PRICE;
-        quantity
+        if(supplier.quantity_available < quantity){
+            return Err("No enough components for this supplier".to_string());
+        }
+        supplier.quantity_available -= quantity;
+        //*money -= COMPONENT_PRICE;
+        Ok(quantity)
     }
 }
