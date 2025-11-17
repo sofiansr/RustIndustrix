@@ -352,6 +352,19 @@ impl fmt::Display for Company {
         println!("{}", format!("{} WORKSHOPS             {} furnished", total_workshop, total_furnished_workshop).red());
         println!("{}", format!("{} STORAGES              {} furnished", total_storage, total_furnished_storage).red());
 
+        // components & products
+        let mut total_components = 0;
+        let mut total_products = 0;
+        let mut total_storage_left = 0;
+        for storage in &self.storages {
+            total_components += storage.borrow().components;
+            total_products += storage.borrow().products;
+            total_storage_left += storage.borrow().storage_left;
+        }
+        println!("{}", format!("{} storage left :", total_storage_left.to_string()).cyan());
+        println!("{}", format!("    {} components", total_components.to_string()).cyan());
+        println!("{}", format!("    {} products", total_products.to_string()).cyan());
+
         let mut total_service_directors = 0;
         let mut total_free_service_directors = 0;
         let mut total_team_managers = 0;
@@ -455,23 +468,8 @@ impl fmt::Display for Company {
                 total_components_available += supplier.quantity_available;
             }
         }
-        println!("{}", format!("{} suppliers, {} with components, {} components available to buy", self.suppliers.len(), total_suppliers_free, total_components_available).cyan());
-
-        // components & products
-        let mut total_components = 0;
-        let mut total_products = 0;
-        let mut total_storage_left = 0;
-        for storage in &self.storages {
-            total_components += storage.borrow().components;
-            total_products += storage.borrow().products;
-            total_storage_left += storage.borrow().storage_left;
-        }
-        println!("{}", format!("{} storage left :", total_storage_left.to_string()).cyan());
-        println!("{}", format!("    {} components", total_components.to_string()).cyan());
-        println!("{}", format!("    {} products", total_products.to_string()).cyan());
-        
-
-        println!("{}", format!("{} customers", self.customers.len()).cyan());
+        println!("{}", format!("{} suppliers, {} with components, {} components available to buy", self.suppliers.len(), total_suppliers_free, total_components_available).b_blue());
+        println!("{}", format!("{} customers", self.customers.len()).black());
 
         print!("{}", format!("{} profiles : ", self.profiles.len()).yellow());
         for profile in &self.profiles{
