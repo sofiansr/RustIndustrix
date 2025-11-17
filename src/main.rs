@@ -1,11 +1,11 @@
-use std::{rc::Rc, cell::RefCell}; // smartPointers
+use std::{cell::RefCell, rc::Rc}; // smartPointers
 
 // Rustyline (CLI)
+use colorize::AnsiColor;
 use rustyline::error::ReadlineError;
 use rustyline::{DefaultEditor, Result};
-use colorize::AnsiColor;
 
-enum MyCommand{
+enum MyCommand {
     // command(Option<T>) ?
     Help,
     Display,
@@ -25,19 +25,19 @@ enum MyCommand{
     Exit,
 }
 
-enum Token{
+enum Token {
     Command(String),
-    Value(String)
+    Value(String),
 }
 
-fn tokenize_input(input: &str) -> Vec<Token>{
+fn tokenize_input(input: &str) -> Vec<Token> {
     // command value(s)
     // for eg:
-    // ProspectClients 
+    // ProspectClients
     // ProspectProfiles Commercial,OfficeManager
     let str_tokens: Vec<_> = input.split(' ').collect();
     let mut tokens = Vec::new();
-    for(index, token) in str_tokens.iter().enumerate(){
+    for (index, token) in str_tokens.iter().enumerate() {
         if index == 0 {
             // First token must be the command
             tokens.push(Token::Command(token.to_string()));
@@ -49,80 +49,54 @@ fn tokenize_input(input: &str) -> Vec<Token>{
     tokens
 }
 
-fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String>{
-    if tokens.len() == 0{
+fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
+    if tokens.len() == 0 {
         return Err("write something".to_string()); // never reached (????)
     }
-    let option=&tokens.get(1);  // try to get option (tokens[1])
+    let option = &tokens.get(1); // try to get option (tokens[1])
     let command = if let Token::Command(cmd) = &tokens[0] {
-        //let options = if let Token::Value(val) = &tokens[1]{       
-            //println!("{}", cmd);
-            match cmd.as_str(){            
-                "Help" => {
-                    //println!("checkpoint 1");
-                    Ok(MyCommand::Help)
-                }
-                "Display" => {
-                    Ok(MyCommand::Display)
-                }
-                "ProspectClients" => {
-                    Ok(MyCommand::ProspectClients)
-                }
-                "SellToCustomer" => {
-                    Ok(MyCommand::SellToCustomer(None))
-                }
-                "DeliverToCustomer" => {
-                    Ok(MyCommand::DeliverToCustomer(None))
-                }
-                "ProspectSupplier" => {
-                    Ok(MyCommand::ProspectSupplier)
-                }
-                "BuyComponents" => {                    
-                    match option{
-                        Some(opt) => Ok(MyCommand::BuyComponents(Some({
-                            let options = if let Token::Value(val) = &tokens[1]{
-                                val
+        //let options = if let Token::Value(val) = &tokens[1]{
+        //println!("{}", cmd);
+        match cmd.as_str() {
+            "Help" => {
+                //println!("checkpoint 1");
+                Ok(MyCommand::Help)
+            }
+            "Display" => Ok(MyCommand::Display),
+            "ProspectClients" => Ok(MyCommand::ProspectClients),
+            "SellToCustomer" => Ok(MyCommand::SellToCustomer(None)),
+            "DeliverToCustomer" => Ok(MyCommand::DeliverToCustomer(None)),
+            "ProspectSupplier" => Ok(MyCommand::ProspectSupplier),
+            "BuyComponents" => {
+                match option {
+                    Some(opt) => Ok(MyCommand::BuyComponents(Some({
+                        let options = if let Token::Value(val) = &tokens[1] {
+                            val
                             }
                             else{
-                                ""
-                            };
-                            options.to_string()
-                        }))),
-                        None => {
-                            println!("wooooooooo");
-                            Err("Please enter a number between 0 and 10".to_string())
-                        } 
+                            ""
+                        };
+                        options.to_string()
+                    }))),
+                    None => {
+                        println!("wooooooooo");
+                        Err("Please enter a number between 0 and 10".to_string())
                     }
-                    //Ok(MyCommand::BuyComponents(Some(val.to_string())))
                 }
-                "StoreComponents" => {
-                    Ok(MyCommand::StoreComponents)
-                }
-                "StoreProducts" => {
-                    Ok(MyCommand::StoreProducts)
-                }
-                "ProduceProduct" => {
-                    Ok(MyCommand::ProduceProduct)
-                }
-                "RentOffice" => {
-                    Ok(MyCommand::RentOffice(None))
-                }
-                "FurnishOffice" => {
-                    Ok(MyCommand::FurnishOffice(None))
-                }
-                "ProspectProfiles" => {
-                    Ok(MyCommand::ProspectProfiles(None))
-                }
-                "HireProfiles" => {
-                    Ok(MyCommand::HireProfiles(None))
-                }
-                "Exit" => {
-                    Ok(MyCommand::Exit)
-                }
-                _ =>{
-                    Err("Not a command".to_string()) // reached
-                }
+                //Ok(MyCommand::BuyComponents(Some(val.to_string())))
             }
+            "StoreComponents" => Ok(MyCommand::StoreComponents),
+            "StoreProducts" => Ok(MyCommand::StoreProducts),
+            "ProduceProduct" => Ok(MyCommand::ProduceProduct),
+            "RentOffice" => Ok(MyCommand::RentOffice(None)),
+            "FurnishOffice" => Ok(MyCommand::FurnishOffice(None)),
+            "ProspectProfiles" => Ok(MyCommand::ProspectProfiles(None)),
+            "HireProfiles" => Ok(MyCommand::HireProfiles(None)),
+            "Exit" => Ok(MyCommand::Exit),
+            _ => {
+                Err("Not a command".to_string()) // reached
+            }
+        }
         /*}
         else{
             Err("jsp".to_string())
@@ -200,7 +174,7 @@ fn main() -> Result<()> {
     }
     if let WorkerEnum::Commercial(commercial) = commercial2.job {
         let ttt = commercial.prospect();
-    } // bonne facon de faire 
+    } // bonne facon de faire
     // ------
     let commercial3 = Worker::new(5, WorkerEnum::Commercial(Commercial));
     if let WorkerEnum::Commercial(commercial) = &commercial3.job {
@@ -284,9 +258,9 @@ fn main() -> Result<()> {
     }
     */
 
-    // --------------------------------------------------------------------------------------- 
+    // ---------------------------------------------------------------------------------------
     // GAME START CONDITIONS
-    let mut exail = Company{
+    let mut exail = Company {
         money: INITIAL_MONEY,
         monthly_costs: (OFFICE_MENSUAL_COST+WORKSHOP_MENSUAL_COST+STORAGE_MENSUAL_COST) as usize,
         buildings: {
@@ -297,7 +271,7 @@ fn main() -> Result<()> {
                 Building::new(BuildingCategory::Storage(None), true, Vec::new(), 200, 100, 1, 200, 800)                
             ]},
         profiles: Vec::new(),
-        workers:{
+        workers: {
             vec![
                 Rc::new(RefCell::new(Worker::new(1, WorkerEnum::PurchasingManager(PurchasingManager{is_busy: false, busy_for: 0})))),
                 Rc::new(RefCell::new(Worker::new(2, WorkerEnum::LogisticsAgent(LogisticsAgent{is_busy: false, busy_for:0, storage: None})))),
@@ -308,7 +282,7 @@ fn main() -> Result<()> {
         storages:Vec::new(),
         customers: Vec::new(),
         suppliers: Vec::new(),
-        months_passed: 0            
+        months_passed: 0,
     };
     exail.buildings[0].workers.push(exail.workers[0].clone());
     exail.buildings[2].workers.push(exail.workers[1].clone());
@@ -331,9 +305,9 @@ fn main() -> Result<()> {
 
     let commercial = exail.search_worker(WorkerEnum::Commercial(Commercial{is_busy: false, busy_for: 0}));
     println!("{:?}", commercial);
-    match &commercial{
+    match &commercial {
         Some(aaa) => println!("commercial found"),
-        None => println!("commercial not found")
+        None => println!("commercial not found"),
     }
     if let WorkerEnum::Commercial(c) = &commercial.unwrap().borrow().job {
         // you are a Commercial in this scope
@@ -347,22 +321,31 @@ fn main() -> Result<()> {
     }
 
     // new way
-    if let Some(hr) = exail.get_human_resources(){
-        let lst_profiles_wanted = vec![WorkerEnum::OfficeManager(OfficeManager{is_busy: false, busy_for: 0}), WorkerEnum::MarketingManager(MarketingManager{is_busy: false, busy_for: 0})];
+    if let Some(hr) = exail.get_human_resources() {
+        let lst_profiles_wanted = vec![
+            WorkerEnum::OfficeManager(OfficeManager {
+                is_busy: false,
+                busy_for: 0,
+            }),
+            WorkerEnum::MarketingManager(MarketingManager {
+                is_busy: false,
+                busy_for: 0,
+            }),
+        ];
         let profiles_wanted = hr.borrow().prospect(lst_profiles_wanted);
         let mut lst: Vec<Rc<RefCell<Worker>>> = Vec::new();
         let mut lst2: Vec<Profile> = Vec::new();
-        for profile in profiles_wanted.unwrap(){
+        for profile in profiles_wanted.unwrap() {
             let tmp = hr.borrow().hire(&profile, &exail.buildings).unwrap();
             lst2.push(profile);
             lst.push(Rc::new(RefCell::new(tmp)));
         }
-        exail.workers.extend( lst); // or append(&mut lst)
+        exail.workers.extend(lst); // or append(&mut lst)
         exail.profiles.extend(lst2);
-        // crash if try to use hr after this line        
+        // crash if try to use hr after this line
     }
 
-    
+
     /* Lionel :
     let human = exail.search_worker(WorkerEnum::HumanResources(HumanResources));
     println!("{:?}", human);
@@ -376,7 +359,7 @@ fn main() -> Result<()> {
                     if let Ok(hired_worker) = hr.hire(profile, &exail.buildings) {
                         new_workers.push(Rc::new(hired_worker));
                     }
-                    // exail.profiles.push(profile);                    
+                    // exail.profiles.push(profile);
                 }
                 new_workers
             } else { // 1
@@ -393,15 +376,15 @@ fn main() -> Result<()> {
     exail.workers.append(&mut new_workers);
     */
 
-    if let Some(om) = exail.get_office_manager(){
+    if let Some(om) = exail.get_office_manager() {
         let new_build = om.borrow().rent(BuildingCategory::Office, &mut exail.money);
         let test = new_build.unwrap();
         println!("{}", test);
         exail.buildings.push(test);
     }
-    if let Some(om) = exail.get_office_manager(){
-        for office in &mut exail.buildings{
-            if office.is_furnished == false{
+    if let Some(om) = exail.get_office_manager() {
+        for office in &mut exail.buildings {
+            if office.is_furnished == false {
                 om.borrow().furnish(office, exail.money);
             }
         }
@@ -411,19 +394,19 @@ fn main() -> Result<()> {
     println!();
     println!();
     // to be deleted
-    for storage in &exail.storages{
+    for storage in &exail.storages {
         println!("@@@@@@@ {}", storage.borrow());
     }
 
-    if let Some(la) = exail.get_logistics_agent(){
+    if let Some(la) = exail.get_logistics_agent() {
         println!("546{:?}", la.borrow());
         la.borrow().store(0, 6);
         println!("--- {:?}", la.borrow().storage.clone().unwrap());
     }
-    if let BuildingCategory::Storage(storage) = &exail.buildings[2].category{
+    if let BuildingCategory::Storage(storage) = &exail.buildings[2].category {
         println!("---/ {}", storage.as_ref().unwrap().borrow());
     }
-    for storage in &exail.storages{
+    for storage in &exail.storages {
         println!("@@@@@@@ {}", storage.borrow());
     }
     println!("---- {}", exail.get_free_storage().unwrap().borrow());
@@ -440,7 +423,7 @@ fn main() -> Result<()> {
 
     println!();
     println!();
-    for storage in &exail.storages{
+    for storage in &exail.storages {
         println!("@@@@@@@ {}", storage.borrow());
     }
     println!();
@@ -448,7 +431,7 @@ fn main() -> Result<()> {
     println!();
     exail.store_products(15);
     println!();
-    for storage in &exail.storages{
+    for storage in &exail.storages {
         println!("@@@@@@@ {}", storage.borrow());
     }
 
@@ -458,7 +441,7 @@ fn main() -> Result<()> {
 
 
 
-    /* Me: 
+    /* Me:
     let exail_clone = exail.clone();    // read
     let human: Option<&Worker> = exail_clone.search_worker(WorkerEnum::HumanResources(HumanResources));
     println!("{:?}", human);
@@ -509,39 +492,39 @@ fn main() -> Result<()> {
         match readline {
             Ok(line) => {
                 let tokens_lst = tokenize_input(&line); // [ Token{Command("Help")} ]
-                let result = validate(tokens_lst); 
-                if let Ok(command) = result{
-                    match command{
+                let result = validate(tokens_lst);
+                if let Ok(command) = result {
+                    match command {
                         MyCommand::Help => {
                             println!("{}", help());
                         }
-                        MyCommand::Display =>{
+                        MyCommand::Display => {
                             println!("{}", exail);
                         }
-                        MyCommand::ProspectClients =>{
+                        MyCommand::ProspectClients => {
                             let commercial = exail.get_commercial();
-                            match &commercial{
-                                Some(commercial) =>{
+                            match &commercial {
+                                Some(commercial) => {
                                     exail.customers.push(commercial.borrow().prospect())
                                 }
-                                None => println!("No commercial available")
+                                None => println!("No commercial available"),
                             }
                         }
                         MyCommand::SellToCustomer(string) => {
                             let commercial = exail.get_commercial();
-                            match &commercial{
-                                Some(commercial) =>{
+                            match &commercial {
+                                Some(commercial) => {
                                     let mut customer = exail.get_free_customer();
-                                    match customer{
-                                        Some(customer) =>{
+                                    match customer {
+                                        Some(customer) => {
                                             commercial.borrow().sell(customer, 0);
                                         }
-                                        None =>{
+                                        None => {
                                             println!("No customer without order")
                                         }
                                     }
                                 }
-                                None => println!("No commercial available")
+                                None => println!("No commercial available"),
                             }
                         }
                         MyCommand::DeliverToCustomer(string) => {
@@ -549,50 +532,49 @@ fn main() -> Result<()> {
                             let commercial = exail.get_commercial();
                             let mut commercial_exists = false;
                             let mut customer_exists = false;
-                            match &commercial{
-                                Some(commercial) =>{
+                            match &commercial {
+                                Some(commercial) => {
                                     commercial_exists = true;
                                     let customer = exail.get_customer();
                                     // a customer with orders
-                                    match customer{
-                                        Some(customer) =>{
-                                            match &customer.order{
-                                                Some(order) =>{
+                                    match customer {
+                                        Some(customer) => {
+                                            match &customer.order {
+                                                Some(order) => {
                                                     customer_exists = true;
                                                     products = order.quantity;
                                                 }
-                                                None =>{
+                                                None => {
                                                     // should not happen (because get_customer() check
                                                     // if there is a order in customer)
                                                 }
                                             }
                                         }
-                                        None =>{
+                                        None => {
                                             println!("No customer to sell")
                                         }
                                     }
                                 }
-                                None =>{
+                                None => {
                                     println!("No commercial available");
-
                                 }
                             }
-                            if commercial_exists && customer_exists{
+                            if commercial_exists && customer_exists {
                                 let la = exail.get_logistics_agent();
-                                match la{
-                                    Some(la) =>{
+                                match la {
+                                    Some(la) => {
                                         let products = la.borrow_mut().get_products(products);
-                                        match products{
-                                            Ok(products) =>{
+                                        match products {
+                                            Ok(products) => {
                                                 let customer = exail.get_customer();
                                                 // we can safely unwrap because at this point we're sure commercial is a Some()
                                                 let delivery = commercial.unwrap().borrow().deliver(customer.unwrap(), products, 0);
-                                                match delivery{
+                                                match delivery {
                                                     Ok(money) => exail.money += money,
-                                                    Err(err) => println!("{}", err)
+                                                    Err(err) => println!("{}", err),
                                                 }
                                             }
-                                            Err(err) =>{
+                                            Err(err) => {
                                                 println!("{}", err)
                                             }
                                         }
@@ -603,7 +585,7 @@ fn main() -> Result<()> {
                                 }
                             }
                         }
-                        MyCommand::ProspectSupplier =>{
+                        MyCommand::ProspectSupplier => {
                             let pm = exail.get_purchasing_manager();
                             match &pm{
                                 Some(pm) =>{
@@ -614,23 +596,23 @@ fn main() -> Result<()> {
                         }
                         MyCommand::BuyComponents(string) => {
                             // match-ception
-                            match string{
-                                Some(string) =>{
-                                    let quantity_wanted = match string.parse(){
+                            match string {
+                                Some(string) => {
+                                    let quantity_wanted = match string.parse() {
                                         Ok(quantity) => quantity,
                                         Err(_) => 11    // will trigger an err after
                                     };
                                     let check_storage = exail.can_store_components(quantity_wanted);
                                     let pm = exail.get_purchasing_manager();
-                                    match &pm{
-                                        Some(pm) =>{
-                                            let eligible_supplier = exail.get_supplier(quantity_wanted);
-                                            match eligible_supplier{
-                                                Some(supplier)=>{
+                                    match &pm {
+                                        Some(pm) => {
+                                            let eligible_supplier = exail.get_supplier(quantity_wanted);                                                
+                                            match eligible_supplier {
+                                                Some(supplier) => {
                                                     if check_storage{   // fixed with that i guess... WIP
                                                         let result = pm.borrow().buy(quantity_wanted, supplier); // -10 components
                                                         match result{
-                                                            Ok(quantity) =>{
+                                                            Ok(quantity) => {
                                                                 
                                                                 let storage_try = exail.store_components(quantity); // can fail if not enough storage
                                                                 match storage_try{
@@ -638,10 +620,10 @@ fn main() -> Result<()> {
                                                                         // buy and store opperation sucess      // if so, supplier still lose 10 components
                                                                         exail.buy(COMPONENT_PRICE*quantity_wanted as isize);
                                                                     }
-                                                                    Err(err) => println!("{}", err)
+                                                                    Err(err) => println!("{}", err),
                                                                 }
                                                             }
-                                                            Err(err) =>{
+                                                            Err(err) => {
                                                                 println!("{}", err)
                                                             }
                                                         }
@@ -655,12 +637,11 @@ fn main() -> Result<()> {
                                                 }
                                             }
                                         }
-                                        None => println!("No PurchasingManager available")
+                                        None => println!("No PurchasingManager available"),
                                     }
                                 }
-                                None => println!("Please give how much components you want (<=10)") // never reached
+                                None => println!("Please give how much components you want (<=10)"), // never reached
                             }
-                            
                         }
                         MyCommand::StoreComponents =>{
 
@@ -688,7 +669,7 @@ fn main() -> Result<()> {
                         }
                         MyCommand::Exit =>{
                             break
-                        }
+                    }
                     }
                 }
                 else if let Err(err) = result {
@@ -697,19 +678,17 @@ fn main() -> Result<()> {
                 }
                 /*
                 match &line {
-                    
+
                 }*/
             }
             Err(err) => {
                 println!("ReadlineError: {}", err); // reached in case of ReadlineError
-                match err{
-                    ReadlineError::Interrupted =>{
+                match err {
+                    ReadlineError::Interrupted => {
                         // CTRL + C
-                        break
+                        break;
                     }
-                    _ =>{
-
-                    }
+                    _ => {}
                 }
             }
         }

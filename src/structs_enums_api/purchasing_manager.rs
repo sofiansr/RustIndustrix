@@ -3,7 +3,7 @@ use crate::structs_enums_api::supplier::*;
 
 
 #[derive(Debug, Clone)]
-pub struct PurchasingManager{
+pub struct PurchasingManager {
     pub is_busy: bool,
     pub busy_for: usize,
 }
@@ -17,22 +17,22 @@ pub const COMPONENT_PRICE: isize = 70;
 
 
 // API ------------------------------------------------------
-impl PurchasingManager{
-    pub fn prospect(&self) -> Supplier{
+impl PurchasingManager {
+    pub fn prospect(&self) -> Supplier {
         // 10 components per call, but you can call infinitely
         // for eg, you can call 5 and get 5
         // assuming that a supplier spawns with components already at maximum capacity (10):
-        Supplier{
+        Supplier {
             quantity_available: SUPPLIER_MAX_COMPONENT,
         }
     }
     pub fn buy(&self, quantity_wanted : usize, supplier: &mut Supplier) -> Result<usize, String>{ //Component
         // buy ONLY what we need (max 10)
         let mut quantity = quantity_wanted;
-        if quantity_wanted >SUPPLIER_MAX_COMPONENT{
+        if quantity_wanted > SUPPLIER_MAX_COMPONENT {
             quantity = SUPPLIER_MAX_COMPONENT;
         }
-        if(supplier.quantity_available < quantity){
+        if (supplier.quantity_available < quantity) {
             return Err("No enough components for this supplier".to_string());
         }
         supplier.quantity_available -= quantity;

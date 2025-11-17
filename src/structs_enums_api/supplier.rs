@@ -3,7 +3,7 @@ use std::fmt;
 
 
 #[derive(Debug, Clone)]
-pub struct Supplier{
+pub struct Supplier {
     pub quantity_available: usize,
 }
 
@@ -21,10 +21,10 @@ impl Supplier{
             quantity_available
         }
     }
-    pub fn update_quantity(&mut self, quantity: usize){
+    pub fn update_quantity(&mut self, quantity: usize) {
         self.quantity_available += quantity;
     }
-    pub fn show(&self){
+    pub fn show(&self) {
         println!("{}", &self);
     }
 }
@@ -32,7 +32,7 @@ impl Supplier{
 
 
 // Display ------------------------------------------------------
-impl fmt::Display for Supplier{
+impl fmt::Display for Supplier {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "This supplier has {} component(s)", self.quantity_available)
     }

@@ -4,7 +4,7 @@ use crate::structs_enums_api::customer::*;
 
 
 #[derive(Debug, Clone)]
-pub struct Commercial{
+pub struct Commercial {
     pub is_busy: bool,
     pub busy_for: usize,
 }
@@ -18,18 +18,18 @@ pub const PRODUCT_PRICE: isize = 4000;
 
 
 // API ------------------------------------------------------
-impl Commercial{
-    pub fn prospect(&self)->Customer{
+impl Commercial {
+    pub fn prospect(&self) -> Customer {
         Customer::new(1)
     }
-    pub fn sell(&self, customer: &mut Customer, start_time: usize){
-        let quantity= rand::thread_rng().gen_range(1..11);
+    pub fn sell(&self, customer: &mut Customer, start_time: usize) {
+        let quantity = rand::thread_rng().gen_range(1..11);
         let deadline = rand::thread_rng().gen_range(6..25);
-        let commande = Order{
+        let commande = Order {
             quantity: quantity,
             start_time: start_time,
             deadline: deadline,
-            price: PRODUCT_PRICE as usize*quantity,
+            price: PRODUCT_PRICE as usize * quantity,
         };
         customer.order = Some(commande);
     }

@@ -17,7 +17,7 @@ use crate::structs_enums_api::{
 
 
 #[derive(Debug, Clone)]
-pub struct Worker{
+pub struct Worker {
     pub job: WorkerEnum,
     pub category: JobCategory,
     pub id: usize,
@@ -25,7 +25,7 @@ pub struct Worker{
 }
 
 #[derive(Debug, Clone)]
-pub enum WorkerEnum{
+pub enum WorkerEnum {
     ServiceDirector(ServiceDirector),
     TeamManager(TeamManager),
     PurchasingManager(PurchasingManager),
@@ -39,7 +39,7 @@ pub enum WorkerEnum{
 }
 
 #[derive(Debug, Clone)]
-pub enum JobService{
+pub enum JobService {
     Versatile,
     Operations,
     General,
@@ -47,7 +47,7 @@ pub enum JobService{
 }
 
 #[derive(Debug, Clone)]
-pub enum JobCategory{
+pub enum JobCategory {
     Director,
     Executive,
     Technician,
@@ -84,9 +84,9 @@ pub const HUMAN_RESOURCES_HIRE_TIME: usize = 3;
 
 
 // API ------------------------------------------------------
-impl Worker{
-    pub fn new(id:usize, metier: WorkerEnum) -> Worker{
-        let salalary = match metier{
+impl Worker {
+    pub fn new(id: usize, metier: WorkerEnum) -> Worker {
+        let salalary = match metier {
             WorkerEnum::ServiceDirector(_) => SERVICE_DIRECTOR_SALARY,
             WorkerEnum::TeamManager(_) => TEAM_MANAGER_SALARY,
             WorkerEnum::PurchasingManager(_) => PURCHASING_MANAGER_SALARY,
@@ -98,54 +98,58 @@ impl Worker{
             WorkerEnum::Commercial(_) => COMMERCIAL_SALARY,
             WorkerEnum::MarketingManager(_) => MARKETING_MANAGER_SALARY,
         };
-        let categorry = match metier{
+        let categorry = match metier {
             WorkerEnum::ServiceDirector(_) => JobCategory::Director,
             WorkerEnum::TeamManager(_) | WorkerEnum::PurchasingManager(_) | WorkerEnum::QualityManager(_)
             | WorkerEnum::HumanResources(_) | WorkerEnum::OfficeManager(_) | WorkerEnum::Commercial(_) | WorkerEnum::MarketingManager(_) => JobCategory::Executive,
             WorkerEnum::LogisticsAgent(_) | WorkerEnum::ProductionAgent(_) => JobCategory::Technician,
         };
-        Worker{
+        Worker {
             job: metier,
             category: categorry,
             id,
-            salary: salalary,         
+            salary: salalary,
         }
     }
-    pub fn new_director(id:usize, services:Vec<JobService>) -> Worker{
-        let tmp = ServiceDirector{services, is_busy: false, busy_for: 0};
+    pub fn new_director(id: usize, services: Vec<JobService>) -> Worker {
+        let tmp = ServiceDirector {
+            services,
+            is_busy: false,
+            busy_for: 0,
+        };
         let tmp2 = WorkerEnum::ServiceDirector(tmp);
-        Worker{
-            job: tmp2,            
+        Worker {
+            job: tmp2,
             category: JobCategory::Director,
             id,
-            salary: SERVICE_DIRECTOR_SALARY,            
+            salary: SERVICE_DIRECTOR_SALARY,
         }
     }
     pub fn new_manager(id:usize, services:Vec<JobService>, under_team:Vec<WorkerEnum>) -> Worker{
         let tmp = TeamManager{services, under_team, is_busy: false, busy_for: 0};
         let tmp2 = WorkerEnum::TeamManager(tmp);
-        Worker{
-            job: tmp2,            
+        Worker {
+            job: tmp2,
             category: JobCategory::Executive,
             id,
-            salary: TEAM_MANAGER_SALARY,            
+            salary: TEAM_MANAGER_SALARY,
         }
     }
-    pub fn show(self){
+    pub fn show(self) {
         println!("{}", self);
     }
-    pub fn prospect(&self) -> Customer{ 
+    pub fn prospect(&self) -> Customer {
         //1
         self.job.prospect().unwrap()
     }
 }
 
-impl WorkerEnum{
-    pub fn prospect(&self) -> Result<Customer,()>{
+impl WorkerEnum {
+    pub fn prospect(&self) -> Result<Customer, ()> {
         // 2
-        match self{
+        match self {
             WorkerEnum::Commercial(c) => Ok(c.prospect()),
-            _ => Err(())
+            _ => Err(()),
         }
     }
 }
@@ -153,9 +157,9 @@ impl WorkerEnum{
 
 
 // Display ------------------------------------------------------
-impl fmt::Display for JobService{
+impl fmt::Display for JobService {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self{
+        match self {
             JobService::Versatile => write!(f, "Versatile"),
             JobService::Operations => write!(f, "Operations"),
             JobService::General => write!(f, "General"),
@@ -164,19 +168,19 @@ impl fmt::Display for JobService{
     }
 }
 
-impl fmt::Display for JobCategory{
+impl fmt::Display for JobCategory {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self{
+        match self {
             JobCategory::Director => write!(f, "Director"),
             JobCategory::Executive => write!(f, "Executive"),
-            JobCategory::Technician => write!(f, "Technician"),            
+            JobCategory::Technician => write!(f, "Technician"),
         }
     }
 }
 
-impl fmt::Display for WorkerEnum{
+impl fmt::Display for WorkerEnum {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self{
+        match self {
             WorkerEnum::ServiceDirector(_) => write!(f, "ServiceDirector"),
             WorkerEnum::TeamManager(_) => write!(f, "TeamManager"),
             WorkerEnum::PurchasingManager(_) => write!(f, "PurchasingManager"),
@@ -191,9 +195,9 @@ impl fmt::Display for WorkerEnum{
     }
 }
 
-impl fmt::Display for Worker{
+impl fmt::Display for Worker {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let (is_busy, busy_for) = match &self.job{
+        let (is_busy, busy_for) = match &self.job {
             WorkerEnum::ServiceDirector(data) => (data.is_busy, data.busy_for),
             WorkerEnum::TeamManager(data) => (data.is_busy, data.busy_for),
             WorkerEnum::PurchasingManager(data) => (data.is_busy, data.busy_for),
@@ -215,7 +219,7 @@ impl fmt::Display for Worker{
             WorkerEnum::ServiceDirector(sd) => {
                 let _ = write!(f, "This {} employee is a {} #{} and earns {} euros\n", self.category, self.job, self.id, self.salary);
                 let _ = write!(f, "This director leads the following services: ");
-                for element in &sd.services{
+                for element in &sd.services {
                     let _ = write!(f, "{}, ", element);
                 }
                 write!(f, "\nEnd of list\n")
@@ -223,18 +227,18 @@ impl fmt::Display for Worker{
             WorkerEnum::TeamManager(tm) => {
                 let _ = write!(f, "This {} employee is a {} #{} and earns {} euros\n", self.category, self.job, self.id, self.salary);
                 let _ = write!(f, "This manager leads the following services: ");
-                for element in &tm.services{
+                for element in &tm.services {
                     let _ = write!(f, "{}, ", element);
                 }
                 let _ = write!(f, "\nThis manager manages the following jobs: ");
-                for element in &tm.under_team{
+                for element in &tm.under_team {
                     let _ = write!(f, "{}, ", element);
                 }
-                write!(f, "\nEnd of list\n")                
+                write!(f, "\nEnd of list\n")
             }
             _ => {
                 write!(f, "This {} employee is a {} #{} and earns {} euros", self.category, self.job, self.id, self.salary)
             }
-        }        
+        }
     }
 }

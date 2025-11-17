@@ -1,4 +1,4 @@
-pub fn help() -> String{
+pub fn help() -> String {
     // WIP
     "
     RustIndustrix
@@ -49,5 +49,6 @@ pub fn help() -> String{
 
         Exit
             Exit the game    
-    ".to_string()
+    "
+    .to_string()
 }

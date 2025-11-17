@@ -4,7 +4,7 @@ use crate::structs_enums_api::worker::*;
 
 
 #[derive(Debug, Clone)]
-pub struct Building{
+pub struct Building {
     pub category: BuildingCategory,
     pub is_furnished: bool,
     pub workers: Vec<Rc<RefCell<Worker>>>, // smart pointers
@@ -16,7 +16,7 @@ pub struct Building{
 }
 
 #[derive(Debug, Clone)]
-pub enum BuildingCategory{
+pub enum BuildingCategory {
     // OpenSpace, an open space is included in a office
     Office,
     Workshop,
@@ -64,7 +64,7 @@ impl Building{
         match category{
             // if user wants a new storage building
             BuildingCategory::Storage(storage) => {
-                Building{
+                Building {
                     // if an existing storage is provided, use it, otherwise create it
                     category: match storage {
                         Some(storage) => {
@@ -75,7 +75,7 @@ impl Building{
                                 storage_left:STORAGE_MAXIMUM_SPACE,
                                 products:0,
                                 components:0,
-                                is_assigned: false,
+                            is_assigned: false,
                             }))))
                         }
                     },
@@ -101,9 +101,9 @@ impl Building{
                     one_shot_cost,
                 }
             }
-        }        
+        }
     }
-    fn show(&self){
+    fn show(&self) {
         println!("{}", &self);
     }
 }
@@ -111,9 +111,9 @@ impl Building{
 
 
 // Display ------------------------------------------------------
-impl fmt::Display for Building{
+impl fmt::Display for Building {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let type_office = match self.category{
+        let type_office = match self.category {
             BuildingCategory::Office => "Office",
             BuildingCategory::Workshop => "Workshop",
             BuildingCategory::Storage(_) => "Storage",
@@ -128,7 +128,7 @@ impl fmt::Display for Building{
     }
 }
 
-impl fmt::Display for Storage{
+impl fmt::Display for Storage {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "Remaining space: {}, number of components: {}, number of products: {}", self.storage_left, self.components, self.products)
     }

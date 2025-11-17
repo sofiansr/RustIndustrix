@@ -3,7 +3,7 @@ use crate::structs_enums_api::worker::*;
 
 
 #[derive(Debug, Clone)]
-pub struct ServiceDirector{
+pub struct ServiceDirector {
     pub is_busy: bool,
     pub busy_for: usize,
     pub services: Vec<JobService>,
@@ -12,12 +12,12 @@ pub struct ServiceDirector{
 
 
 // API ------------------------------------------------------
-impl ServiceDirector{
-    pub fn add_service(&mut self, service: JobService){
+impl ServiceDirector {
+    pub fn add_service(&mut self, service: JobService) {
         self.services.push(service);
     }
-    pub fn show_services(&self){
-        for element in &self.services{
+    pub fn show_services(&self) {
+        for element in &self.services {
             println!("{}", element);
         }
     }

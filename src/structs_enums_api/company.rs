@@ -20,9 +20,9 @@ use crate::structs_enums_api::{
 
 
 #[derive(Clone)]
-pub struct Company{
+pub struct Company {
     pub money: isize,
-    pub monthly_costs : usize,
+    pub monthly_costs: usize,
     pub buildings: Vec<Building>,
     pub storages: Vec<Rc<RefCell<Storage>>>,
     pub profiles: Vec<Profile>,     // for HR
@@ -42,28 +42,28 @@ pub const INITIAL_MONEY: isize = 20000;
 
 // API ------------------------------------------------------
 // Catch Worker's API from a WorkerEnum from Company
-impl Company{
-    pub fn search_worker(&self, job: WorkerEnum) -> Option<Rc<RefCell<Worker>>>{
-        for worker in &self.workers{
+impl Company {
+    pub fn search_worker(&self, job: WorkerEnum) -> Option<Rc<RefCell<Worker>>> {
+        for worker in &self.workers {
             // cf Jean (thanks)
             if std::mem::discriminant(&job) == std::mem::discriminant(&worker.borrow().job) {
-                return Some(worker.clone())
+                return Some(worker.clone());
             }
         }
         None
     }
-    pub fn buy(&mut self, money: isize){
+    pub fn buy(&mut self, money: isize) {
         self.money -= money;
     }
-    pub fn next_month(&mut self){
-        self.months_passed +=1;
+    pub fn next_month(&mut self) {
+        self.months_passed += 1;
         self.money -= self.monthly_costs as isize;
     }
 
-    pub fn get_service_director(&self) -> Option<Rc<RefCell<ServiceDirector>>>{
-        for worker in &self.workers{
+    pub fn get_service_director(&self) -> Option<Rc<RefCell<ServiceDirector>>> {
+        for worker in &self.workers {
             if let WorkerEnum::ServiceDirector(sd) = &worker.borrow().job {
-                if sd.is_busy{
+                if sd.is_busy {
                     continue;
                 }
                 return Some(Rc::new(RefCell::new(sd.clone())));
@@ -71,10 +71,10 @@ impl Company{
         }
         None
     }
-    pub fn get_team_manager(&self) -> Option<Rc<RefCell<TeamManager>>>{
-        for worker in &self.workers{
+    pub fn get_team_manager(&self) -> Option<Rc<RefCell<TeamManager>>> {
+        for worker in &self.workers {
             if let WorkerEnum::TeamManager(tm) = &worker.borrow().job {
-                if tm.is_busy{
+                if tm.is_busy {
                     continue;
                 }
                 return Some(Rc::new(RefCell::new(tm.clone())));
@@ -82,10 +82,10 @@ impl Company{
         }
         None
     }
-    pub fn get_purchasing_manager(&self) -> Option<Rc<RefCell<PurchasingManager>>>{
-        for worker in &self.workers{
+    pub fn get_purchasing_manager(&self) -> Option<Rc<RefCell<PurchasingManager>>> {
+        for worker in &self.workers {
             if let WorkerEnum::PurchasingManager(pm) = &worker.borrow().job {
-                if pm.is_busy{
+                if pm.is_busy {
                     continue;
                 }
                 return Some(Rc::new(RefCell::new(pm.clone())));
@@ -93,10 +93,10 @@ impl Company{
         }
         None
     }
-    pub fn get_logistics_agent(&self) -> Option<Rc<RefCell<LogisticsAgent>>>{
-        for worker in &self.workers{
+    pub fn get_logistics_agent(&self) -> Option<Rc<RefCell<LogisticsAgent>>> {
+        for worker in &self.workers {
             if let WorkerEnum::LogisticsAgent(la) = &worker.borrow().job {
-                if la.is_busy{
+                if la.is_busy {
                     continue;
                 }
                 return Some(Rc::new(RefCell::new(la.clone())));
@@ -104,10 +104,10 @@ impl Company{
         }
         None
     }
-    pub fn get_production_agent(&self) -> Option<Rc<RefCell<ProductionAgent>>>{
-        for worker in &self.workers{
+    pub fn get_production_agent(&self) -> Option<Rc<RefCell<ProductionAgent>>> {
+        for worker in &self.workers {
             if let WorkerEnum::ProductionAgent(pa) = &worker.borrow().job {
-                if pa.is_busy{
+                if pa.is_busy {
                     continue;
                 }
                 return Some(Rc::new(RefCell::new(pa.clone())));
@@ -115,10 +115,10 @@ impl Company{
         }
         None
     }
-    pub fn get_quality_manager(&self) -> Option<Rc<RefCell<QualityManager>>>{
-        for worker in &self.workers{
+    pub fn get_quality_manager(&self) -> Option<Rc<RefCell<QualityManager>>> {
+        for worker in &self.workers {
             if let WorkerEnum::QualityManager(qm) = &worker.borrow().job {
-                if qm.is_busy{
+                if qm.is_busy {
                     continue;
                 }
                 return Some(Rc::new(RefCell::new(qm.clone())));
@@ -126,10 +126,10 @@ impl Company{
         }
         None
     }
-    pub fn get_office_manager(&self) -> Option<Rc<RefCell<OfficeManager>>>{
-        for worker in &self.workers{
+    pub fn get_office_manager(&self) -> Option<Rc<RefCell<OfficeManager>>> {
+        for worker in &self.workers {
             if let WorkerEnum::OfficeManager(om) = &worker.borrow().job {
-                if om.is_busy{
+                if om.is_busy {
                     continue;
                 }
                 return Some(Rc::new(RefCell::new(om.clone())));
@@ -137,10 +137,10 @@ impl Company{
         }
         None
     }
-    pub fn get_commercial(&self) -> Option<Rc<RefCell<Commercial>>>{
-        for worker in &self.workers{
+    pub fn get_commercial(&self) -> Option<Rc<RefCell<Commercial>>> {
+        for worker in &self.workers {
             if let WorkerEnum::Commercial(c) = &worker.borrow().job {
-                if c.is_busy{
+                if c.is_busy {
                     continue;
                 }
                 return Some(Rc::new(RefCell::new(c.clone())));
@@ -148,10 +148,10 @@ impl Company{
         }
         None
     }
-    pub fn get_marketing_manager(&self) -> Option<Rc<RefCell<MarketingManager>>>{
-        for worker in &self.workers{
+    pub fn get_marketing_manager(&self) -> Option<Rc<RefCell<MarketingManager>>> {
+        for worker in &self.workers {
             if let WorkerEnum::MarketingManager(mm) = &worker.borrow().job {
-                if mm.is_busy{
+                if mm.is_busy {
                     continue;
                 }
                 return Some(Rc::new(RefCell::new(mm.clone())));
@@ -159,10 +159,10 @@ impl Company{
         }
         None
     }
-    pub fn get_human_resources(&self) -> Option<Rc<RefCell<HumanResources>>>{
-        for worker in &self.workers{
+    pub fn get_human_resources(&self) -> Option<Rc<RefCell<HumanResources>>> {
+        for worker in &self.workers {
             if let WorkerEnum::HumanResources(hr) = &worker.borrow().job {
-                if hr.is_busy{
+                if hr.is_busy {
                     continue;
                 }
                 return Some(Rc::new(RefCell::new(hr.clone())));
@@ -171,44 +171,44 @@ impl Company{
         None
     }
 
-    pub fn get_free_customer(&mut self) -> Option<&mut Customer>{
-        for customer in &mut self.customers{
-            match &customer.order{
+    pub fn get_free_customer(&mut self) -> Option<&mut Customer> {
+        for customer in &mut self.customers {
+            match &customer.order {
                 Some(_) => continue,
                 None => {
                     let mut oui = customer;
                     return Some(oui);
-                },
+                }
             }
         }
         None
     }
-    pub fn get_customer(&mut self) -> Option<&mut Customer>{
+    pub fn get_customer(&mut self) -> Option<&mut Customer> {
         // get a customer with an awaiting order
-        for customer in &mut self.customers{
-            match &customer.order{
+        for customer in &mut self.customers {
+            match &customer.order {
                 Some(_) => {
                     let mut oui = customer;
                     return Some(oui);
                 }
                 None => {
                     continue;
-                },
+                }
             }
         }
         None
     }
-    pub fn get_free_storage(&self) -> Option<Rc<RefCell<Storage>>>{
-        for storage in &self.storages{
-            if storage.borrow().storage_left == 0{
+    pub fn get_free_storage(&self) -> Option<Rc<RefCell<Storage>>> {
+        for storage in &self.storages {
+            if storage.borrow().storage_left == 0 {
                 continue;
             }
             return Some(storage.clone());
         }
         None
     }
-    pub fn get_components(&self, quantity:usize) -> Result<usize, String>{
-        for storage in &self.storages{
+    pub fn get_components(&self, quantity: usize) -> Result<usize, String> {
+        for storage in &self.storages {
             let mut borrow = storage.borrow_mut();
             if quantity > borrow.components {
                 return Err("Not enough components in storage".to_string());
@@ -221,26 +221,26 @@ impl Company{
         }
         Err("No components in any storage".to_string())
     }
-    pub fn get_products(&self, quantity:usize) -> Result<usize, String>{
-        for storage in &self.storages{
+    pub fn get_products(&self, quantity: usize) -> Result<usize, String> {
+        for storage in &self.storages {
             let mut borrow = storage.borrow_mut();
             if quantity > borrow.products {
                 return Err("Not enough products in storage".to_string());
             }
             else{
                 borrow.products -= quantity;
-                borrow.storage_left += 2*quantity;
+                borrow.storage_left += 2 * quantity;
                 return Ok(quantity);
             }
         }
         Err("No products in any storage".to_string())
     }
-    pub fn store_components(&self, quantity:usize) -> Result<(), String>{
-        for worker in &self.workers{
+    pub fn store_components(&self, quantity: usize) -> Result<(), String> {
+        for worker in &self.workers {
             let worker_borrow = worker.borrow_mut();
-            match &worker_borrow.job{
-                WorkerEnum::LogisticsAgent(la) =>{
-                    match la.store(quantity, 0){
+            match &worker_borrow.job {
+                WorkerEnum::LogisticsAgent(la) => {
+                    match la.store(quantity, 0) {
                         Ok(_) => return Ok(()),
                         Err(err) => return Err(err),
                     }
@@ -258,19 +258,19 @@ impl Company{
                     }
                     */
                 }
-                _ => continue
+                _ => continue,
             }
         }
         Err("Not enough space in storages".to_string())
     }
-    pub fn store_products(&self, quantity:usize) -> Result<(), String>{
-        for worker in &self.workers{
+    pub fn store_products(&self, quantity: usize) -> Result<(), String> {
+        for worker in &self.workers {
             let worker_borrow = worker.borrow_mut();
             match &worker_borrow.job{
                 WorkerEnum::LogisticsAgent(la) =>{
                     match la.store(0, quantity){
-                        Ok(_) => return Ok(()),
-                        Err(err) => return Err(err),
+                    Ok(_) => return Ok(()),
+                    Err(err) => return Err(err),
                     }
                 }
                 _ => continue
@@ -278,22 +278,22 @@ impl Company{
         }
         Err("Not enough space in storages".to_string())
     }
-    pub fn can_store_components(&self, quantity: usize) -> bool{
-        for storage in &self.storages{
+    pub fn can_store_components(&self, quantity: usize) -> bool {
+        for storage in &self.storages {
             let st = storage.borrow();
-            if st.storage_left >= quantity && st.components + quantity <= STORAGE_MAXIMUM_SPACE{
+            if st.storage_left >= quantity && st.components + quantity <= STORAGE_MAXIMUM_SPACE {
                 return true;
             }
         }
         false
     }
-    pub fn get_supplier(&mut self, quantity_wanted: usize) -> Option<&mut Supplier>{
+    pub fn get_supplier(&mut self, quantity_wanted: usize) -> Option<&mut Supplier> {
         let mut quantity = quantity_wanted;
-        if quantity_wanted >SUPPLIER_MAX_COMPONENT{
+        if quantity_wanted > SUPPLIER_MAX_COMPONENT {
             quantity = SUPPLIER_MAX_COMPONENT;
         }
-        for supplier in &mut self.suppliers{
-            if supplier.quantity_available < quantity_wanted{
+        for supplier in &mut self.suppliers {
+            if supplier.quantity_available < quantity_wanted {
                 continue;
             }
             return Some(supplier);
@@ -307,7 +307,7 @@ impl Company{
 // Display ------------------------------------------------------
 use colorize::AnsiColor;
 
-impl fmt::Display for Company{
+impl fmt::Display for Company {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         println!();
         println!();
@@ -322,14 +322,14 @@ impl fmt::Display for Company{
         let mut total_office = 0;
         let mut total_workshop = 0;
         let mut total_storage = 0;
-        for building in &self.buildings{
-            match building.category{
-                BuildingCategory::Office => total_office+=1,
-                BuildingCategory::Workshop => total_workshop+=1,
-                BuildingCategory::Storage(_) => total_storage+=1,
+        for building in &self.buildings {
+            match building.category {
+                BuildingCategory::Office => total_office += 1,
+                BuildingCategory::Workshop => total_workshop += 1,
+                BuildingCategory::Storage(_) => total_storage += 1,
             };
         }
-        
+
         println!("{} {}, {} {}, {} {}", total_office.to_string().red(), "OFFICES".red(), total_workshop.to_string().red(), "WORKSHOPS".red(), total_storage.to_string().red(), "STORAGES".red());
 
         let mut total_service_directors = 0;
@@ -352,67 +352,67 @@ impl fmt::Display for Company{
         let mut total_free_commercials = 0;
         let mut total_marketing_managers = 0;
         let mut total_free_marketing_managers = 0;
-        for worker in &self.workers{
-            match &worker.borrow().job{
+        for worker in &self.workers {
+            match &worker.borrow().job {
                 WorkerEnum::ServiceDirector(sd) => {
-                    total_service_directors +=1;
-                    if !sd.is_busy{
-                        total_free_service_directors +=1;
-                    }                    
+                    total_service_directors += 1;
+                    if !sd.is_busy {
+                        total_free_service_directors += 1;
+                    }
                 }
                 WorkerEnum::TeamManager(tm) => {
-                    total_team_managers +=1;
-                    if !tm.is_busy{
-                        total_free_team_managers +=1;
-                    }  
+                    total_team_managers += 1;
+                    if !tm.is_busy {
+                        total_free_team_managers += 1;
+                    }
                 }
                 WorkerEnum::PurchasingManager(pm) => {
-                    total_purchasing_managers +=1;
-                    if !pm.is_busy{
-                        total_free_purchasing_managers +=1;
-                    }      
+                    total_purchasing_managers += 1;
+                    if !pm.is_busy {
+                        total_free_purchasing_managers += 1;
+                    }
                 }
                 WorkerEnum::LogisticsAgent(la) => {
-                    total_logistics_agents +=1;
-                    if !la.is_busy{
-                        total_free_logistics_agents +=1;
-                    }      
+                    total_logistics_agents += 1;
+                    if !la.is_busy {
+                        total_free_logistics_agents += 1;
+                    }
                 }
                 WorkerEnum::ProductionAgent(pa) => {
-                    total_production_agents +=1;
-                    if !pa.is_busy{
-                        total_free_production_agents +=1;
-                    }      
+                    total_production_agents += 1;
+                    if !pa.is_busy {
+                        total_free_production_agents += 1;
+                    }
                 }
                 WorkerEnum::QualityManager(qm) => {
-                    total_quality_managers +=1;
-                    if !qm.is_busy{
-                        total_free_quality_managers +=1;
-                    }      
+                    total_quality_managers += 1;
+                    if !qm.is_busy {
+                        total_free_quality_managers += 1;
+                    }
                 }
                 WorkerEnum::HumanResources(hr) => {
-                    total_human_resources +=1;
-                    if !hr.is_busy{
-                        total_free_human_resources +=1;
-                    }      
+                    total_human_resources += 1;
+                    if !hr.is_busy {
+                        total_free_human_resources += 1;
+                    }
                 }
                 WorkerEnum::OfficeManager(om) => {
-                    total_office_managers +=1;
-                    if !om.is_busy{
-                        total_free_office_managers +=1;
-                    }      
+                    total_office_managers += 1;
+                    if !om.is_busy {
+                        total_free_office_managers += 1;
+                    }
                 }
                 WorkerEnum::Commercial(c) => {
-                    total_commercials +=1;
-                    if !c.is_busy{
-                        total_free_commercials +=1;
-                    }      
+                    total_commercials += 1;
+                    if !c.is_busy {
+                        total_free_commercials += 1;
+                    }
                 }
                 WorkerEnum::MarketingManager(mm) => {
-                    total_marketing_managers +=1;
-                    if !mm.is_busy{
-                        total_free_marketing_managers +=1;
-                    }      
+                    total_marketing_managers += 1;
+                    if !mm.is_busy {
+                        total_free_marketing_managers += 1;
+                    }
                 }
             };
         }
@@ -433,7 +433,7 @@ impl fmt::Display for Company{
         let mut total_components = 0;
         let mut total_products = 0;
         let mut total_storage_left = 0;
-        for storage in &self.storages{
+        for storage in &self.storages {
             total_components += storage.borrow().components;
             total_products += storage.borrow().products;
             total_storage_left += storage.borrow().storage_left;
