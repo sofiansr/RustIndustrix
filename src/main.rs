@@ -283,7 +283,7 @@ fn main() -> Result<()> {
         println!("@@@@@@@ {}", storage.borrow());
     }
 
-    
+
     print!("\x1B[2J\x1B[1;1H"); // "clear" screen
     println!("{}", exail);
     //println!("{:?}", exail.profiles);
@@ -454,7 +454,19 @@ fn main() -> Result<()> {
 
                         }
                         MyCommand::ProduceProduct =>{
-
+                            let pa = exail.get_production_agent();
+                            match &pa{
+                                Some(pa) =>{
+                                    let components = exail.get_components(6);
+                                    match components{
+                                        Ok(components) =>{
+                                            let _ = pa.borrow().produce(components);
+                                        }
+                                        Err(err) => println!("{}", err),
+                                    }
+                                }
+                                None => println!("No ProductionAgent available")
+                            }
                         }
                         MyCommand::RentOffice(string) =>{
 

@@ -13,7 +13,7 @@ pub const PRODUCTION_AGENT_COMPONENTS_NEEDED: usize = 6;
 
 // API ------------------------------------------------------
 impl ProductionAgent {
-    pub fn produce(components: usize) -> Result<usize, String> {
+    pub fn produce(&self, components: usize) -> Result<usize, String> {
         if components != PRODUCTION_AGENT_COMPONENTS_NEEDED {
             return Err("too much or not enough components".to_string());
         }
