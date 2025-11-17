@@ -1,3 +1,4 @@
+use std::vec;
 use std::{cell::RefCell, rc::Rc}; // smartPointers
 
 // Rustyline (CLI)
@@ -88,8 +89,38 @@ fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
             "StoreComponents" => Ok(MyCommand::StoreComponents),
             "StoreProducts" => Ok(MyCommand::StoreProducts),
             "ProduceProduct" => Ok(MyCommand::ProduceProduct),
-            "RentOffice" => Ok(MyCommand::RentOffice(None)),
-            "FurnishOffice" => Ok(MyCommand::FurnishOffice(None)),
+            "RentOffice" => {
+                match option {
+                    Some(opt) => Ok(MyCommand::RentOffice(Some({
+                        let options = if let Token::Value(val) = &tokens[1] {
+                            val
+                            }
+                            else{
+                            ""
+                        };
+                        options.to_string()
+                    }))),
+                    None => {
+                        Err("Please give the building you want (Office/Workshop/Storage)".to_string())
+                    }
+                }
+            },
+            "FurnishOffice" => {
+                match option {
+                    Some(opt) => Ok(MyCommand::FurnishOffice(Some({
+                        let options = if let Token::Value(val) = &tokens[1] {
+                            val
+                            }
+                            else{
+                            ""
+                        };
+                        options.to_string()
+                    }))),
+                    None => {
+                        Err("Please give the building you want to furnish (Office/Workshop/Storage)".to_string())
+                    }
+                }
+            },
             "ProspectProfiles" => Ok(MyCommand::ProspectProfiles(None)),
             "HireProfiles" => Ok(MyCommand::HireProfiles(None)),
             "Exit" => Ok(MyCommand::Exit),
@@ -130,6 +161,7 @@ use structs_enums_api::team_manager::*;
 use structs_enums_api::worker::*;
 mod help;
 use crate::help::*;
+use crate::structs_enums_api::building;
 
 
 
@@ -232,7 +264,7 @@ fn main() -> Result<()> {
     if let Some(om) = exail.get_office_manager() {
         for office in &mut exail.buildings {
             if office.is_furnished == false {
-                om.borrow().furnish(office, exail.money);
+                om.borrow().furnish(office, &mut exail.money);
             }
         }
     }
@@ -469,10 +501,109 @@ fn main() -> Result<()> {
                             }
                         }
                         MyCommand::RentOffice(string) =>{
-
+                            let om = exail.get_office_manager();
+                            match &om{
+                                Some(om) =>{
+                                    match string{
+                                        Some(string) =>{                                            
+                                            let building_category_wanted = match string.as_str(){
+                                                "Office" =>{
+                                                    //let office = Building::new(BuildingCategory::Office, false, Vec::new(), OFFICE_SPACE_PER_WORKER, OFFICE_MATERIAL_PER_WORKER, 1, OFFICE_MENSUAL_COST, OFFICE_ONESHOT_COST);
+                                                    Ok(BuildingCategory::Office)
+                                                }
+                                                "Workshop" =>{
+                                                    Ok(BuildingCategory::Workshop)
+                                                }
+                                                "Storage" =>{
+                                                    Ok(BuildingCategory::Storage(None))
+                                                }
+                                                _ =>{
+                                                    Err("Invalid building".to_string())
+                                                }
+                                            };
+                                            match building_category_wanted{
+                                                Ok(building_wanted) =>{
+                                                    let office = om.borrow().rent(building_wanted, &mut exail.money);
+                                                    match office{
+                                                        Ok(office) => {
+                                                            exail.monthly_costs += office.mensual_cost;
+                                                            if let BuildingCategory::Storage(storage) = &office.category{
+                                                                exail.storages.push(storage.clone().unwrap());
+                                                                // note that this storage can't store things because it's not furnished (logical)
+                                                            }
+                                                            exail.buildings.push(office);                                                            
+                                                        },
+                                                        Err(err) => println!("{}", err)
+                                                    }
+                                                }
+                                                Err(err) => println!("{}", err)
+                                            }
+                                        }
+                                        None =>{
+                                            println!("Please give the building you want (Office/Workshop/Storage)")     // never reached 
+                                        }
+                                    }
+                                    //let building = om.borrow().rent(office_type, &mut exail.money);
+                                }
+                                None => println!("No OfficeManager available")
+                            }
                         }
                         MyCommand::FurnishOffice(string) =>{
-
+                            let om = exail.get_office_manager();
+                            match &om{
+                                Some(om) =>{
+                                    match string{
+                                        Some(string) =>{
+                                            let building_category_wanted = match string.as_str(){
+                                                "Office" =>{
+                                                    //let office = Building::new(BuildingCategory::Office, false, Vec::new(), OFFICE_SPACE_PER_WORKER, OFFICE_MATERIAL_PER_WORKER, 1, OFFICE_MENSUAL_COST, OFFICE_ONESHOT_COST);
+                                                    Ok(BuildingCategory::Office)
+                                                }
+                                                "Workshop" =>{
+                                                    Ok(BuildingCategory::Workshop)
+                                                }
+                                                "Storage" =>{
+                                                    Ok(BuildingCategory::Storage(None))
+                                                }
+                                                _ =>{
+                                                    println!("Invalid building");
+                                                    Err("Invalid building".to_string())
+                                                }
+                                            };
+                                            match &building_category_wanted{
+                                                Ok(building_category_wanted) =>{
+                                                    let mut found = false;
+                                                    for building in &mut exail.buildings{
+                                                        if std::mem::discriminant(&building.category) == std::mem::discriminant(building_category_wanted){
+                                                            if !building.is_furnished{
+                                                                let result = om.borrow().furnish(building, &mut exail.money);
+                                                                match result{
+                                                                    Ok(_) => {
+                                                                        found = true;    
+                                                                        break
+                                                                    },
+                                                                    Err(err) => {
+                                                                        println!("{}", err);
+                                                                        break
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                    if !found{
+                                                        println!("No unfurnished Building for your input");
+                                                    }
+                                                }
+                                                Err(_) => {}
+                                            }
+                                        }
+                                        None =>{
+                                            println!("Please provide the building you want to furnish (Office/Workshop/Storage)");
+                                        }
+                                    }
+                                }
+                                None => println!("No OfficeManager available")
+                            }
                         }
                         MyCommand::ProspectProfiles(string) =>{
 
@@ -485,7 +616,7 @@ fn main() -> Result<()> {
                         }
                         MyCommand::Exit =>{
                             break
-                    }
+                        }
                     }
                 }
                 else if let Err(err) = result {

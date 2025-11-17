@@ -47,14 +47,14 @@ pub const OPENSPACE_MATERIAL_PER_WORKER: usize = 30;
 pub const WORKSHOP_MATERIAL_PER_WORKER: usize = 200;
 
 // MENSUAL COST (Building)
-pub const WORKSHOP_MENSUAL_COST: isize = 200;
-pub const OFFICE_MENSUAL_COST: isize = 320;
-pub const STORAGE_MENSUAL_COST: isize = 200;
+pub const WORKSHOP_MENSUAL_COST: usize = 200;
+pub const OFFICE_MENSUAL_COST: usize = 320;
+pub const STORAGE_MENSUAL_COST: usize = 200;
 
 // ONE SHOT COST (Building)
-pub const WORKSHOP_ONESHOT_COST: isize = 800;
-pub const OFFICE_ONESHOT_COST: isize = 800;
-pub const STORAGE_ONESHOT_COST: isize = 100;
+pub const WORKSHOP_ONESHOT_COST: usize = 800;
+pub const OFFICE_ONESHOT_COST: usize = 800;
+pub const STORAGE_ONESHOT_COST: usize = 100;
 
 
 
@@ -65,7 +65,7 @@ impl Building{
             // if user wants a new storage building
             BuildingCategory::Storage(storage) => {
                 Building {
-                    // if an existing storage is provided, use it, otherwise create it
+                    // if an existing storage is provided, use it, otherwise create it :
                     category: match storage {
                         Some(storage) => {
                             BuildingCategory::Storage(Some(storage))
