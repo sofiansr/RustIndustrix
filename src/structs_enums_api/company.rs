@@ -320,17 +320,37 @@ impl fmt::Display for Company {
         println!("{}", format!("MONTHLY COSTS = {}", self.monthly_costs).green());
 
         let mut total_office = 0;
+        let mut total_furnished_office = 0;
         let mut total_workshop = 0;
+        let mut total_furnished_workshop = 0;
         let mut total_storage = 0;
+        let mut total_furnished_storage = 0;
         for building in &self.buildings {
             match building.category {
-                BuildingCategory::Office => total_office += 1,
-                BuildingCategory::Workshop => total_workshop += 1,
-                BuildingCategory::Storage(_) => total_storage += 1,
+                BuildingCategory::Office => {
+                    total_office+=1;
+                    if building.is_furnished{
+                        total_furnished_office += 1;
+                    }
+                },
+                BuildingCategory::Workshop => {
+                    total_workshop += 1;
+                    if building.is_furnished{
+                        total_furnished_workshop += 1;
+                    }
+                },
+                BuildingCategory::Storage(_) => {
+                    total_storage += 1;
+                    if building.is_furnished{
+                        total_furnished_storage += 1;
+                    }
+                },
             };
         }
-
-        println!("{} {}, {} {}, {} {}", total_office.to_string().red(), "OFFICES".red(), total_workshop.to_string().red(), "WORKSHOPS".red(), total_storage.to_string().red(), "STORAGES".red());
+        //println!("{} {}, {} {}, {} {}", total_office.to_string().red(), "OFFICES".red(), total_workshop.to_string().red(), "WORKSHOPS".red(), total_storage.to_string().red(), "STORAGES".red());
+        println!("{}", format!("{} OFFICES               {} furnished", total_office, total_furnished_office).red());
+        println!("{}", format!("{} WORKSHOPS             {} furnished", total_workshop, total_furnished_workshop).red());
+        println!("{}", format!("{} STORAGES              {} furnished", total_storage, total_furnished_storage).red());
 
         let mut total_service_directors = 0;
         let mut total_free_service_directors = 0;
