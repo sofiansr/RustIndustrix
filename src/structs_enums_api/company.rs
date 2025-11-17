@@ -427,7 +427,15 @@ impl fmt::Display for Company {
         println!("{}", format!("{} * Commercial          {} free", total_commercials, total_free_commercials).magenta());
         println!("{}", format!("{} * MarketingManager    {} free", total_marketing_managers, total_free_marketing_managers).magenta());
 
-        println!("{}", format!("{} suppliers", self.suppliers.len()).cyan());
+        let mut total_suppliers_free = 0;
+        let mut total_components_available = 0;
+        for supplier in &self.suppliers{
+            if supplier.quantity_available != 0{
+                total_suppliers_free += 1;
+                total_components_available += supplier.quantity_available;
+            }
+        }
+        println!("{}", format!("{} suppliers, {} with components, {} components available to buy", self.suppliers.len(), total_suppliers_free, total_components_available).cyan());
 
         // components & products
         let mut total_components = 0;
