@@ -79,7 +79,7 @@ fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
                         options.to_string()
                     }))),
                     None => {
-                        println!("wooooooooo");
+                        //println!("wooooooooo");
                         Err("Please enter a number between 0 and 10".to_string())
                     }
                 }
@@ -135,128 +135,6 @@ use crate::help::*;
 
 
 fn main() -> Result<()> {
-    /*
-    /*
-    let office = BuildingCategory::OpenSpace;
-    let mut entrepot = Building::new(office, vec![], 1, 2, 3, 4, 7);
-
-    let office = BuildingCategory::Storage(None);
-
-    let mut entrepot = Building::new(office, vec![], 1, 2, 3, 4, 7);
-    println!("aaa");*/
-
-    // test office API/display
-    let worker0 = Worker::new(1, WorkerEnum::LogisticsAgent(LogisticsAgent));
-    let mut patate = Building::new(BuildingCategory::Storage(None), false, vec![worker0],12,12,12,12,12);
-    // println!("{:?}", patate);
-    // println!("{}", patate);
-
-    let worker1 = Worker::new(1, WorkerEnum::LogisticsAgent(LogisticsAgent));
-
-    let director1 = Worker::new_director(2, vec![JobService::General]);
-    let manager1 = Worker::new_manager(1, vec![JobService::Operations], vec![WorkerEnum::Commercial(Commercial)]);
-    //println!("{:?}", director1);
-    //println!("{:?}", manager1);
-    println!("{}", director1);
-    println!("{}", manager1);
-
-    // ----------------------------------
-    let commercial1: Commercial = Commercial {}; // hardcodé en fait
-    let commercial2 = Worker::new(5, WorkerEnum::Commercial((Commercial)));
-    {
-        // en vrai ça marche mais faut écrire un pavé dans impl Worker
-        // donc soit ça soit if let
-        let araar = commercial2.prospect();
-        println!();
-        println!("{}", commercial2);
-        println!("{}", araar);
-        println!();
-    }
-    if let WorkerEnum::Commercial(commercial) = commercial2.job {
-        let ttt = commercial.prospect();
-    } // bonne facon de faire
-    // ------
-    let commercial3 = Worker::new(5, WorkerEnum::Commercial(Commercial));
-    if let WorkerEnum::Commercial(commercial) = &commercial3.job {
-        let yyy = commercial.prospect();
-    } // bonne facon de faire avec ref
-    /*
-    let client1 = match commercial1{
-        WorkerEnum::Commercial(commercial1) => Commercial::prospect(),
-        _ => Customer::new(0, Vec::new()),
-    };*/
-    let mut client1 = commercial1.prospect();
-    println!("{:?}", client1);
-    commercial1.sell(&mut client1, 0);
-    println!("{}", client1);
-    let a = commercial1.deliver(&mut client1, Vec::new(), 50);
-    println!("{}", client1);
-    println!("{:?}", a);
-
-    // test stockage ---------------------------------------
-    let ouvrier = Worker::new(5, WorkerEnum::LogisticsAgent((LogisticsAgent)));
-    let mut entrepot = Building::new(BuildingCategory::Storage((None)), false, vec![ouvrier], 6,6,6,6,6);
-    /*
-    // attention changement de type de warehouse, cette ligne va peut etre crash quand tu decommente :
-    if let WorkerEnum::LogisticsAgent(ref logistic_agent) = ouvrier.job{
-        if let BuildingCategory::Storage(Some(ref mut storage)) = entrepot.category{
-            println!("{:?}", storage);
-        }
-        // let verif = logistic_agent.store(vec![Component{}], vec![Product{}], entrepot.category);
-        // println!("{:?}", entrepot);
-        // println!("{:?}", verif);
-    }
-    */
-    if let BuildingCategory::Storage(Some(ref mut storage)) = entrepot.category {
-        storage.products.push(Product);
-        storage.products.push(Product);
-        storage.components.push(Component);
-        storage.components.push(Component);
-        storage.components.push(Component);
-        println!("Products: {:?}", storage.products);
-        println!("Components: {:?}", storage.components);
-        println!("{}", storage);
-    }
-
-    // test HR -------------------------------
-    let mut hr = Worker::new(456, WorkerEnum::HumanResources(HumanResources));
-    let mut hr_wanted = vec![WorkerEnum::QualityManager(QualityManager)];
-    if let WorkerEnum::HumanResources(hum) = &hr.job {
-        match hum.prospect(hr_wanted) {
-            Ok(profils) => {
-                /*
-                // profil_ref est une référence vers le Profile dans le Vec, pas de move
-                let profil_ref = &profils[0];
-                // pour lire le WorkerEnum à l'intérieur sans le déplacer :
-                println!("Premier profil: {:?}", &profil_ref.potential_job);
-                // ...utiliser profil_ref en lecture uniquement...
-                let marchepas = Profile{potential_job:WorkerEnum::QualityManager(QualityManager)};
-                match hum.hire(profil_ref, vec![Building::new(BuildingCategory::Office, true, Vec::new(), 78, 78, 78, 78, 78)]){
-                    Ok(rrr) => {
-                        println!("{}", rrr);
-                    }
-                    Err(str) =>{
-                        println!("{}", str);
-                    }
-                }
-                */
-                for profil in profils{
-                    match hum.hire(profil, &vec![Building::new(BuildingCategory::Office, true, Vec::new(), 78, 78, 78, 78, 78)]){
-                        Ok(rrr) => {
-                            println!("{}", rrr);
-                        }
-                        Err(str) =>{
-                            println!("{}", str);
-                        }
-                    }
-                }
-            }
-            Err(e) => {
-                println!("Erreur lors du recrutement: {}", e);
-            }
-        }
-    }
-    */
 
     // ---------------------------------------------------------------------------------------
     // GAME START CONDITIONS
@@ -298,26 +176,26 @@ fn main() -> Result<()> {
     exail.buildings[2].workers.push(worker_al.clone());
     exail.buildings[2].category = bc;
     exail.storages.push(storage);
-    println!("{}", exail.buildings[2]);
+    //println!("{}", exail.buildings[2]);
     exail.workers[1] = worker_al;
 
 
 
     let commercial = exail.search_worker(WorkerEnum::Commercial(Commercial{is_busy: false, busy_for: 0}));
-    println!("{:?}", commercial);
+    //println!("{:?}", commercial);
     match &commercial {
-        Some(aaa) => println!("commercial found"),
-        None => println!("commercial not found"),
+        Some(aaa) => {},//println!("commercial found"),
+        None => {},//println!("commercial not found"),
     }
     if let WorkerEnum::Commercial(c) = &commercial.unwrap().borrow().job {
         // you are a Commercial in this scope
         let mut client = c.prospect();
         //println!("oiu");
-        println!("{:?}", client);
+        //println!("{:?}", client);
         // println!("{}", exail.customers[0]);
         c.sell(&mut client, exail.months_passed);
         exail.customers.push(client); // obligé de sell puis push parce que push prend la pleine pro de client
-        println!("{:?}", exail.customers[0]);
+        //println!("{:?}", exail.customers[0]);
     }
 
     // new way
@@ -345,41 +223,10 @@ fn main() -> Result<()> {
         // crash if try to use hr after this line
     }
 
-
-    /* Lionel :
-    let human = exail.search_worker(WorkerEnum::HumanResources(HumanResources));
-    println!("{:?}", human);
-    let mut new_workers = if let Some(worker) = human { // 3
-        let new_workers = if let WorkerEnum::HumanResources(ref hr) = worker.job { // 2
-            // you are a HR in this scope
-            let lst_profiles_wanted = vec![WorkerEnum::OfficeManager(OfficeManager), WorkerEnum::MarketingManager(MarketingManager)];
-            let new_workers = if let Ok(profiles_wanted) = hr.prospect(lst_profiles_wanted) { // 1
-                let mut new_workers = Vec::new();
-                for profile in &profiles_wanted {
-                    if let Ok(hired_worker) = hr.hire(profile, &exail.buildings) {
-                        new_workers.push(Rc::new(hired_worker));
-                    }
-                    // exail.profiles.push(profile);
-                }
-                new_workers
-            } else { // 1
-                Vec::new()
-            };
-            new_workers
-        } else { // 2
-            Vec::new()
-        };
-        new_workers
-    } else { // 3
-        Vec::new()
-    };
-    exail.workers.append(&mut new_workers);
-    */
-
     if let Some(om) = exail.get_office_manager() {
         let new_build = om.borrow().rent(BuildingCategory::Office, &mut exail.money);
         let test = new_build.unwrap();
-        println!("{}", test);
+        //println!("{}", test);
         exail.buildings.push(test);
     }
     if let Some(om) = exail.get_office_manager() {
@@ -394,6 +241,7 @@ fn main() -> Result<()> {
     println!();
     println!();
     // to be deleted
+    /* STORAGE DEBUG
     for storage in &exail.storages {
         println!("@@@@@@@ {}", storage.borrow());
     }
@@ -420,7 +268,7 @@ fn main() -> Result<()> {
         let money = c.borrow().deliver(exail.get_customer().unwrap(), products, 546).unwrap();
         exail.money += money as isize;
     }
-
+    */
     println!();
     println!();
     for storage in &exail.storages {
@@ -435,54 +283,10 @@ fn main() -> Result<()> {
         println!("@@@@@@@ {}", storage.borrow());
     }
 
+    
     print!("\x1B[2J\x1B[1;1H"); // "clear" screen
     println!("{}", exail);
     //println!("{:?}", exail.profiles);
-
-
-
-    /* Me:
-    let exail_clone = exail.clone();    // read
-    let human: Option<&Worker> = exail_clone.search_worker(WorkerEnum::HumanResources(HumanResources));
-    println!("{:?}", human);
-    match human{
-        Some(aaa) => println!("lets gooo"),
-        None => println!("pas lets goooo")
-    }
-    if let WorkerEnum::HumanResources(hr) = &human.unwrap().job {
-        // you are a HR in this scope
-        let lst_profiles_wanted = vec![WorkerEnum::OfficeManager(OfficeManager), WorkerEnum::MarketingManager(MarketingManager)];
-        let profiles_wanted = hr.prospect(lst_profiles_wanted);
-        for profile in profiles_wanted.unwrap(){
-            let tmp = hr.hire(&profile, &exail.buildings).unwrap();
-            exail.profiles.push(profile);
-            exail.workers.push(tmp.into());
-        }
-    }
-
-    let pmanager = exail_clone.search_worker(WorkerEnum::PurchasingManager(PurchasingManager));
-    println!("{:?}", pmanager);
-    if let WorkerEnum::PurchasingManager(pm) = &pmanager.unwrap().job {
-        // you are a PurchasingManager in this scope
-        let supplier = pm.prospect();
-        exail.suppliers.push(supplier);
-        let component = pm.buy(6, &mut exail.suppliers[0], &mut exail.money);
-        println!("{:?}", exail.money);
-
-        let agent = exail_clone.search_worker(WorkerEnum::LogisticsAgent(LogisticsAgent));
-        println!("{:?}", agent);
-        if let WorkerEnum::LogisticsAgent(la) = &agent.unwrap().job{
-            let test = la.store(component, Vec::new(), &mut exail.buildings[2]);
-            match test{
-                Ok(aa) => println!("oiu"),
-                Err(err) => println!("{}", err),
-            }
-            if let BuildingCategory::Storage(storage) = &exail.buildings[2].category{ // ah bon
-                println!("{}", storage.clone().unwrap());
-            }
-        }
-    }
-    */
     
 
     // RUSTYLINE ---------------------------------------------------------------------------------------
