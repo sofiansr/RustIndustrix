@@ -110,8 +110,8 @@ fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
                     Some(opt) => Ok(MyCommand::FurnishOffice(Some({
                         let options = if let Token::Value(val) = &tokens[1] {
                             val
-                            }
-                            else{
+                        }
+                        else{
                             ""
                         };
                         options.to_string()
@@ -121,7 +121,25 @@ fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
                     }
                 }
             },
-            "ProspectProfiles" => Ok(MyCommand::ProspectProfiles(None)),
+            "ProspectProfiles" => {
+                match option{
+                    Some(opt) => Ok(MyCommand::ProspectProfiles(Some({
+                        let get = |i| match tokens.get(i) {
+                            Some(Token::Value(val)) => val,
+                            _ => "",
+                        };
+                        let option_one   = get(1);      // at least one job provided
+                        let option_two   = get(2);      // 2 jobs, if not then ""
+                        let option_three = get(3);      // 3, if not then ""
+                        let full_str = format!("{} {} {}", option_one, option_two, option_three); // "Commercial Commercial Commercial"
+                        println!("full str = {:?}", full_str);
+                        full_str
+                    }))),
+                    None =>{
+                        Err("Please give 3 profiles".to_string())
+                    }
+                }
+            },
             "HireProfiles" => Ok(MyCommand::HireProfiles(None)),
             "Exit" => Ok(MyCommand::Exit),
             _ => {
@@ -606,7 +624,77 @@ fn main() -> Result<()> {
                             }
                         }
                         MyCommand::ProspectProfiles(string) =>{
-
+                            let hr = exail.get_human_resources();
+                            match &hr{
+                                Some(hr)=>{
+                                    match string{
+                                        Some(string) =>{
+                                            let mut workers_wanted: Vec<WorkerEnum> = Vec::new();
+                                            let str_lst:Vec<_> = string.split_whitespace().map(|s| s.to_string()).collect(); // ["Commercial", "Commercial", "Commercial"]
+                                            println!("liste old = {:?}", string);
+                                            println!("liste = {:?}", str_lst);
+                                            let mut error = false;
+                                            for str in str_lst{
+                                                match str.as_str(){
+                                                    "TeamManager" =>{
+                                                        workers_wanted.push(WorkerEnum::TeamManager(TeamManager { is_busy: false, busy_for:0, services:Vec::new(), under_team:Vec::new() }));
+                                                    }
+                                                    "ServiceDirector" =>{
+                                                        workers_wanted.push(WorkerEnum::ServiceDirector(ServiceDirector { is_busy: false, busy_for:0, services:Vec::new()}));
+                                                    }
+                                                    "PurchasingManager" =>{
+                                                        workers_wanted.push(WorkerEnum::PurchasingManager(PurchasingManager { is_busy: false, busy_for:0 }));
+                                                    }
+                                                    "LogisticsAgent" =>{
+                                                        workers_wanted.push(WorkerEnum::LogisticsAgent(LogisticsAgent { is_busy: false, busy_for:0, storage:None}));
+                                                    }
+                                                    "ProductionAgent" =>{
+                                                        workers_wanted.push(WorkerEnum::ProductionAgent(ProductionAgent { is_busy: false, busy_for:0 }));
+                                                    }
+                                                    "QualityManager" =>{
+                                                        workers_wanted.push(WorkerEnum::QualityManager(QualityManager { is_busy: false, busy_for:0 }));
+                                                    }
+                                                    "HumanResources" =>{
+                                                        workers_wanted.push(WorkerEnum::HumanResources(HumanResources { is_busy: false, busy_for:0 }));
+                                                    }
+                                                    "OfficeManager" =>{
+                                                        workers_wanted.push(WorkerEnum::OfficeManager(OfficeManager { is_busy: false, busy_for:0 }));
+                                                    }
+                                                    "Commercial" =>{
+                                                        workers_wanted.push(WorkerEnum::Commercial(Commercial { is_busy: false, busy_for:0 }));
+                                                    }
+                                                    "MarketingManager" =>{
+                                                        workers_wanted.push(WorkerEnum::MarketingManager(MarketingManager { is_busy: false, busy_for:0 }));
+                                                    }
+                                                    _ => {
+                                                        println!("One of the job provided is invalid");
+                                                        println!("{}", str);
+                                                        error = true;
+                                                        break
+                                                    }
+                                                }
+                                            }
+                                            if !error{
+                                                let profiles = hr.borrow().prospect(workers_wanted);
+                                                match profiles{
+                                                    Ok(profiles) =>{
+                                                        exail.profiles.extend(profiles);
+                                                    }
+                                                    Err(err) =>{
+                                                        println!("{}", err);
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        None =>{
+                                            println!("Please provide between 1 and 3 jobs to hire")
+                                        }
+                                    }
+                                }
+                                None =>{
+                                    println!("No HumanResources available")
+                                }
+                            }
                         }
                         MyCommand::HireProfiles(string) =>{
 
