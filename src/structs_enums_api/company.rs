@@ -300,7 +300,7 @@ impl Company {
         }
         None
     }
-    pub fn get_profile(&self, string: String) -> Option<&Profile>{
+    pub fn get_profile(&self, string: String) -> Option<(&Profile, usize)>{
         let worker_wanted = match string.as_str(){
             "TeamManager" => Profile{potential_job:WorkerEnum::TeamManager(TeamManager { is_busy: false, busy_for: 0, services: Vec::new(), under_team:Vec::new()})},
             "ServiceDirector" => Profile{potential_job:WorkerEnum::ServiceDirector(ServiceDirector { is_busy: false, busy_for: 0, services: Vec::new()})},
@@ -317,15 +317,15 @@ impl Company {
                 return None;
             }
         };
-        for profile in &self.profiles{
+        for (index, profile) in self.profiles.iter().enumerate(){
+            // for (index, token) in str_tokens.iter().enumerate() 
             if std::mem::discriminant(&profile.potential_job) == std::mem::discriminant(&&worker_wanted.potential_job){
-                return Some(&profile);
+                return Some((&profile, index));
             }
         }
         None
     }
-    pub fn attribute_worker_to_office(&mut self, worker: Rc<RefCell<Worker>>) -> Result<usize, String>{
-        let mut index = 0;
+    pub fn attribute_worker_to_office(&mut self, worker: Rc<RefCell<Worker>>) -> Result<(), String>{
         for building in &mut self.buildings {
             match &worker.borrow().job {
                 WorkerEnum::ServiceDirector(_) | WorkerEnum::TeamManager(_) | WorkerEnum::PurchasingManager(_)
@@ -361,7 +361,7 @@ impl Company {
                             }
                             // if still no errors once arrived here, it's a adeaquate office
                             building.workers.push(worker.clone());
-                            return Ok(index);
+                            return Ok(());
                         }
                         _ => {
                             // not ok (no adequate office available)
@@ -389,7 +389,7 @@ impl Company {
                                 continue;
                             }
                             building.workers.push(worker.clone());
-                            return Ok(index);
+                            return Ok(());
                         }
                         _ => {
                             // not ok (no adequate workshop available)
@@ -410,7 +410,7 @@ impl Company {
                             }
                             st.clone().unwrap().borrow_mut().is_assigned = true;
                             building.workers.push(worker.clone());
-                            return Ok(index);
+                            return Ok(());
                         }
                         _ => {
                             // not ok (no adequate Storage available)
@@ -419,7 +419,6 @@ impl Company {
                     }
                 }
             }
-            index+=1;
         }
         return Err("No suitable building available".to_string());
     }

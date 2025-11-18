@@ -132,7 +132,6 @@ fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
                         let option_two   = get(2);      // 2 jobs, if not then ""
                         let option_three = get(3);      // 3, if not then ""
                         let full_str = format!("{} {} {}", option_one, option_two, option_three); // "Commercial Commercial Commercial"
-                        println!("full str = {:?}", full_str);
                         full_str
                     }))),
                     None =>{
@@ -647,8 +646,6 @@ fn main() -> Result<()> {
                                         Some(string) =>{
                                             let mut workers_wanted: Vec<WorkerEnum> = Vec::new();
                                             let str_lst:Vec<_> = string.split_whitespace().map(|s| s.to_string()).collect(); // ["Commercial", "Commercial", "Commercial"]
-                                            println!("liste old = {:?}", string);
-                                            println!("liste = {:?}", str_lst);
                                             let mut error = false;
                                             for str in str_lst{
                                                 match str.as_str(){
@@ -684,7 +681,6 @@ fn main() -> Result<()> {
                                                     }
                                                     _ => {
                                                         println!("One of the job provided is invalid");
-                                                        println!("{}", str);
                                                         error = true;
                                                         break
                                                     }
@@ -720,16 +716,16 @@ fn main() -> Result<()> {
                                         Some(string) =>{
                                             let profile = exail.get_profile(string);
                                             match profile{
-                                                Some(profile)=>{
+                                                Some((profile, index))=>{
                                                     let worker = hr.borrow().hire(profile, &exail.buildings);
                                                     match worker{
                                                         Ok(worker)=>{
                                                             let ptr = Rc::new(RefCell::new(worker));
-                                                            exail.workers.push(ptr.clone());
                                                             // now, let's remove that profile from the Company Profile's list
-                                                            let index = exail.attribute_worker_to_office(ptr.clone());
-                                                            match index{
-                                                                Ok(index) =>{
+                                                            let result = exail.attribute_worker_to_office(ptr.clone());
+                                                            match result{
+                                                                Ok(_) =>{
+                                                                    exail.workers.push(ptr.clone()); // adding worker to the Company Worker's list
                                                                     exail.profiles.remove(index); // no panic for sure at this point of code
                                                                 }
                                                                 Err(err) => {
