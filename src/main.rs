@@ -240,9 +240,10 @@ fn main() -> Result<()> {
     let worker_al = Rc::new(RefCell::new(Worker::new(465, WorkerEnum::LogisticsAgent(al))));
     exail.buildings[2].workers.push(worker_al.clone());
     exail.buildings[2].category = bc;
-    exail.storages.push(storage);
+    exail.storages.push(storage.clone());
     //println!("{}", exail.buildings[2]);
     exail.workers[1] = worker_al;
+    storage.borrow_mut().is_assigned = true;
 
 
 

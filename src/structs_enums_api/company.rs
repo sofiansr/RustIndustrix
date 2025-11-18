@@ -327,7 +327,7 @@ impl Company {
     pub fn attribute_worker_to_office(&mut self, worker: Rc<RefCell<Worker>>) -> Result<usize, String>{
         let mut index = 0;
         for building in &mut self.buildings {
-            match worker.borrow().job {
+            match &worker.borrow().job {
                 WorkerEnum::ServiceDirector(_) | WorkerEnum::TeamManager(_) | WorkerEnum::PurchasingManager(_)
                 | WorkerEnum::QualityManager(_) | WorkerEnum::HumanResources(_) | WorkerEnum::OfficeManager(_) 
                 | WorkerEnum::Commercial(_) | WorkerEnum::MarketingManager(_) => {
@@ -399,7 +399,7 @@ impl Company {
                 }
                 WorkerEnum::LogisticsAgent(_) => {
                     match &building.category {
-                        BuildingCategory::Storage(_) => {
+                        BuildingCategory::Storage(st) => {
                             if !building.is_furnished {
                                 // err
                                 continue;
@@ -408,6 +408,7 @@ impl Company {
                                 // 1 LogisticsAgent per Storage
                                 continue;
                             }
+                            st.clone().unwrap().borrow_mut().is_assigned = true;
                             building.workers.push(worker.clone());
                             return Ok(index);
                         }
@@ -447,8 +448,9 @@ impl fmt::Display for Company {
         let mut total_furnished_workshop = 0;
         let mut total_storage = 0;
         let mut total_furnished_storage = 0;
+        let mut total_assigned_storages = 0;
         for building in &self.buildings {
-            match building.category {
+            match &building.category {
                 BuildingCategory::Office => {
                     total_office+=1;
                     if building.is_furnished{
@@ -461,10 +463,18 @@ impl fmt::Display for Company {
                         total_furnished_workshop += 1;
                     }
                 },
-                BuildingCategory::Storage(_) => {
+                BuildingCategory::Storage(st) => {
                     total_storage += 1;
                     if building.is_furnished{
                         total_furnished_storage += 1;
+                        match st{
+                            Some(st) =>{
+                                if st.borrow().is_assigned{
+                                    total_assigned_storages += 1;
+                                }
+                            }
+                            None => {}
+                        }
                     }
                 },
             };
@@ -472,16 +482,18 @@ impl fmt::Display for Company {
         //println!("{} {}, {} {}, {} {}", total_office.to_string().red(), "OFFICES".red(), total_workshop.to_string().red(), "WORKSHOPS".red(), total_storage.to_string().red(), "STORAGES".red());
         println!("{}", format!("{} OFFICES               {} furnished", total_office, total_furnished_office).red());
         println!("{}", format!("{} WORKSHOPS             {} furnished", total_workshop, total_furnished_workshop).red());
-        println!("{}", format!("{} STORAGES              {} furnished", total_storage, total_furnished_storage).red());
+        println!("{}", format!("{} STORAGES              {} furnished, {} assigned", total_storage, total_furnished_storage, total_assigned_storages).red());
 
         // components & products
         let mut total_components = 0;
         let mut total_products = 0;
         let mut total_storage_left = 0;
         for storage in &self.storages {
-            total_components += storage.borrow().components;
-            total_products += storage.borrow().products;
-            total_storage_left += storage.borrow().storage_left;
+            if storage.borrow().is_assigned{
+                total_components += storage.borrow().components;
+                total_products += storage.borrow().products;
+                total_storage_left += storage.borrow().storage_left;
+            }
         }
         println!("{}", format!("{} storage left :", total_storage_left.to_string()).cyan());
         println!("{}", format!("    {} components", total_components.to_string()).cyan());
