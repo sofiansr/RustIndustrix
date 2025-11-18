@@ -300,6 +300,128 @@ impl Company {
         }
         None
     }
+    pub fn get_profile(&self, string: String) -> Option<&Profile>{
+        let worker_wanted = match string.as_str(){
+            "TeamManager" => Profile{potential_job:WorkerEnum::TeamManager(TeamManager { is_busy: false, busy_for: 0, services: Vec::new(), under_team:Vec::new()})},
+            "ServiceDirector" => Profile{potential_job:WorkerEnum::ServiceDirector(ServiceDirector { is_busy: false, busy_for: 0, services: Vec::new()})},
+            "PurchasingManager" => Profile{potential_job:WorkerEnum::PurchasingManager(PurchasingManager { is_busy: false, busy_for: 0})},
+            "LogisticsAgent" => Profile{potential_job:WorkerEnum::LogisticsAgent(LogisticsAgent { is_busy: false, busy_for: 0, storage:None})},
+            "ProductionAgent" => Profile{potential_job:WorkerEnum::ProductionAgent(ProductionAgent { is_busy: false, busy_for: 0})},
+            "QualityManager" => Profile{potential_job:WorkerEnum::QualityManager(QualityManager { is_busy: false, busy_for: 0})},
+            "HumanResources" => Profile{potential_job:WorkerEnum::HumanResources(HumanResources { is_busy: false, busy_for: 0})},
+            "OfficeManager" => Profile{potential_job:WorkerEnum::OfficeManager(OfficeManager { is_busy: false, busy_for: 0})},
+            "Commercial" => Profile{potential_job:WorkerEnum::Commercial(Commercial { is_busy: false, busy_for: 0})},
+            "MarketingManager" => Profile{potential_job:WorkerEnum::MarketingManager(MarketingManager { is_busy: false, busy_for: 0})},
+            _ => {
+                println!("One of the job provided is invalid");
+                return None;
+            }
+        };
+        for profile in &self.profiles{
+            if std::mem::discriminant(&profile.potential_job) == std::mem::discriminant(&&worker_wanted.potential_job){
+                return Some(&profile);
+            }
+        }
+        None
+    }
+    pub fn attribute_worker_to_office(&mut self, worker: Rc<RefCell<Worker>>) -> Result<usize, String>{
+        let mut index = 0;
+        for building in &mut self.buildings {
+            match worker.borrow().job {
+                WorkerEnum::ServiceDirector(_) | WorkerEnum::TeamManager(_) | WorkerEnum::PurchasingManager(_)
+                | WorkerEnum::QualityManager(_) | WorkerEnum::HumanResources(_) | WorkerEnum::OfficeManager(_) 
+                | WorkerEnum::Commercial(_) | WorkerEnum::MarketingManager(_) => {
+                    // directeurs et cadres
+                    match building.category {
+                        BuildingCategory::Office => {
+                            // Ok
+                            if !building.is_furnished {
+                                continue;
+                            }
+                            let mut total_directors_space = 0;
+                            let mut total_executive_space = 0;
+                            for worker in &building.workers{
+                                match worker.borrow().category{
+                                    JobCategory::Director => total_directors_space += OFFICE_SPACE_PER_WORKER,
+                                    JobCategory::Executive => total_executive_space +=OPENSPACE_SPACE_PER_WORKER,
+                                    _ => {},
+                                }
+                            }
+                            match worker.borrow().job{
+                                WorkerEnum::ServiceDirector(_) => {
+                                    if total_directors_space+OFFICE_SPACE_PER_WORKER > 120{
+                                        continue;
+                                    }
+                                }
+                                _ => {
+                                    if total_executive_space + OPENSPACE_SPACE_PER_WORKER > 200 {
+                                        continue;
+                                    }
+                                }
+                            }
+                            // if still no errors once arrived here, it's a adeaquate office
+                            building.workers.push(worker.clone());
+                            return Ok(index);
+                        }
+                        _ => {
+                            // not ok (no adequate office available)
+                            continue;
+                        }
+                    }
+                }
+                WorkerEnum::ProductionAgent(_) => {
+                    match &building.category {
+                        BuildingCategory::Workshop => {
+                            // Ok for ProductionAgent
+                            if !building.is_furnished {
+                                // err
+                                continue;
+                            }
+                            let mut total = 0;
+                            for worker in &building.workers {
+                                match worker.borrow().category {
+                                    JobCategory::Technician => total += WORKSHOP_SPACE_PER_WORKER,
+                                    _ => {}
+                                }
+                            }
+                            if total + WORKSHOP_SPACE_PER_WORKER > 200 {
+                                // no space
+                                continue;
+                            }
+                            building.workers.push(worker.clone());
+                            return Ok(index);
+                        }
+                        _ => {
+                            // not ok (no adequate workshop available)
+                            continue;
+                        }
+                    }
+                }
+                WorkerEnum::LogisticsAgent(_) => {
+                    match &building.category {
+                        BuildingCategory::Storage(_) => {
+                            if !building.is_furnished {
+                                // err
+                                continue;
+                            }
+                            if building.workers.len() >= 1 {
+                                // 1 LogisticsAgent per Storage
+                                continue;
+                            }
+                            building.workers.push(worker.clone());
+                            return Ok(index);
+                        }
+                        _ => {
+                            // not ok (no adequate Storage available)
+                            continue;
+                        }
+                    }
+                }
+            }
+            index+=1;
+        }
+        return Err("No suitable building available".to_string());
+    }
 }
 
 

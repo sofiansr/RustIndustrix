@@ -21,7 +21,7 @@ enum MyCommand {
     RentOffice(Option<String>),
     FurnishOffice(Option<String>),
     ProspectProfiles(Option<String>),
-    HireProfiles(Option<String>),
+    HireProfile(Option<String>),
     NextMonth,
     Exit,
 }
@@ -140,7 +140,22 @@ fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
                     }
                 }
             },
-            "HireProfiles" => Ok(MyCommand::HireProfiles(None)),
+            "HireProfile" => {
+                match option{
+                    Some(opt) => Ok(MyCommand::HireProfile(Some({
+                        let options = if let Token::Value(val) = &tokens[1] {
+                            val
+                        }
+                        else{
+                            ""
+                        };
+                        options.to_string()
+                    }))),
+                    None =>{
+                        Err("Please give a profile to hire".to_string())
+                    }
+                }
+            },
             "Exit" => Ok(MyCommand::Exit),
             _ => {
                 Err("Not a command".to_string()) // reached
@@ -696,8 +711,50 @@ fn main() -> Result<()> {
                                 }
                             }
                         }
-                        MyCommand::HireProfiles(string) =>{
-
+                        MyCommand::HireProfile(string) =>{
+                            let hr = exail.get_human_resources();
+                            match &hr{
+                                Some(hr)=>{
+                                    match string{
+                                        Some(string) =>{
+                                            let profile = exail.get_profile(string);
+                                            match profile{
+                                                Some(profile)=>{
+                                                    let worker = hr.borrow().hire(profile, &exail.buildings);
+                                                    match worker{
+                                                        Ok(worker)=>{
+                                                            let ptr = Rc::new(RefCell::new(worker));
+                                                            exail.workers.push(ptr.clone());
+                                                            // now, let's remove that profile from the Company Profile's list
+                                                            let index = exail.attribute_worker_to_office(ptr.clone());
+                                                            match index{
+                                                                Ok(index) =>{
+                                                                    exail.profiles.remove(index); // no panic for sure at this point of code
+                                                                }
+                                                                Err(err) => {
+                                                                    println!("{}", err);
+                                                                }
+                                                            }
+                                                        }
+                                                        Err(err) =>{
+                                                            println!("{}", err);
+                                                        }
+                                                    }
+                                                }
+                                                None => {
+                                                    println!("This job is not in the Profile list");
+                                                }
+                                            }
+                                        }
+                                        None =>{
+                                            println!("Please provide a job to hire")
+                                        }
+                                    }
+                                }
+                                None =>{
+                                    println!("No HumanResources available")
+                                }
+                            }
                         }
                         MyCommand::NextMonth =>{
 
