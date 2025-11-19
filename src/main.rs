@@ -292,15 +292,20 @@ fn main() -> Result<()> {
     }
 
     if let Some(om) = exail.get_office_manager() {
-        let new_build = om.borrow().rent(BuildingCategory::Office, &mut exail.money);
-        let test = new_build.unwrap();
-        //println!("{}", test);
-        exail.buildings.push(test);
+        if let WorkerEnum::OfficeManager(om) = &om.borrow().job{
+            let new_build = om.rent(BuildingCategory::Office, &mut exail.money);
+            let test = new_build.unwrap();
+            //println!("{}", test);
+            exail.buildings.push(test);
+        }
+        
     }
     if let Some(om) = exail.get_office_manager() {
-        for office in &mut exail.buildings {
-            if office.is_furnished == false {
-                om.borrow().furnish(office, &mut exail.money);
+        if let WorkerEnum::OfficeManager(om) = &om.borrow().job{
+            for office in &mut exail.buildings {
+                if office.is_furnished == false {
+                    om.furnish(office, &mut exail.money);
+                }
             }
         }
     }
@@ -470,7 +475,9 @@ fn main() -> Result<()> {
                             let pm = exail.get_purchasing_manager();
                             match &pm{
                                 Some(pm) =>{
-                                    exail.suppliers.push(pm.borrow().prospect())
+                                    if let WorkerEnum::PurchasingManager(pm) = &pm.borrow().job{
+                                        exail.suppliers.push(pm.prospect());
+                                    }
                                 }
                                 None => println!("No PurchasingManager available")
                             }
@@ -487,36 +494,38 @@ fn main() -> Result<()> {
                                     let pm = exail.get_purchasing_manager();
                                     match &pm {
                                         Some(pm) => {
-                                            let eligible_supplier = exail.get_supplier(quantity_wanted);                                                
-                                            match eligible_supplier {
-                                                Some(supplier) => {
-                                                    if check_storage{   // fixed with that i guess... WIP
-                                                        let result = pm.borrow().buy(quantity_wanted, supplier); // -10 components
-                                                        match result{
-                                                            Ok(quantity) => {
-                                                                
-                                                                let storage_try = exail.store_components(quantity); // can fail if not enough storage
-                                                                match storage_try{
-                                                                    Ok(_) => {
-                                                                        // buy and store opperation sucess      // if so, supplier still lose 10 components
-                                                                        exail.buy(COMPONENT_PRICE*quantity_wanted as isize);
+                                            if let WorkerEnum::PurchasingManager(pm) = &pm.borrow().job{
+                                                let eligible_supplier = exail.get_supplier(quantity_wanted);                                                
+                                                match eligible_supplier {
+                                                    Some(supplier) => {
+                                                        if check_storage{   // fixed with that i guess... WIP
+                                                            let result = pm.buy(quantity_wanted, supplier); // -10 components
+                                                            match result{
+                                                                Ok(quantity) => {
+                                                                    
+                                                                    let storage_try = exail.store_components(quantity); // can fail if not enough storage
+                                                                    match storage_try{
+                                                                        Ok(_) => {
+                                                                            // buy and store opperation sucess      // if so, supplier still lose 10 components
+                                                                            exail.buy(COMPONENT_PRICE*quantity_wanted as isize);
+                                                                        }
+                                                                        Err(err) => println!("{}", err),
                                                                     }
-                                                                    Err(err) => println!("{}", err),
+                                                                }
+                                                                Err(err) => {
+                                                                    println!("{}", err)
                                                                 }
                                                             }
-                                                            Err(err) => {
-                                                                println!("{}", err)
-                                                            }
+                                                        }
+                                                        else{
+                                                            println!("ERROR: not enough space in storages");
                                                         }
                                                     }
-                                                    else{
-                                                        println!("ERROR: not enough space in storages");
+                                                    None =>{
+                                                        println!("No suppliers available for this amount of components")
                                                     }
                                                 }
-                                                None =>{
-                                                    println!("No suppliers available for this amount of components")
-                                                }
-                                            }
+                                            } // ---
                                         }
                                         None => println!("No PurchasingManager available"),
                                     }
@@ -537,7 +546,9 @@ fn main() -> Result<()> {
                                     let components = exail.get_components(6);
                                     match components{
                                         Ok(components) =>{
-                                            let _ = pa.borrow().produce(components);
+                                            if let WorkerEnum::ProductionAgent(pa) = &pa.borrow().job{
+                                                let _ = pa.produce(components);
+                                            }
                                         }
                                         Err(err) => println!("{}", err),
                                     }
@@ -549,45 +560,48 @@ fn main() -> Result<()> {
                             let om = exail.get_office_manager();
                             match &om{
                                 Some(om) =>{
-                                    match string{
-                                        Some(string) =>{                                            
-                                            let building_category_wanted = match string.as_str(){
-                                                "Office" =>{
-                                                    //let office = Building::new(BuildingCategory::Office, false, Vec::new(), OFFICE_SPACE_PER_WORKER, OFFICE_MATERIAL_PER_WORKER, 1, OFFICE_MENSUAL_COST, OFFICE_ONESHOT_COST);
-                                                    Ok(BuildingCategory::Office)
-                                                }
-                                                "Workshop" =>{
-                                                    Ok(BuildingCategory::Workshop)
-                                                }
-                                                "Storage" =>{
-                                                    Ok(BuildingCategory::Storage(None))
-                                                }
-                                                _ =>{
-                                                    Err("Invalid building".to_string())
-                                                }
-                                            };
-                                            match building_category_wanted{
-                                                Ok(building_wanted) =>{
-                                                    let office = om.borrow().rent(building_wanted, &mut exail.money);
-                                                    match office{
-                                                        Ok(office) => {
-                                                            exail.monthly_costs += office.mensual_cost;
-                                                            if let BuildingCategory::Storage(storage) = &office.category{
-                                                                exail.storages.push(storage.clone().unwrap());
-                                                                // note that this storage can't store things because it's not furnished (logical)
-                                                            }
-                                                            exail.buildings.push(office);                                                            
-                                                        },
-                                                        Err(err) => println!("{}", err)
+                                    if let WorkerEnum::OfficeManager(om) = &om.borrow().job{
+                                        match string{
+                                            Some(string) =>{                                            
+                                                let building_category_wanted = match string.as_str(){
+                                                    "Office" =>{
+                                                        //let office = Building::new(BuildingCategory::Office, false, Vec::new(), OFFICE_SPACE_PER_WORKER, OFFICE_MATERIAL_PER_WORKER, 1, OFFICE_MENSUAL_COST, OFFICE_ONESHOT_COST);
+                                                        Ok(BuildingCategory::Office)
                                                     }
+                                                    "Workshop" =>{
+                                                        Ok(BuildingCategory::Workshop)
+                                                    }
+                                                    "Storage" =>{
+                                                        Ok(BuildingCategory::Storage(None))
+                                                    }
+                                                    _ =>{
+                                                        Err("Invalid building".to_string())
+                                                    }
+                                                };
+                                                match building_category_wanted{
+                                                    Ok(building_wanted) =>{
+                                                        let office = om.rent(building_wanted, &mut exail.money);
+                                                        match office{
+                                                            Ok(office) => {
+                                                                exail.monthly_costs += office.mensual_cost;
+                                                                if let BuildingCategory::Storage(storage) = &office.category{
+                                                                    exail.storages.push(storage.clone().unwrap());
+                                                                    // note that this storage can't store things because it's not furnished (logical)
+                                                                }
+                                                                exail.buildings.push(office);                                                            
+                                                            },
+                                                            Err(err) => println!("{}", err)
+                                                        }
+                                                    }
+                                                    Err(err) => println!("{}", err)
                                                 }
-                                                Err(err) => println!("{}", err)
+                                            }
+                                            None =>{
+                                                println!("Please give the building you want (Office/Workshop/Storage)")     // never reached 
                                             }
                                         }
-                                        None =>{
-                                            println!("Please give the building you want (Office/Workshop/Storage)")     // never reached 
-                                        }
-                                    }
+                                    } // ----
+                                    
                                     //let building = om.borrow().rent(office_type, &mut exail.money);
                                 }
                                 None => println!("No OfficeManager available")
@@ -597,55 +611,57 @@ fn main() -> Result<()> {
                             let om = exail.get_office_manager();
                             match &om{
                                 Some(om) =>{
-                                    match string{
-                                        Some(string) =>{
-                                            let building_category_wanted = match string.as_str(){
-                                                "Office" =>{
-                                                    //let office = Building::new(BuildingCategory::Office, false, Vec::new(), OFFICE_SPACE_PER_WORKER, OFFICE_MATERIAL_PER_WORKER, 1, OFFICE_MENSUAL_COST, OFFICE_ONESHOT_COST);
-                                                    Ok(BuildingCategory::Office)
-                                                }
-                                                "Workshop" =>{
-                                                    Ok(BuildingCategory::Workshop)
-                                                }
-                                                "Storage" =>{
-                                                    Ok(BuildingCategory::Storage(None))
-                                                }
-                                                _ =>{
-                                                    println!("Invalid building");
-                                                    Err("Invalid building".to_string())
-                                                }
-                                            };
-                                            match &building_category_wanted{
-                                                Ok(building_category_wanted) =>{
-                                                    let mut found = false;
-                                                    for building in &mut exail.buildings{
-                                                        if std::mem::discriminant(&building.category) == std::mem::discriminant(building_category_wanted){
-                                                            if !building.is_furnished{
-                                                                let result = om.borrow().furnish(building, &mut exail.money);
-                                                                match result{
-                                                                    Ok(_) => {
-                                                                        found = true;    
-                                                                        break
-                                                                    },
-                                                                    Err(err) => {
-                                                                        println!("{}", err);
-                                                                        break
+                                    if let WorkerEnum::OfficeManager(om) = &om.borrow().job{
+                                        match string{
+                                            Some(string) =>{
+                                                let building_category_wanted = match string.as_str(){
+                                                    "Office" =>{
+                                                        //let office = Building::new(BuildingCategory::Office, false, Vec::new(), OFFICE_SPACE_PER_WORKER, OFFICE_MATERIAL_PER_WORKER, 1, OFFICE_MENSUAL_COST, OFFICE_ONESHOT_COST);
+                                                        Ok(BuildingCategory::Office)
+                                                    }
+                                                    "Workshop" =>{
+                                                        Ok(BuildingCategory::Workshop)
+                                                    }
+                                                    "Storage" =>{
+                                                        Ok(BuildingCategory::Storage(None))
+                                                    }
+                                                    _ =>{
+                                                        println!("Invalid building");
+                                                        Err("Invalid building".to_string())
+                                                    }
+                                                };
+                                                match &building_category_wanted{
+                                                    Ok(building_category_wanted) =>{
+                                                        let mut found = false;
+                                                        for building in &mut exail.buildings{
+                                                            if std::mem::discriminant(&building.category) == std::mem::discriminant(building_category_wanted){
+                                                                if !building.is_furnished{
+                                                                    let result = om.furnish(building, &mut exail.money);
+                                                                    match result{
+                                                                        Ok(_) => {
+                                                                            found = true;    
+                                                                            break
+                                                                        },
+                                                                        Err(err) => {
+                                                                            println!("{}", err);
+                                                                            break
+                                                                        }
                                                                     }
                                                                 }
                                                             }
                                                         }
+                                                        if !found{
+                                                            println!("No unfurnished Building for your input");
+                                                        }
                                                     }
-                                                    if !found{
-                                                        println!("No unfurnished Building for your input");
-                                                    }
+                                                    Err(_) => {}
                                                 }
-                                                Err(_) => {}
+                                            }
+                                            None =>{
+                                                println!("Please provide the building you want to furnish (Office/Workshop/Storage)");
                                             }
                                         }
-                                        None =>{
-                                            println!("Please provide the building you want to furnish (Office/Workshop/Storage)");
-                                        }
-                                    }
+                                    } // -------
                                 }
                                 None => println!("No OfficeManager available")
                             }

@@ -157,79 +157,79 @@ impl Company {
         //self.money = total_salaries - (self.money as f32);
     }
 
-    pub fn get_service_director(&self) -> Option<Rc<RefCell<ServiceDirector>>> {
+    pub fn get_service_director(&self) -> Option<Rc<RefCell<Worker>>> {
         for worker in &self.workers {
             if let WorkerEnum::ServiceDirector(sd) = &worker.borrow().job {
                 if std::mem::discriminant(&sd.status) != std::mem::discriminant(&ServiceDirectorStatus::Free) {
                     continue;
                 }
-                return Some(Rc::new(RefCell::new(sd.clone())));
+                return Some(worker.clone());
             }
         }
         None
     }
-    pub fn get_team_manager(&self) -> Option<Rc<RefCell<TeamManager>>> {
+    pub fn get_team_manager(&self) -> Option<Rc<RefCell<Worker>>> {
         for worker in &self.workers {
             if let WorkerEnum::TeamManager(tm) = &worker.borrow().job {
                 if std::mem::discriminant(&tm.status) != std::mem::discriminant(&TeamManagerStatus::Free) {
                     continue;
                 }
-                return Some(Rc::new(RefCell::new(tm.clone())));
+                return Some(worker.clone());
             }
         }
         None
     }
-    pub fn get_purchasing_manager(&self) -> Option<Rc<RefCell<PurchasingManager>>> {
+    pub fn get_purchasing_manager(&self) -> Option<Rc<RefCell<Worker>>> {
         for worker in &self.workers {
             if let WorkerEnum::PurchasingManager(pm) = &worker.borrow().job {
                 if std::mem::discriminant(&pm.status) != std::mem::discriminant(&PurchasingManagerStatus::Free) {
                     continue;
                 }
-                return Some(Rc::new(RefCell::new(pm.clone())));
+                return Some(worker.clone());
             }
         }
         None
     }
-    pub fn get_logistics_agent(&self) -> Option<Rc<RefCell<LogisticsAgent>>> {
+    pub fn get_logistics_agent(&self) -> Option<Rc<RefCell<Worker>>> {
         for worker in &self.workers {
             if let WorkerEnum::LogisticsAgent(la) = &worker.borrow().job {
                 if std::mem::discriminant(&la.status) != std::mem::discriminant(&LogisticsAgentStatus::Free) {
                     continue;
                 }
-                return Some(Rc::new(RefCell::new(la.clone())));
+                return Some(worker.clone());
             }
         }
         None
     }
-    pub fn get_production_agent(&self) -> Option<Rc<RefCell<ProductionAgent>>> {
+    pub fn get_production_agent(&self) -> Option<Rc<RefCell<Worker>>> {
         for worker in &self.workers {
             if let WorkerEnum::ProductionAgent(pa) = &worker.borrow().job {
                 if std::mem::discriminant(&pa.status) != std::mem::discriminant(&ProductionAgentStatus::Free) {
                     continue;
                 }
-                return Some(Rc::new(RefCell::new(pa.clone())));
+                return Some(worker.clone());
             }
         }
         None
     }
-    pub fn get_quality_manager(&self) -> Option<Rc<RefCell<QualityManager>>> {
+    pub fn get_quality_manager(&self) -> Option<Rc<RefCell<Worker>>> {
         for worker in &self.workers {
             if let WorkerEnum::QualityManager(qm) = &worker.borrow().job {
                 if std::mem::discriminant(&qm.status) != std::mem::discriminant(&QualityManagerStatus::Free) {
                     continue;
                 }
-                return Some(Rc::new(RefCell::new(qm.clone())));
+                return Some(worker.clone());
             }
         }
         None
     }
-    pub fn get_office_manager(&self) -> Option<Rc<RefCell<OfficeManager>>> {
+    pub fn get_office_manager(&self) -> Option<Rc<RefCell<Worker>>> {
         for worker in &self.workers {
             if let WorkerEnum::OfficeManager(om) = &worker.borrow().job {
                 if std::mem::discriminant(&om.status) != std::mem::discriminant(&OfficeManagerStatus::Free) {
                     continue;
                 }
-                return Some(Rc::new(RefCell::new(om.clone())));
+                return Some(worker.clone());
             }
         }
         None
