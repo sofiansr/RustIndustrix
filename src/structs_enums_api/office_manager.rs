@@ -4,8 +4,15 @@ use crate::structs_enums_api::building::*;
 
 #[derive(Debug, Clone)]
 pub struct OfficeManager {
-    pub is_busy: bool,
+    pub status: OfficeManagerStatus,
     pub busy_for: usize,
+}
+
+#[derive(Debug, Clone)]
+pub enum OfficeManagerStatus{
+    Free,
+    RentOffice,
+    FurnishOffice,
 }
 
 

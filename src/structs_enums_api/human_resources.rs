@@ -4,8 +4,15 @@ use crate::structs_enums_api::{worker::*,building::*};
 
 #[derive(Debug, Clone)]
 pub struct HumanResources {
-    pub is_busy: bool,
+    pub status: HumanResourcesStatus,
     pub busy_for: usize,
+}
+
+#[derive(Debug, Clone)]
+pub enum HumanResourcesStatus{
+    Free,
+    ProspectProfiles,
+    HireProfile
 }
 
 #[derive(Debug, Clone)]

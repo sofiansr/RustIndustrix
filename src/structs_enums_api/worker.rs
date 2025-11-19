@@ -114,7 +114,7 @@ impl Worker {
     pub fn new_director(id: usize, services: Vec<JobService>) -> Worker {
         let tmp = ServiceDirector {
             services,
-            is_busy: false,
+            status: ServiceDirectorStatus::Free,
             busy_for: 0,
         };
         let tmp2 = WorkerEnum::ServiceDirector(tmp);
@@ -126,7 +126,7 @@ impl Worker {
         }
     }
     pub fn new_manager(id:usize, services:Vec<JobService>, under_team:Vec<WorkerEnum>) -> Worker{
-        let tmp = TeamManager{services, under_team, is_busy: false, busy_for: 0};
+        let tmp = TeamManager{services, under_team, status: TeamManagerStatus::Free, busy_for: 0};
         let tmp2 = WorkerEnum::TeamManager(tmp);
         Worker {
             job: tmp2,
@@ -195,19 +195,91 @@ impl fmt::Display for WorkerEnum {
     }
 }
 
+// std::mem::discriminant(&hr.status) != std::mem::discriminant(&HumanResourcesStatus::Free)
 impl fmt::Display for Worker {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let (is_busy, busy_for) = match &self.job {
-            WorkerEnum::ServiceDirector(data) => (data.is_busy, data.busy_for),
-            WorkerEnum::TeamManager(data) => (data.is_busy, data.busy_for),
-            WorkerEnum::PurchasingManager(data) => (data.is_busy, data.busy_for),
-            WorkerEnum::LogisticsAgent(data) => (data.is_busy, data.busy_for),
-            WorkerEnum::ProductionAgent(data) => (data.is_busy, data.busy_for),
-            WorkerEnum::QualityManager(data) => (data.is_busy, data.busy_for),
-            WorkerEnum::HumanResources(data) => (data.is_busy, data.busy_for),
-            WorkerEnum::OfficeManager(data) => (data.is_busy, data.busy_for),
-            WorkerEnum::Commercial(data) => (data.is_busy, data.busy_for),
-            WorkerEnum::MarketingManager(data) => (data.is_busy, data.busy_for),
+            // TODO: refactoring ?
+            WorkerEnum::ServiceDirector(data) => {
+                if std::mem::discriminant(&data.status) == std::mem::discriminant(&ServiceDirectorStatus::Free){
+                    (false, 0)
+                }
+                else{
+                    (true, data.busy_for)
+                }
+            },
+            WorkerEnum::TeamManager(data) => {
+                if std::mem::discriminant(&data.status) == std::mem::discriminant(&TeamManagerStatus::Free){
+                    (false, 0)
+                }
+                else{
+                    (true, data.busy_for)
+                }
+            },
+            WorkerEnum::PurchasingManager(data) => {
+                if std::mem::discriminant(&data.status) == std::mem::discriminant(&PurchasingManagerStatus::Free){
+                    (false, 0)
+                }
+                else{
+                    (true, data.busy_for)
+                }
+            },
+            WorkerEnum::LogisticsAgent(data) => {
+                if std::mem::discriminant(&data.status) == std::mem::discriminant(&LogisticsAgentStatus::Free){
+                    (false, 0)
+                }
+                else{
+                    (true, data.busy_for)
+                }
+            },
+            WorkerEnum::ProductionAgent(data) => {
+                if std::mem::discriminant(&data.status) == std::mem::discriminant(&ProductionAgentStatus::Free){
+                    (false, 0)
+                }
+                else{
+                    (true, data.busy_for)
+                }
+            },
+            WorkerEnum::QualityManager(data) => {
+                if std::mem::discriminant(&data.status) == std::mem::discriminant(&QualityManagerStatus::Free){
+                    (false, 0)
+                }
+                else{
+                    (true, data.busy_for)
+                }
+            },
+            WorkerEnum::HumanResources(data) => {
+                if std::mem::discriminant(&data.status) == std::mem::discriminant(&HumanResourcesStatus::Free){
+                    (false, 0)
+                }
+                else{
+                    (true, data.busy_for)
+                }
+            },
+            WorkerEnum::OfficeManager(data) => {
+                if std::mem::discriminant(&data.status) == std::mem::discriminant(&OfficeManagerStatus::Free){
+                    (false, 0)
+                }
+                else{
+                    (true, data.busy_for)
+                }
+            },
+            WorkerEnum::Commercial(data) => {
+                if std::mem::discriminant(&data.status) == std::mem::discriminant(&CommercialStatus::Free){
+                    (false, 0)
+                }
+                else{
+                    (true, data.busy_for)
+                }
+            },
+            WorkerEnum::MarketingManager(data) => {
+                if std::mem::discriminant(&data.status) == std::mem::discriminant(&MarketingManagerStatus::Free){
+                    (false, 0)
+                }
+                else{
+                    (true, data.busy_for)
+                }
+            },
         };
         if is_busy {
             let _ = write!(f, "Busy for {} months; ", busy_for);

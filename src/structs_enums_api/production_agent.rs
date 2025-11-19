@@ -1,7 +1,13 @@
 #[derive(Debug, Clone)]
 pub struct ProductionAgent {
-    pub is_busy: bool,
+    pub status: ProductionAgentStatus,
     pub busy_for: usize,
+}
+
+#[derive(Debug, Clone)]
+pub enum ProductionAgentStatus{
+    Free,
+    ProduceProduct
 }
 
 

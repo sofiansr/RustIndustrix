@@ -5,8 +5,16 @@ use crate::structs_enums_api::customer::*;
 
 #[derive(Debug, Clone)]
 pub struct Commercial {
-    pub is_busy: bool,
+    pub status: CommercialStatus,
     pub busy_for: usize,
+}
+
+#[derive(Debug, Clone)]
+pub enum CommercialStatus{
+    Free,
+    ProspectClients,
+    SellToCustomer,
+    DeliverToCustomer
 }
 
 

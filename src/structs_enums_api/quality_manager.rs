@@ -1,5 +1,11 @@
 #[derive(Debug, Clone)]
 pub struct QualityManager {
-    pub is_busy: bool,
+    pub status: QualityManagerStatus,
     pub busy_for: usize,
+}
+
+#[derive(Debug, Clone)]
+pub enum QualityManagerStatus{
+    Free,
+    // ...
 }

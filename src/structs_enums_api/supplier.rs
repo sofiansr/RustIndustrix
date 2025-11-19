@@ -7,6 +7,11 @@ pub struct Supplier {
     pub quantity_available: usize,
 }
 
+pub enum SupplierStatus{
+    Free,
+    OutOfStock
+}
+
 
 
 // Supplier CONSTS ------------------------------------------------------

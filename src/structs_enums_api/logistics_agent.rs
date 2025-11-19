@@ -5,9 +5,15 @@ use std::{rc::Rc, cell::RefCell};
 
 #[derive(Debug, Clone)]
 pub struct LogisticsAgent {
-    pub is_busy: bool,
+    pub status: LogisticsAgentStatus,
     pub busy_for: usize,
     pub storage: Option<Rc<RefCell<Storage>>>,
+}
+
+#[derive(Debug, Clone)]
+pub enum LogisticsAgentStatus{
+    Free,
+    Store // ? (0 months) 
 }
 
 

@@ -215,11 +215,11 @@ fn main() -> Result<()> {
         profiles: Vec::new(),
         workers: {
             vec![
-                Rc::new(RefCell::new(Worker::new(1, WorkerEnum::PurchasingManager(PurchasingManager{is_busy: false, busy_for: 0})))),
-                Rc::new(RefCell::new(Worker::new(2, WorkerEnum::LogisticsAgent(LogisticsAgent{is_busy: false, busy_for:0, storage: None})))),
-                Rc::new(RefCell::new(Worker::new(3, WorkerEnum::ProductionAgent(ProductionAgent{is_busy: false, busy_for: 0})))),
-                Rc::new(RefCell::new(Worker::new(4, WorkerEnum::HumanResources(HumanResources{is_busy: false, busy_for: 0})))),
-                Rc::new(RefCell::new(Worker::new(5, WorkerEnum::Commercial(Commercial{is_busy: false, busy_for: 0}))))
+                Rc::new(RefCell::new(Worker::new(1, WorkerEnum::PurchasingManager(PurchasingManager{status: PurchasingManagerStatus::Free, busy_for: 0})))),
+                Rc::new(RefCell::new(Worker::new(2, WorkerEnum::LogisticsAgent(LogisticsAgent{status: LogisticsAgentStatus::Free, busy_for:0, storage: None})))),
+                Rc::new(RefCell::new(Worker::new(3, WorkerEnum::ProductionAgent(ProductionAgent{status: ProductionAgentStatus::Free, busy_for: 0})))),
+                Rc::new(RefCell::new(Worker::new(4, WorkerEnum::HumanResources(HumanResources{status: HumanResourcesStatus::Free, busy_for: 0})))),
+                Rc::new(RefCell::new(Worker::new(5, WorkerEnum::Commercial(Commercial{status: CommercialStatus::Free, busy_for: 0}))))
             ]},
         storages:Vec::new(),
         customers: Vec::new(),
@@ -235,7 +235,7 @@ fn main() -> Result<()> {
     // on relie le (meme) storage a la liste des batiments, a la liste des storage, et a l'agent logistique :
     let storage = Rc::new(RefCell::new(Storage{storage_left: STORAGE_MAXIMUM_SPACE, products: 0, components: 0, is_assigned: false}));
     let bc = BuildingCategory::Storage(Some(storage.clone()));
-    let al = LogisticsAgent{is_busy: false, busy_for:0, storage: Some(storage.clone())};
+    let al = LogisticsAgent{status: LogisticsAgentStatus::Free, busy_for:0, storage: Some(storage.clone())};
     let worker_al = Rc::new(RefCell::new(Worker::new(465, WorkerEnum::LogisticsAgent(al))));
     exail.buildings[2].workers.push(worker_al.clone());
     exail.buildings[2].category = bc;
@@ -246,7 +246,7 @@ fn main() -> Result<()> {
 
 
 
-    let commercial = exail.search_worker(WorkerEnum::Commercial(Commercial{is_busy: false, busy_for: 0}));
+    let commercial = exail.search_worker(WorkerEnum::Commercial(Commercial{status: CommercialStatus::Free, busy_for: 0}));
     //println!("{:?}", commercial);
     match &commercial {
         Some(aaa) => {},//println!("commercial found"),
@@ -267,11 +267,11 @@ fn main() -> Result<()> {
     if let Some(hr) = exail.get_human_resources() {
         let lst_profiles_wanted = vec![
             WorkerEnum::OfficeManager(OfficeManager {
-                is_busy: false,
+                status: OfficeManagerStatus::Free,
                 busy_for: 0,
             }),
             WorkerEnum::MarketingManager(MarketingManager {
-                is_busy: false,
+                status: MarketingManagerStatus::Free,
                 busy_for: 0,
             }),
         ];
@@ -650,34 +650,34 @@ fn main() -> Result<()> {
                                             for str in str_lst{
                                                 match str.as_str(){
                                                     "TeamManager" =>{
-                                                        workers_wanted.push(WorkerEnum::TeamManager(TeamManager { is_busy: false, busy_for:0, services:Vec::new(), under_team:Vec::new() }));
+                                                        workers_wanted.push(WorkerEnum::TeamManager(TeamManager { status: TeamManagerStatus::Free, busy_for:0, services:Vec::new(), under_team:Vec::new() }));
                                                     }
                                                     "ServiceDirector" =>{
-                                                        workers_wanted.push(WorkerEnum::ServiceDirector(ServiceDirector { is_busy: false, busy_for:0, services:Vec::new()}));
+                                                        workers_wanted.push(WorkerEnum::ServiceDirector(ServiceDirector { status: ServiceDirectorStatus::Free, busy_for:0, services:Vec::new()}));
                                                     }
                                                     "PurchasingManager" =>{
-                                                        workers_wanted.push(WorkerEnum::PurchasingManager(PurchasingManager { is_busy: false, busy_for:0 }));
+                                                        workers_wanted.push(WorkerEnum::PurchasingManager(PurchasingManager { status: PurchasingManagerStatus::Free, busy_for:0 }));
                                                     }
                                                     "LogisticsAgent" =>{
-                                                        workers_wanted.push(WorkerEnum::LogisticsAgent(LogisticsAgent { is_busy: false, busy_for:0, storage:None}));
+                                                        workers_wanted.push(WorkerEnum::LogisticsAgent(LogisticsAgent { status: LogisticsAgentStatus::Free, busy_for:0, storage:None}));
                                                     }
                                                     "ProductionAgent" =>{
-                                                        workers_wanted.push(WorkerEnum::ProductionAgent(ProductionAgent { is_busy: false, busy_for:0 }));
+                                                        workers_wanted.push(WorkerEnum::ProductionAgent(ProductionAgent { status: ProductionAgentStatus::Free, busy_for:0 }));
                                                     }
                                                     "QualityManager" =>{
-                                                        workers_wanted.push(WorkerEnum::QualityManager(QualityManager { is_busy: false, busy_for:0 }));
+                                                        workers_wanted.push(WorkerEnum::QualityManager(QualityManager { status: QualityManagerStatus::Free, busy_for:0 }));
                                                     }
                                                     "HumanResources" =>{
-                                                        workers_wanted.push(WorkerEnum::HumanResources(HumanResources { is_busy: false, busy_for:0 }));
+                                                        workers_wanted.push(WorkerEnum::HumanResources(HumanResources { status: HumanResourcesStatus::Free, busy_for:0 }));
                                                     }
                                                     "OfficeManager" =>{
-                                                        workers_wanted.push(WorkerEnum::OfficeManager(OfficeManager { is_busy: false, busy_for:0 }));
+                                                        workers_wanted.push(WorkerEnum::OfficeManager(OfficeManager { status: OfficeManagerStatus::Free, busy_for:0 }));
                                                     }
                                                     "Commercial" =>{
-                                                        workers_wanted.push(WorkerEnum::Commercial(Commercial { is_busy: false, busy_for:0 }));
+                                                        workers_wanted.push(WorkerEnum::Commercial(Commercial { status: CommercialStatus::Free, busy_for:0 }));
                                                     }
                                                     "MarketingManager" =>{
-                                                        workers_wanted.push(WorkerEnum::MarketingManager(MarketingManager { is_busy: false, busy_for:0 }));
+                                                        workers_wanted.push(WorkerEnum::MarketingManager(MarketingManager { status: MarketingManagerStatus::Free, busy_for:0 }));
                                                     }
                                                     _ => {
                                                         println!("One of the job provided is invalid");

@@ -4,9 +4,15 @@ use crate::structs_enums_api::worker::*;
 
 #[derive(Debug, Clone)]
 pub struct ServiceDirector {
-    pub is_busy: bool,
+    pub status: ServiceDirectorStatus,
     pub busy_for: usize,
     pub services: Vec<JobService>,
+}
+
+#[derive(Debug, Clone)]
+pub enum ServiceDirectorStatus{
+    Free,
+    // ...
 }
 
 

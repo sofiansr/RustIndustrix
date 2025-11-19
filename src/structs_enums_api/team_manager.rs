@@ -4,10 +4,16 @@ use crate::structs_enums_api::worker::*;
 
 #[derive(Debug, Clone)]
 pub struct TeamManager {
-    pub is_busy: bool,
+    pub status: TeamManagerStatus,
     pub busy_for: usize,
     pub services: Vec<JobService>,
     pub under_team: Vec<WorkerEnum>,
+}
+
+#[derive(Debug, Clone)]
+pub enum TeamManagerStatus{
+    Free,
+    // ...
 }
 
 

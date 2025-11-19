@@ -63,7 +63,7 @@ impl Company {
     pub fn get_service_director(&self) -> Option<Rc<RefCell<ServiceDirector>>> {
         for worker in &self.workers {
             if let WorkerEnum::ServiceDirector(sd) = &worker.borrow().job {
-                if sd.is_busy {
+                if std::mem::discriminant(&sd.status) != std::mem::discriminant(&ServiceDirectorStatus::Free) {
                     continue;
                 }
                 return Some(Rc::new(RefCell::new(sd.clone())));
@@ -74,7 +74,7 @@ impl Company {
     pub fn get_team_manager(&self) -> Option<Rc<RefCell<TeamManager>>> {
         for worker in &self.workers {
             if let WorkerEnum::TeamManager(tm) = &worker.borrow().job {
-                if tm.is_busy {
+                if std::mem::discriminant(&tm.status) != std::mem::discriminant(&TeamManagerStatus::Free) {
                     continue;
                 }
                 return Some(Rc::new(RefCell::new(tm.clone())));
@@ -85,7 +85,7 @@ impl Company {
     pub fn get_purchasing_manager(&self) -> Option<Rc<RefCell<PurchasingManager>>> {
         for worker in &self.workers {
             if let WorkerEnum::PurchasingManager(pm) = &worker.borrow().job {
-                if pm.is_busy {
+                if std::mem::discriminant(&pm.status) != std::mem::discriminant(&PurchasingManagerStatus::Free) {
                     continue;
                 }
                 return Some(Rc::new(RefCell::new(pm.clone())));
@@ -96,7 +96,7 @@ impl Company {
     pub fn get_logistics_agent(&self) -> Option<Rc<RefCell<LogisticsAgent>>> {
         for worker in &self.workers {
             if let WorkerEnum::LogisticsAgent(la) = &worker.borrow().job {
-                if la.is_busy {
+                if std::mem::discriminant(&la.status) != std::mem::discriminant(&LogisticsAgentStatus::Free) {
                     continue;
                 }
                 return Some(Rc::new(RefCell::new(la.clone())));
@@ -107,7 +107,7 @@ impl Company {
     pub fn get_production_agent(&self) -> Option<Rc<RefCell<ProductionAgent>>> {
         for worker in &self.workers {
             if let WorkerEnum::ProductionAgent(pa) = &worker.borrow().job {
-                if pa.is_busy {
+                if std::mem::discriminant(&pa.status) != std::mem::discriminant(&ProductionAgentStatus::Free) {
                     continue;
                 }
                 return Some(Rc::new(RefCell::new(pa.clone())));
@@ -118,7 +118,7 @@ impl Company {
     pub fn get_quality_manager(&self) -> Option<Rc<RefCell<QualityManager>>> {
         for worker in &self.workers {
             if let WorkerEnum::QualityManager(qm) = &worker.borrow().job {
-                if qm.is_busy {
+                if std::mem::discriminant(&qm.status) != std::mem::discriminant(&QualityManagerStatus::Free) {
                     continue;
                 }
                 return Some(Rc::new(RefCell::new(qm.clone())));
@@ -129,7 +129,7 @@ impl Company {
     pub fn get_office_manager(&self) -> Option<Rc<RefCell<OfficeManager>>> {
         for worker in &self.workers {
             if let WorkerEnum::OfficeManager(om) = &worker.borrow().job {
-                if om.is_busy {
+                if std::mem::discriminant(&om.status) != std::mem::discriminant(&OfficeManagerStatus::Free) {
                     continue;
                 }
                 return Some(Rc::new(RefCell::new(om.clone())));
@@ -140,7 +140,7 @@ impl Company {
     pub fn get_commercial(&self) -> Option<Rc<RefCell<Commercial>>> {
         for worker in &self.workers {
             if let WorkerEnum::Commercial(c) = &worker.borrow().job {
-                if c.is_busy {
+                if std::mem::discriminant(&c.status) != std::mem::discriminant(&CommercialStatus::Free) {
                     continue;
                 }
                 return Some(Rc::new(RefCell::new(c.clone())));
@@ -151,7 +151,7 @@ impl Company {
     pub fn get_marketing_manager(&self) -> Option<Rc<RefCell<MarketingManager>>> {
         for worker in &self.workers {
             if let WorkerEnum::MarketingManager(mm) = &worker.borrow().job {
-                if mm.is_busy {
+                if std::mem::discriminant(&mm.status) != std::mem::discriminant(&MarketingManagerStatus::Free) {
                     continue;
                 }
                 return Some(Rc::new(RefCell::new(mm.clone())));
@@ -162,7 +162,7 @@ impl Company {
     pub fn get_human_resources(&self) -> Option<Rc<RefCell<HumanResources>>> {
         for worker in &self.workers {
             if let WorkerEnum::HumanResources(hr) = &worker.borrow().job {
-                if hr.is_busy {
+                if std::mem::discriminant(&hr.status) != std::mem::discriminant(&HumanResourcesStatus::Free) {
                     continue;
                 }
                 return Some(Rc::new(RefCell::new(hr.clone())));
@@ -302,16 +302,16 @@ impl Company {
     }
     pub fn get_profile(&self, string: String) -> Option<(&Profile, usize)>{
         let worker_wanted = match string.as_str(){
-            "TeamManager" => Profile{potential_job:WorkerEnum::TeamManager(TeamManager { is_busy: false, busy_for: 0, services: Vec::new(), under_team:Vec::new()})},
-            "ServiceDirector" => Profile{potential_job:WorkerEnum::ServiceDirector(ServiceDirector { is_busy: false, busy_for: 0, services: Vec::new()})},
-            "PurchasingManager" => Profile{potential_job:WorkerEnum::PurchasingManager(PurchasingManager { is_busy: false, busy_for: 0})},
-            "LogisticsAgent" => Profile{potential_job:WorkerEnum::LogisticsAgent(LogisticsAgent { is_busy: false, busy_for: 0, storage:None})},
-            "ProductionAgent" => Profile{potential_job:WorkerEnum::ProductionAgent(ProductionAgent { is_busy: false, busy_for: 0})},
-            "QualityManager" => Profile{potential_job:WorkerEnum::QualityManager(QualityManager { is_busy: false, busy_for: 0})},
-            "HumanResources" => Profile{potential_job:WorkerEnum::HumanResources(HumanResources { is_busy: false, busy_for: 0})},
-            "OfficeManager" => Profile{potential_job:WorkerEnum::OfficeManager(OfficeManager { is_busy: false, busy_for: 0})},
-            "Commercial" => Profile{potential_job:WorkerEnum::Commercial(Commercial { is_busy: false, busy_for: 0})},
-            "MarketingManager" => Profile{potential_job:WorkerEnum::MarketingManager(MarketingManager { is_busy: false, busy_for: 0})},
+            "TeamManager" => Profile{potential_job:WorkerEnum::TeamManager(TeamManager { status: TeamManagerStatus::Free, busy_for: 0, services: Vec::new(), under_team:Vec::new()})},
+            "ServiceDirector" => Profile{potential_job:WorkerEnum::ServiceDirector(ServiceDirector { status: ServiceDirectorStatus::Free, busy_for: 0, services: Vec::new()})},
+            "PurchasingManager" => Profile{potential_job:WorkerEnum::PurchasingManager(PurchasingManager { status: PurchasingManagerStatus::Free, busy_for: 0})},
+            "LogisticsAgent" => Profile{potential_job:WorkerEnum::LogisticsAgent(LogisticsAgent { status: LogisticsAgentStatus::Free, busy_for: 0, storage:None})},
+            "ProductionAgent" => Profile{potential_job:WorkerEnum::ProductionAgent(ProductionAgent { status: ProductionAgentStatus::Free, busy_for: 0})},
+            "QualityManager" => Profile{potential_job:WorkerEnum::QualityManager(QualityManager { status: QualityManagerStatus::Free, busy_for: 0})},
+            "HumanResources" => Profile{potential_job:WorkerEnum::HumanResources(HumanResources { status: HumanResourcesStatus::Free, busy_for: 0})},
+            "OfficeManager" => Profile{potential_job:WorkerEnum::OfficeManager(OfficeManager { status: OfficeManagerStatus::Free, busy_for: 0})},
+            "Commercial" => Profile{potential_job:WorkerEnum::Commercial(Commercial { status: CommercialStatus::Free, busy_for: 0})},
+            "MarketingManager" => Profile{potential_job:WorkerEnum::MarketingManager(MarketingManager { status: MarketingManagerStatus::Free, busy_for: 0})},
             _ => {
                 println!("One of the job provided is invalid");
                 return None;
@@ -522,61 +522,61 @@ impl fmt::Display for Company {
             match &worker.borrow().job {
                 WorkerEnum::ServiceDirector(sd) => {
                     total_service_directors += 1;
-                    if !sd.is_busy {
+                    if std::mem::discriminant(&sd.status) == std::mem::discriminant(&ServiceDirectorStatus::Free) {
                         total_free_service_directors += 1;
                     }
                 }
                 WorkerEnum::TeamManager(tm) => {
                     total_team_managers += 1;
-                    if !tm.is_busy {
+                    if std::mem::discriminant(&tm.status) == std::mem::discriminant(&TeamManagerStatus::Free) {
                         total_free_team_managers += 1;
                     }
                 }
                 WorkerEnum::PurchasingManager(pm) => {
                     total_purchasing_managers += 1;
-                    if !pm.is_busy {
+                    if std::mem::discriminant(&pm.status) == std::mem::discriminant(&PurchasingManagerStatus::Free) {
                         total_free_purchasing_managers += 1;
                     }
                 }
                 WorkerEnum::LogisticsAgent(la) => {
                     total_logistics_agents += 1;
-                    if !la.is_busy {
+                    if std::mem::discriminant(&la.status) == std::mem::discriminant(&LogisticsAgentStatus::Free) {
                         total_free_logistics_agents += 1;
                     }
                 }
                 WorkerEnum::ProductionAgent(pa) => {
                     total_production_agents += 1;
-                    if !pa.is_busy {
+                    if std::mem::discriminant(&pa.status) == std::mem::discriminant(&ProductionAgentStatus::Free) {
                         total_free_production_agents += 1;
                     }
                 }
                 WorkerEnum::QualityManager(qm) => {
                     total_quality_managers += 1;
-                    if !qm.is_busy {
+                    if std::mem::discriminant(&qm.status) == std::mem::discriminant(&QualityManagerStatus::Free) {
                         total_free_quality_managers += 1;
                     }
                 }
                 WorkerEnum::HumanResources(hr) => {
                     total_human_resources += 1;
-                    if !hr.is_busy {
+                    if std::mem::discriminant(&hr.status) == std::mem::discriminant(&HumanResourcesStatus::Free) {
                         total_free_human_resources += 1;
                     }
                 }
                 WorkerEnum::OfficeManager(om) => {
                     total_office_managers += 1;
-                    if !om.is_busy {
+                    if std::mem::discriminant(&om.status) == std::mem::discriminant(&OfficeManagerStatus::Free) {
                         total_free_office_managers += 1;
                     }
                 }
                 WorkerEnum::Commercial(c) => {
                     total_commercials += 1;
-                    if !c.is_busy {
+                    if std::mem::discriminant(&c.status) == std::mem::discriminant(&CommercialStatus::Free) {
                         total_free_commercials += 1;
                     }
                 }
                 WorkerEnum::MarketingManager(mm) => {
                     total_marketing_managers += 1;
-                    if !mm.is_busy {
+                    if std::mem::discriminant(&mm.status) == std::mem::discriminant(&MarketingManagerStatus::Free) {
                         total_free_marketing_managers += 1;
                     }
                 }

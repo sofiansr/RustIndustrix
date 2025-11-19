@@ -4,8 +4,15 @@ use crate::structs_enums_api::supplier::*;
 
 #[derive(Debug, Clone)]
 pub struct PurchasingManager {
-    pub is_busy: bool,
+    pub status: PurchasingManagerStatus,
     pub busy_for: usize,
+}
+
+#[derive(Debug, Clone)]
+pub enum PurchasingManagerStatus{
+    Free,
+    ProspectSupplier,
+    BuyComponents
 }
 
 
