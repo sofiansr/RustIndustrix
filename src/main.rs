@@ -155,6 +155,9 @@ fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
                     }
                 }
             },
+            "NextMonth" =>{
+                Ok(MyCommand::NextMonth)
+            }
             "Exit" => Ok(MyCommand::Exit),
             _ => {
                 Err("Not a command".to_string()) // reached
@@ -754,7 +757,9 @@ fn main() -> Result<()> {
                             }
                         }
                         MyCommand::NextMonth =>{
-
+                            exail.months_passed+=1;
+                            print!("\x1B[2J\x1B[1;1H"); // "clear" screen
+                            println!("{}", exail);
                         }
                         MyCommand::Exit =>{
                             break
