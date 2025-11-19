@@ -757,7 +757,8 @@ fn main() -> Result<()> {
                             }
                         }
                         MyCommand::NextMonth =>{
-                            exail.months_passed+=1;
+                            //exail.months_passed+=1;
+                            exail.next_month();
                             print!("\x1B[2J\x1B[1;1H"); // "clear" screen
                             println!("{}", exail);
                         }

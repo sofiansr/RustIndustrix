@@ -58,6 +58,103 @@ impl Company {
     pub fn next_month(&mut self) {
         self.months_passed += 1;
         self.money -= self.monthly_costs as isize;
+        let mut total_salaries = 0.0;
+        for worker in &self.workers{
+            total_salaries += worker.borrow().salary;
+            {
+                let mut w = worker.borrow_mut();
+                match &mut w.job {
+                    WorkerEnum::ServiceDirector(sd) => {
+                        if std::mem::discriminant(&sd.status) != std::mem::discriminant(&ServiceDirectorStatus::Free) && sd.busy_for > 0 {
+                            sd.busy_for -= 1;
+                            if sd.busy_for == 0 {
+                                sd.status = ServiceDirectorStatus::Free;
+                            }
+                        }
+                    }
+                    WorkerEnum::TeamManager(tm) => {
+                        if std::mem::discriminant(&tm.status) != std::mem::discriminant(&TeamManagerStatus::Free) && tm.busy_for > 0 {
+                            tm.busy_for -= 1;
+                            if tm.busy_for == 0 { tm.status = TeamManagerStatus::Free; }
+                        }
+                    }
+                    WorkerEnum::PurchasingManager(pm) => {
+                        if std::mem::discriminant(&pm.status) != std::mem::discriminant(&PurchasingManagerStatus::Free) && pm.busy_for > 0 {
+                            pm.busy_for -= 1;
+                            if pm.busy_for == 0 { pm.status = PurchasingManagerStatus::Free; }
+                        }
+                    }
+                    WorkerEnum::LogisticsAgent(la) => {
+                        if std::mem::discriminant(&la.status) != std::mem::discriminant(&LogisticsAgentStatus::Free) && la.busy_for > 0 {
+                            la.busy_for -= 1;
+                            if la.busy_for == 0 { la.status = LogisticsAgentStatus::Free; }
+                        }
+                    }
+                    WorkerEnum::ProductionAgent(pa) => {
+                        if std::mem::discriminant(&pa.status) != std::mem::discriminant(&ProductionAgentStatus::Free) && pa.busy_for > 0 {
+                            pa.busy_for -= 1;
+                            if pa.busy_for == 0 { pa.status = ProductionAgentStatus::Free; }
+                        }
+                    }
+                    WorkerEnum::QualityManager(qm) => {
+                        if std::mem::discriminant(&qm.status) != std::mem::discriminant(&QualityManagerStatus::Free) && qm.busy_for > 0 {
+                            qm.busy_for -= 1;
+                            if qm.busy_for == 0 { qm.status = QualityManagerStatus::Free; }
+                        }
+                    }
+                    WorkerEnum::HumanResources(hr) => {
+                        if std::mem::discriminant(&hr.status) != std::mem::discriminant(&HumanResourcesStatus::Free) && hr.busy_for > 0 {
+                            hr.busy_for -= 1;
+                            if hr.busy_for == 0 { hr.status = HumanResourcesStatus::Free; }
+                        }
+                    }
+                    WorkerEnum::OfficeManager(om) => {
+                        if std::mem::discriminant(&om.status) != std::mem::discriminant(&OfficeManagerStatus::Free) && om.busy_for > 0 {
+                            om.busy_for -= 1;
+                            if om.busy_for == 0 { om.status = OfficeManagerStatus::Free; }
+                        }
+                    }
+                    WorkerEnum::Commercial(c) => {
+                        if std::mem::discriminant(&c.status) != std::mem::discriminant(&CommercialStatus::Free) && c.busy_for > 0 {
+                            c.busy_for -= 1;
+                            if c.busy_for == 0 {
+                                match c.status{
+                                    CommercialStatus::ProspectClients =>{
+                                        // traitement du main :
+                                        self.customers.push(c.prospect());
+                                    }
+                                    CommercialStatus::SellToCustomer =>{
+
+                                    }
+                                    CommercialStatus::DeliverToCustomer => {
+
+                                    }
+                                    CommercialStatus::Free => {}
+                                }
+
+
+
+
+
+
+
+
+
+
+                                c.status = CommercialStatus::Free;
+                            }
+                        }
+                    }
+                    WorkerEnum::MarketingManager(mm) => {
+                        if std::mem::discriminant(&mm.status) != std::mem::discriminant(&MarketingManagerStatus::Free) && mm.busy_for > 0 {
+                            mm.busy_for -= 1;
+                            if mm.busy_for == 0 { mm.status = MarketingManagerStatus::Free; }
+                        }
+                    }
+                }
+            }
+        }
+        //self.money = total_salaries - (self.money as f32);
     }
 
     pub fn get_service_director(&self) -> Option<Rc<RefCell<ServiceDirector>>> {
