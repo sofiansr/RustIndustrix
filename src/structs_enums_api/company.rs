@@ -234,13 +234,13 @@ impl Company {
         }
         None
     }
-    pub fn get_commercial(&self) -> Option<Rc<RefCell<Commercial>>> {
+    pub fn get_commercial(&self) -> Option<Rc<RefCell<Worker>>> {
         for worker in &self.workers {
             if let WorkerEnum::Commercial(c) = &worker.borrow().job {
                 if std::mem::discriminant(&c.status) != std::mem::discriminant(&CommercialStatus::Free) {
                     continue;
                 }
-                return Some(Rc::new(RefCell::new(c.clone())));
+                return Some(worker.clone());
             }
         }
         None
@@ -668,6 +668,7 @@ impl fmt::Display for Company {
                 WorkerEnum::Commercial(c) => {
                     total_commercials += 1;
                     if std::mem::discriminant(&c.status) == std::mem::discriminant(&CommercialStatus::Free) {
+                        println!("comp {:?}", c);
                         total_free_commercials += 1;
                     }
                 }

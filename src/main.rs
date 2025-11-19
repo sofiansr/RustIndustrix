@@ -374,15 +374,21 @@ fn main() -> Result<()> {
                             println!("{}", exail);
                         }
                         MyCommand::ProspectClients => {
-                            let commercial = exail.get_commercial();
-                            match &commercial {
-                                Some(commercial) => {
-                                    exail.customers.push(commercial.borrow().prospect())
+                            let worker = exail.get_commercial();
+                            match worker {
+                                Some(worker) => {
+                                    let mut w = worker.borrow_mut();
+                                    if let WorkerEnum::Commercial(commercial) = &mut w.job {
+                                        commercial.status = CommercialStatus::ProspectClients;
+                                        commercial.busy_for = COMMERCIAL_PROSPECT_TIME;
+                                        println!("main {:?}", commercial);
+                                    }
                                 }
                                 None => println!("No commercial available"),
                             }
                         }
                         MyCommand::SellToCustomer(string) => {
+                            /*
                             let commercial = exail.get_commercial();
                             match &commercial {
                                 Some(commercial) => {
@@ -398,8 +404,10 @@ fn main() -> Result<()> {
                                 }
                                 None => println!("No commercial available"),
                             }
+                            */
                         }
                         MyCommand::DeliverToCustomer(string) => {
+                            /* 
                             let mut products = 0;
                             let commercial = exail.get_commercial();
                             let mut commercial_exists = false;
@@ -456,6 +464,7 @@ fn main() -> Result<()> {
                                     }
                                 }
                             }
+                            */
                         }
                         MyCommand::ProspectSupplier => {
                             let pm = exail.get_purchasing_manager();
