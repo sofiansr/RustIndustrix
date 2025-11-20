@@ -113,7 +113,7 @@ impl Company {
                                         let customer = self.get_free_customer();
                                         match customer {
                                             Some(customer) => {
-                                                c.sell(customer, 0);
+                                                c.sell(customer, self.months_passed);
                                             }
                                             None => {
                                                 println!("No customer without order")
@@ -121,11 +121,43 @@ impl Company {
                                         }
                                     }
                                     CommercialStatus::DeliverToCustomer => {
-
+                                        let customer = self.get_customer();
+                                        match customer{
+                                            Some(customer) =>{
+                                                // destock products
+                                                let worker = self.get_logistics_agent();
+                                                match worker{
+                                                    Some(worker) =>{
+                                                        if let WorkerEnum::LogisticsAgent(la) = &worker.borrow().job{
+                                                            let products = la.get_products(customer.order.borrow().clone().unwrap().quantity);
+                                                            // safe unwrap because get_customer checked if there is an order in customer
+                                                            match products{
+                                                                Ok(products) =>{
+                                                                    let delivery = c.deliver(customer, products, self.months_passed);
+                                                                    match delivery {
+                                                                        Ok(money) => {
+                                                                            self.money += money;
+                                                                        },
+                                                                        Err(err) => println!("{}", err),
+                                                                    }
+                                                                }
+                                                                Err(err) => println!("{}", err)
+                                                            }
+                                                        }
+                                                    }
+                                                    None =>{
+                                                        println!("Can't deliver because no LogisticsAgent available")
+                                                    }
+                                                }
+                                            }
+                                            None => {
+                                                println!("No customer with order to deliver")
+                                            }
+                                        }
                                     }
                                     CommercialStatus::Free => {}
                                 }
-                                c.status = CommercialStatus::Free;
+                                c.status = CommercialStatus::Free;  // todo: check if operation succeed before update (err...)
                             }
                         }
                     }
@@ -261,9 +293,9 @@ impl Company {
         None
     }
 
-    pub fn get_customer(&mut self) -> Option<&mut Customer> {
+    pub fn get_customer(&self) -> Option<&Customer> {
         // get a customer with an awaiting order
-        for customer in &mut self.customers {
+        for customer in &self.customers {
             if let Some(_) = customer.get_order_copy() {
                 return Some(customer);
             }

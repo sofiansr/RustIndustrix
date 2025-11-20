@@ -394,10 +394,14 @@ fn main() -> Result<()> {
                         }
                         MyCommand::SellToCustomer(string) => {
                             
-                            let commercial = exail.get_commercial();
-                            match &commercial {
-                                Some(commercial) => {
-                                    if let WorkerEnum::Commercial(c) = &commercial.borrow().job{
+                            let worker = exail.get_commercial();
+                            match worker {
+                                Some(worker) => {
+                                    let mut w = worker.borrow_mut();
+                                    if let WorkerEnum::Commercial(c) = &mut w.job{
+                                        c.status = CommercialStatus::SellToCustomer;
+                                        c.busy_for = COMMERCIAL_SELL_TIME;
+                                        /*
                                         let mut customer = exail.get_free_customer();
                                         match customer {
                                             Some(customer) => {
@@ -407,6 +411,7 @@ fn main() -> Result<()> {
                                                 println!("No customer without order")
                                             }
                                         }
+                                        */
                                     } // ---------
                                 }
                                 None => println!("No commercial available"),
@@ -414,6 +419,17 @@ fn main() -> Result<()> {
                             
                         }
                         MyCommand::DeliverToCustomer(string) => {
+                            let worker = exail.get_commercial();
+                            match worker {
+                                Some(worker) => {
+                                    let mut w = worker.borrow_mut();
+                                    if let WorkerEnum::Commercial(commercial) = &mut w.job {
+                                        commercial.status = CommercialStatus::DeliverToCustomer;
+                                        commercial.busy_for = COMMERCIAL_DELIVER_TIME;
+                                    }
+                                }
+                                None => println!("No commercial available"),
+                            }
                             /* 
                             let mut products = 0;
                             let commercial = exail.get_commercial();
