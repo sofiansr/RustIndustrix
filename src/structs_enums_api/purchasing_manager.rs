@@ -31,6 +31,7 @@ impl PurchasingManager {
         // assuming that a supplier spawns with components already at maximum capacity (10):
         Supplier {
             quantity_available: SUPPLIER_MAX_COMPONENT,
+            status:SupplierStatus::Free
         }
     }
     pub fn buy(&self, quantity_wanted : usize, supplier: &mut Supplier) -> Result<usize, String>{ //Component

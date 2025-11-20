@@ -5,8 +5,10 @@ use std::fmt;
 #[derive(Debug, Clone)]
 pub struct Supplier {
     pub quantity_available: usize,
+    pub status: SupplierStatus
 }
 
+#[derive(Debug, Clone)]
 pub enum SupplierStatus{
     Free,
     OutOfStock
@@ -23,7 +25,8 @@ pub const SUPPLIER_MAX_COMPONENT: usize = 10;
 impl Supplier{
     pub fn new(quantity_available: usize) -> Supplier{
         Supplier{
-            quantity_available
+            quantity_available,
+            status:SupplierStatus::Free
         }
     }
     pub fn update_quantity(&mut self, quantity: usize) {
