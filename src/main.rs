@@ -393,23 +393,25 @@ fn main() -> Result<()> {
                             }
                         }
                         MyCommand::SellToCustomer(string) => {
-                            /*
+                            
                             let commercial = exail.get_commercial();
                             match &commercial {
                                 Some(commercial) => {
-                                    let mut customer = exail.get_free_customer();
-                                    match customer {
-                                        Some(customer) => {
-                                            commercial.borrow().sell(customer, 0);
+                                    if let WorkerEnum::Commercial(c) = &commercial.borrow().job{
+                                        let mut customer = exail.get_free_customer();
+                                        match customer {
+                                            Some(customer) => {
+                                                c.sell(customer, 0);
+                                            }
+                                            None => {
+                                                println!("No customer without order")
+                                            }
                                         }
-                                        None => {
-                                            println!("No customer without order")
-                                        }
-                                    }
+                                    } // ---------
                                 }
                                 None => println!("No commercial available"),
                             }
-                            */
+                            
                         }
                         MyCommand::DeliverToCustomer(string) => {
                             /* 

@@ -124,23 +124,21 @@ impl Company {
                                         self.customers.push(c.prospect());
                                     }
                                     CommercialStatus::SellToCustomer =>{
-
+                                        let customer = self.get_free_customer();
+                                        match customer {
+                                            Some(customer) => {
+                                                c.sell(customer, 0);
+                                            }
+                                            None => {
+                                                println!("No customer without order")
+                                            }
+                                        }
                                     }
                                     CommercialStatus::DeliverToCustomer => {
 
                                     }
                                     CommercialStatus::Free => {}
                                 }
-
-
-
-
-
-
-
-
-
-
                                 c.status = CommercialStatus::Free;
                             }
                         }
