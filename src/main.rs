@@ -430,64 +430,6 @@ fn main() -> Result<()> {
                                 }
                                 None => println!("No commercial available"),
                             }
-                            /* 
-                            let mut products = 0;
-                            let commercial = exail.get_commercial();
-                            let mut commercial_exists = false;
-                            let mut customer_exists = false;
-                            match &commercial {
-                                Some(commercial) => {
-                                    commercial_exists = true;
-                                    let customer = exail.get_customer();
-                                    // a customer with orders
-                                    match customer {
-                                        Some(customer) => {
-                                            match &customer.order {
-                                                Some(order) => {
-                                                    customer_exists = true;
-                                                    products = order.quantity;
-                                                }
-                                                None => {
-                                                    // should not happen (because get_customer() check
-                                                    // if there is a order in customer)
-                                                }
-                                            }
-                                        }
-                                        None => {
-                                            println!("No customer to sell")
-                                        }
-                                    }
-                                }
-                                None => {
-                                    println!("No commercial available");
-                                }
-                            }
-                            if commercial_exists && customer_exists {
-                                let la = exail.get_logistics_agent();
-                                match la {
-                                    Some(la) => {
-                                        let products = la.borrow_mut().get_products(products);
-                                        match products {
-                                            Ok(products) => {
-                                                let customer = exail.get_customer();
-                                                // we can safely unwrap because at this point we're sure commercial is a Some()
-                                                let delivery = commercial.unwrap().borrow().deliver(customer.unwrap(), products, 0);
-                                                match delivery {
-                                                    Ok(money) => exail.money += money,
-                                                    Err(err) => println!("{}", err),
-                                                }
-                                            }
-                                            Err(err) => {
-                                                println!("{}", err)
-                                            }
-                                        }
-                                    }
-                                    None =>{
-                                        println!("Can't deliver because no LogisticsAgent available")
-                                    }
-                                }
-                            }
-                            */
                         }
                         MyCommand::ProspectSupplier => {
                             let pm = exail.get_purchasing_manager();

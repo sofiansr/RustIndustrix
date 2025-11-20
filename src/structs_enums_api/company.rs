@@ -707,7 +707,14 @@ impl fmt::Display for Company {
             }
         }
         println!("{}", format!("{} suppliers, {} with components, {} components available to buy", self.suppliers.len(), total_suppliers_free, total_components_available).b_blue());
-        println!("{}", format!("{} customers", self.customers.len()).black());
+        
+        let mut total_customer_with_order = 0;
+        for customer in &self.customers{
+            if let Some(_) = *customer.order.borrow(){
+                total_customer_with_order+=1;
+            }
+        }
+        println!("{}", format!("{} customers, {} with order", self.customers.len(), total_customer_with_order).black());
 
         print!("{}", format!("{} profiles : ", self.profiles.len()).yellow());
         for profile in &self.profiles{
