@@ -226,7 +226,7 @@ fn main() -> Result<()> {
             ]},
         storages:Vec::new(),
         customers: Vec::new(),
-        suppliers: Vec::new(),
+        suppliers: RefCell::new(Vec::new()),
         months_passed: 0,
     };
     exail.buildings[0].workers.push(exail.workers[0].clone());

@@ -14,7 +14,7 @@ pub struct Company {
     pub profiles: Vec<Profile>,     // for HR
     pub workers: Vec<Rc<RefCell<Worker>>>,
     pub customers: Vec<Customer>,
-    pub suppliers: Vec<Supplier>,
+    pub suppliers: RefCell<Vec<Rc<RefCell<Supplier>>>>,
     pub months_passed: usize,
 }
 
@@ -71,7 +71,7 @@ impl Company {
                                 match pm.status{
                                     PurchasingManagerStatus::ProspectSupplier => {
                                         let supplier = pm.prospect();
-                                        self.suppliers.push(supplier);
+                                        self.suppliers.borrow_mut().push(Rc::new(RefCell::new(supplier)));
                                     }
                                     PurchasingManagerStatus::BuyComponents(quantity_wanted) => {
                                         let eligible_supplier = self.get_supplier(quantity_wanted);
@@ -86,17 +86,9 @@ impl Company {
                                                 }
                                             }
                                         }
-                                        
-
-
-
                                     }
                                     _ => {}
                                 }
-
-
-
-
                                 pm.status = PurchasingManagerStatus::Free;
                             }
                         }
@@ -422,16 +414,16 @@ impl Company {
         }
         false
     }
-    pub fn get_supplier(&self, quantity_wanted: usize) -> Option<&Supplier> {
+    pub fn get_supplier(&self, quantity_wanted: usize) -> Option<Rc<RefCell<Supplier>>> {
         let mut quantity = quantity_wanted;
         if quantity_wanted > SUPPLIER_MAX_COMPONENT {
             quantity = SUPPLIER_MAX_COMPONENT;
         }
-        for supplier in &self.suppliers {
-            if supplier.quantity_available < quantity_wanted {
+        for supplier in &*self.suppliers.borrow() {
+            if supplier.borrow().quantity_available < quantity_wanted {
                 continue;
             }
-            return Some(supplier);
+            return Some(supplier.clone());
         }
         None
     }
@@ -731,13 +723,13 @@ impl fmt::Display for Company {
 
         let mut total_suppliers_free = 0;
         let mut total_components_available = 0;
-        for supplier in &self.suppliers{
-            if supplier.quantity_available != 0{
+        for supplier in &*self.suppliers.borrow(){
+            if supplier.borrow().quantity_available != 0{
                 total_suppliers_free += 1;
-                total_components_available += supplier.quantity_available;
+                total_components_available += supplier.borrow().quantity_available;
             }
         }
-        println!("{}", format!("{} suppliers, {} with components, {} components available to buy", self.suppliers.len(), total_suppliers_free, total_components_available).b_blue());
+        println!("{}", format!("{} suppliers, {} with components, {} components available to buy", self.suppliers.borrow().len(), total_suppliers_free, total_components_available).b_blue());
         
         let mut total_customer_with_order = 0;
         for customer in &self.customers{
