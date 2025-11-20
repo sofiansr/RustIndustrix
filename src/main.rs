@@ -432,18 +432,50 @@ fn main() -> Result<()> {
                             }
                         }
                         MyCommand::ProspectSupplier => {
-                            let pm = exail.get_purchasing_manager();
-                            match &pm{
-                                Some(pm) =>{
-                                    if let WorkerEnum::PurchasingManager(pm) = &pm.borrow().job{
-                                        exail.suppliers.push(pm.prospect());
+                            let worker = exail.get_purchasing_manager();
+                            match worker {
+                                Some(worker) => {
+                                    let mut w = worker.borrow_mut();
+                                    if let WorkerEnum::PurchasingManager(pm) = &mut w.job {
+                                        pm.status = PurchasingManagerStatus::ProspectSupplier;
+                                        pm.busy_for = PURCHASING_MANAGER_PROSPECT_TIME;
                                     }
                                 }
                                 None => println!("No PurchasingManager available")
                             }
                         }
                         MyCommand::BuyComponents(string) => {
+                            let mut quantity_wanted = 0;
+                            match string {
+                                Some(string) => {
+                                    quantity_wanted = match string.parse() {
+                                        Ok(quantity) => quantity,
+                                        Err(_) => 11    // will trigger an err after
+                                    };
+                                }
+                                None => {}
+                            }
+                            let worker = exail.get_purchasing_manager();
+                            match worker {
+                                Some(worker) => {
+                                    let mut w = worker.borrow_mut();
+                                    if let WorkerEnum::PurchasingManager(pm) = &mut w.job {
+                                        pm.status = PurchasingManagerStatus::BuyComponents(quantity_wanted);
+                                        pm.busy_for = PURCHASING_MANAGER_BUY_TIME;
+                                    }
+                                }
+                                None => println!("No PurchasingManager available")
+                            }
+
+
+
+
+
+
+
+
                             // match-ception
+                            /*
                             match string {
                                 Some(string) => {
                                     let quantity_wanted = match string.parse() {
@@ -492,6 +524,7 @@ fn main() -> Result<()> {
                                 }
                                 None => println!("Please give how much components you want (<=10)"), // never reached
                             }
+                            */
                         }
                         MyCommand::StoreComponents =>{
 

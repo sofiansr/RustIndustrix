@@ -12,7 +12,7 @@ pub struct PurchasingManager {
 pub enum PurchasingManagerStatus{
     Free,
     ProspectSupplier,
-    BuyComponents
+    BuyComponents(usize),
 }
 
 

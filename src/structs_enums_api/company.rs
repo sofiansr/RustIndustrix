@@ -1,6 +1,6 @@
 use std::{fmt, rc::Rc, cell::RefCell};
 use crate::structs_enums_api::{
-    building::*, commercial::*, customer::{self, *}, human_resources::*, logistics_agent::*, marketing_manager::*, office_manager::*, production_agent::*, purchasing_manager::*, quality_manager::*, service_director::*, supplier::*, team_manager::*, worker::*
+    building::*, commercial::*, customer::{self, *}, human_resources::*, logistics_agent::*, marketing_manager::*, office_manager::*, production_agent::*, purchasing_manager::*, quality_manager::*, service_director::*, supplier::{self, *}, team_manager::*, worker::*
 };
 
 
@@ -67,7 +67,38 @@ impl Company {
                     WorkerEnum::PurchasingManager(pm) => {
                         if std::mem::discriminant(&pm.status) != std::mem::discriminant(&PurchasingManagerStatus::Free) && pm.busy_for > 0 {
                             pm.busy_for -= 1;
-                            if pm.busy_for == 0 { pm.status = PurchasingManagerStatus::Free; }
+                            if pm.busy_for == 0 {
+                                match pm.status{
+                                    PurchasingManagerStatus::ProspectSupplier => {
+                                        let supplier = pm.prospect();
+                                        self.suppliers.push(supplier);
+                                    }
+                                    PurchasingManagerStatus::BuyComponents(quantity_wanted) => {
+                                        let eligible_supplier = self.get_supplier(quantity_wanted);
+                                        let check_storage = self.can_store_components(quantity_wanted);
+                                        if check_storage{
+                                            match eligible_supplier{
+                                                Some(supplier) => {
+                                                    //let result = pm.buy(quantity_wanted, supplier); // -10 components
+                                                }
+                                                None =>{
+
+                                                }
+                                            }
+                                        }
+                                        
+
+
+
+                                    }
+                                    _ => {}
+                                }
+
+
+
+
+                                pm.status = PurchasingManagerStatus::Free;
+                            }
                         }
                     }
                     WorkerEnum::LogisticsAgent(la) => {
@@ -391,12 +422,12 @@ impl Company {
         }
         false
     }
-    pub fn get_supplier(&mut self, quantity_wanted: usize) -> Option<&mut Supplier> {
+    pub fn get_supplier(&self, quantity_wanted: usize) -> Option<&Supplier> {
         let mut quantity = quantity_wanted;
         if quantity_wanted > SUPPLIER_MAX_COMPONENT {
             quantity = SUPPLIER_MAX_COMPONENT;
         }
-        for supplier in &mut self.suppliers {
+        for supplier in &self.suppliers {
             if supplier.quantity_available < quantity_wanted {
                 continue;
             }
