@@ -1,11 +1,25 @@
 use std::fmt;
-
+use std::cell::RefCell;
 
 
 #[derive(Debug, Clone)]
 pub struct Customer {
     pub id: usize,
-    pub order: Option<Order>, // a client can have either no order or one order
+    pub order: RefCell<Option<Order>>, // a client can have either no order or one order
+}
+
+impl Customer {
+    pub fn set_order(&self, order: Order) {
+        *self.order.borrow_mut() = Some(order);
+    }
+
+    pub fn get_order_copy(&self) -> Option<Order> {
+        self.order.borrow().clone()
+    }
+
+    pub fn clear_order(&self) {
+        *self.order.borrow_mut() = None;
+    }
 }
 
 //1 seul type de compo
@@ -24,11 +38,11 @@ impl Customer {
     pub fn new(id:usize) -> Customer {
         Customer {
             id,
-            order: None,
+            order: RefCell::new(None),
         }
     }
     pub fn new_order(&mut self, quantity: usize, start_time: usize, deadline: usize, price: usize) {
-        self.order = Some(Order {
+        *self.order.borrow_mut() = Some(Order {
             quantity,
             start_time,
             deadline,
@@ -66,8 +80,8 @@ impl fmt::Display for Order {
 impl fmt::Display for Customer {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let _ = write!(f, "Customer #{}, current order:\n", self.id);
-        match &self.order{
-            Some(a) => write!(f, "Quantity:{}, start time:{}, deadline:{}, price:{}", a.quantity, a.start_time, a.deadline, a.price),
+        match &*self.order.borrow() {
+            Some(order) => write!(f, "Quantity:{}, start time:{}, deadline:{}, price:{}", order.quantity, order.start_time, order.deadline, order.price),
             None => write!(f, "No order")
         }
     }

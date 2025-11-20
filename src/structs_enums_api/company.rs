@@ -1,20 +1,6 @@
 use std::{fmt, rc::Rc, cell::RefCell};
 use crate::structs_enums_api::{
-    service_director::*,
-    team_manager::*,
-    purchasing_manager::*,
-    logistics_agent::*,
-    production_agent::*,
-    quality_manager::*,
-    human_resources::*,
-    office_manager::*,
-    commercial::*,
-    marketing_manager::*,
-
-    customer::*,
-    building::*,
-    worker::*,
-    supplier::*,
+    building::*, commercial::*, customer::{self, *}, human_resources::*, logistics_agent::*, marketing_manager::*, office_manager::*, production_agent::*, purchasing_manager::*, quality_manager::*, service_director::*, supplier::*, team_manager::*, worker::*
 };
 
 
@@ -266,29 +252,20 @@ impl Company {
         None
     }
 
-    pub fn get_free_customer(&mut self) -> Option<&mut Customer> {
-        for customer in &mut self.customers {
-            match &customer.order {
-                Some(_) => continue,
-                None => {
-                    let mut oui = customer;
-                    return Some(oui);
-                }
+    pub fn get_free_customer(&self) -> Option<&Customer> {
+        for customer in &self.customers {
+            if let None = customer.get_order_copy() {
+                return Some(customer);
             }
         }
         None
     }
+
     pub fn get_customer(&mut self) -> Option<&mut Customer> {
         // get a customer with an awaiting order
         for customer in &mut self.customers {
-            match &customer.order {
-                Some(_) => {
-                    let mut oui = customer;
-                    return Some(oui);
-                }
-                None => {
-                    continue;
-                }
+            if let Some(_) = customer.get_order_copy() {
+                return Some(customer);
             }
         }
         None

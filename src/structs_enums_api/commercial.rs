@@ -30,7 +30,8 @@ impl Commercial {
     pub fn prospect(&self) -> Customer {
         Customer::new(1)
     }
-    pub fn sell(&self, customer: &mut Customer, start_time: usize) {
+
+    pub fn sell(&self, customer: &Customer, start_time: usize) {
         let quantity = rand::thread_rng().gen_range(1..11);
         let deadline = rand::thread_rng().gen_range(6..25);
         let commande = Order {
@@ -39,18 +40,20 @@ impl Commercial {
             deadline: deadline,
             price: PRODUCT_PRICE as usize * quantity,
         };
-        customer.order = Some(commande);
+
+        customer.set_order(commande);
     }
-    pub fn deliver(&self, customer: &mut Customer, products: usize, time:usize) -> Result<isize,String>{
-        if let Some(order) = &customer.order{
-            if time>time+order.deadline{
+
+    pub fn deliver(&self, customer: &Customer, products: usize, time:usize) -> Result<isize,String>{
+        if let Some(order) = customer.get_order_copy() {
+            if time > time + order.deadline {
                 return Err("Deadline exceeded".to_string());
             }
             if products < order.quantity{
                 return Err(format!("Not enough products (expected {}, found {})", order.quantity, products).to_string());
             }
             let money = order.price;
-            customer.order = None;
+            customer.clear_order();
             Ok(money as isize)
         }
         else{
