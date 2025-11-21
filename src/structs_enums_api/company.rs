@@ -79,10 +79,24 @@ impl Company {
                                         if check_storage{
                                             match eligible_supplier{
                                                 Some(supplier) => {
-                                                    //let result = pm.buy(quantity_wanted, supplier); // -10 components
+                                                    let result = pm.buy(quantity_wanted, &mut supplier.borrow_mut()); // -10 components
+                                                    match result{
+                                                        Ok(components) =>{
+                                                            let storage_try = self.store_components(components);
+                                                            match storage_try{
+                                                                Ok(_) => {
+                                                                    // buy and store opperation sucess
+                                                                    // self.buy(COMPONENT_PRICE*quantity_wanted as isize);
+                                                                    self.money -= COMPONENT_PRICE*quantity_wanted as isize;
+                                                                }
+                                                                Err(err) => println!("{}", err),
+                                                            }
+                                                        }
+                                                        Err(err) => println!("{}", err)
+                                                    }
                                                 }
                                                 None =>{
-
+                                                    println!("No suppliers available");
                                                 }
                                             }
                                         }
@@ -363,8 +377,21 @@ impl Company {
         Err("No products in any storage".to_string())
     }
     pub fn store_components(&self, quantity: usize) -> Result<(), String> {
-        for worker in &self.workers {
-            let worker_borrow = worker.borrow_mut();
+        /* */
+        for storage in &self.storages {
+            if storage.borrow().storage_left<quantity 
+                || storage.borrow().components + quantity > STORAGE_MAXIMUM_SPACE
+                || storage.borrow().products + quantity > STORAGE_MAXIMUM_SPACE{
+                    return Err("Not enough space".to_string());
+                }
+                storage.borrow_mut().components += quantity;
+                storage.borrow_mut().storage_left -= quantity;
+                return Ok(());
+        }
+        return Err("No storage".to_string());
+            /*
+            let worker_borrow = worker.borrow_mut();            // aaaaaaaaaaaaaaa
+            // passer par les storage plutot que worker, je pense que c'est la boucle de tous les workers pour le mois qui fait crash
             match &worker_borrow.job {
                 WorkerEnum::LogisticsAgent(la) => {
                     match la.store(quantity, 0) {
@@ -389,6 +416,7 @@ impl Company {
             }
         }
         Err("Not enough space in storages".to_string())
+        */
     }
     pub fn store_products(&self, quantity: usize) -> Result<(), String> {
         for worker in &self.workers {

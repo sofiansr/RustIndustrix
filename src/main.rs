@@ -460,71 +460,18 @@ fn main() -> Result<()> {
                                 Some(worker) => {
                                     let mut w = worker.borrow_mut();
                                     if let WorkerEnum::PurchasingManager(pm) = &mut w.job {
-                                        pm.status = PurchasingManagerStatus::BuyComponents(quantity_wanted);
-                                        pm.busy_for = PURCHASING_MANAGER_BUY_TIME;
+                                        let eligible_supplier = exail.get_supplier(quantity_wanted);
+                                        match eligible_supplier{
+                                            Some(_)=>{
+                                                pm.status = PurchasingManagerStatus::BuyComponents(quantity_wanted);
+                                                pm.busy_for = PURCHASING_MANAGER_BUY_TIME;
+                                            }
+                                            None => println!("No suppliers available")
+                                        }                                        
                                     }
                                 }
                                 None => println!("No PurchasingManager available")
                             }
-
-
-
-
-
-
-
-
-                            // match-ception
-                            /*
-                            match string {
-                                Some(string) => {
-                                    let quantity_wanted = match string.parse() {
-                                        Ok(quantity) => quantity,
-                                        Err(_) => 11    // will trigger an err after
-                                    };
-                                    let check_storage = exail.can_store_components(quantity_wanted);
-                                    let pm = exail.get_purchasing_manager();
-                                    match &pm {
-                                        Some(pm) => {
-                                            if let WorkerEnum::PurchasingManager(pm) = &pm.borrow().job{
-                                                let eligible_supplier = exail.get_supplier(quantity_wanted);                                                
-                                                match eligible_supplier {
-                                                    Some(supplier) => {
-                                                        if check_storage{   // fixed with that i guess... WIP
-                                                            let result = pm.buy(quantity_wanted, supplier); // -10 components
-                                                            match result{
-                                                                Ok(quantity) => {
-                                                                    
-                                                                    let storage_try = exail.store_components(quantity); // can fail if not enough storage
-                                                                    match storage_try{
-                                                                        Ok(_) => {
-                                                                            // buy and store opperation sucess      // if so, supplier still lose 10 components
-                                                                            exail.buy(COMPONENT_PRICE*quantity_wanted as isize);
-                                                                        }
-                                                                        Err(err) => println!("{}", err),
-                                                                    }
-                                                                }
-                                                                Err(err) => {
-                                                                    println!("{}", err)
-                                                                }
-                                                            }
-                                                        }
-                                                        else{
-                                                            println!("ERROR: not enough space in storages");
-                                                        }
-                                                    }
-                                                    None =>{
-                                                        println!("No suppliers available for this amount of components")
-                                                    }
-                                                }
-                                            } // ---
-                                        }
-                                        None => println!("No PurchasingManager available"),
-                                    }
-                                }
-                                None => println!("Please give how much components you want (<=10)"), // never reached
-                            }
-                            */
                         }
                         MyCommand::StoreComponents =>{
 
