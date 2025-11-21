@@ -510,6 +510,52 @@ fn main() -> Result<()> {
                             */
                         }
                         MyCommand::RentOffice(string) =>{
+                            let worker = exail.get_office_manager();
+                            match worker {
+                                Some(worker) => {
+                                    let mut w = worker.borrow_mut();
+                                    if let WorkerEnum::OfficeManager(om) = &mut w.job {
+                                        match string{
+                                            Some(string) =>{
+                                                let mut money = 0;
+                                                let building_category_wanted = match string.as_str(){
+                                                    "Office" =>{
+                                                        //let office = Building::new(BuildingCategory::Office, false, Vec::new(), OFFICE_SPACE_PER_WORKER, OFFICE_MATERIAL_PER_WORKER, 1, OFFICE_MENSUAL_COST, OFFICE_ONESHOT_COST);
+                                                        money = OFFICE_MENSUAL_COST;
+                                                        Ok(BuildingCategory::Office)
+                                                    }
+                                                    "Workshop" =>{
+                                                        money = WORKSHOP_MENSUAL_COST;
+                                                        Ok(BuildingCategory::Workshop)
+                                                    }
+                                                    "Storage" =>{
+                                                        money = STORAGE_MENSUAL_COST;
+                                                        Ok(BuildingCategory::Storage(None))
+                                                    }
+                                                    _ =>{
+                                                        Err("Invalid building".to_string())
+                                                    }
+                                                };
+                                                if money as isize > exail.money{
+                                                    println!("You don't have enough money to rent this building");
+                                                }
+                                                else if let Ok(build) = building_category_wanted{
+                                                    om.status = OfficeManagerStatus::RentOffice(build);
+                                                    om.busy_for = OFFICE_MANAGER_RENT_TIME;
+                                                }
+                                                else if let Err(err) = building_category_wanted{
+                                                    println!("{}", err);
+                                                }
+                                            }
+                                            None =>{
+                                                println!("Please give the building you want (Office/Workshop/Storage)")     // never reached 
+                                            }
+                                        }
+                                    }
+                                }
+                                None => println!("No PurchasingManager available")
+                            }
+                            /*
                             let om = exail.get_office_manager();
                             match &om{
                                 Some(om) =>{
@@ -559,8 +605,50 @@ fn main() -> Result<()> {
                                 }
                                 None => println!("No OfficeManager available")
                             }
+                            */
                         }
                         MyCommand::FurnishOffice(string) =>{
+                            let worker = exail.get_office_manager();
+                            match worker {
+                                Some(worker) => {
+                                    let mut w = worker.borrow_mut();
+                                    if let WorkerEnum::OfficeManager(om) = &mut w.job {
+                                        match string{
+                                            Some(string) =>{                                            
+                                                let building_category_wanted = match string.as_str(){
+                                                    "Office" =>{
+                                                        //let office = Building::new(BuildingCategory::Office, false, Vec::new(), OFFICE_SPACE_PER_WORKER, OFFICE_MATERIAL_PER_WORKER, 1, OFFICE_MENSUAL_COST, OFFICE_ONESHOT_COST);
+                                                        Ok(BuildingCategory::Office)
+                                                    }
+                                                    "Workshop" =>{
+                                                        Ok(BuildingCategory::Workshop)
+                                                    }
+                                                    "Storage" =>{
+                                                        Ok(BuildingCategory::Storage(None))
+                                                    }
+                                                    _ =>{
+                                                        Err("Invalid building".to_string())
+                                                    }
+                                                };
+                                                if let Ok(build) = building_category_wanted{
+                                                    om.status = OfficeManagerStatus::FurnishOffice(build);
+                                                    om.busy_for = OFFICE_MANAGER_FURNISH_TIME;
+                                                }
+                                                else if let Err(err) = building_category_wanted{
+                                                    println!("{}", err);
+                                                }
+                                            }
+                                            None =>{
+                                                println!("Please give the building you want (Office/Workshop/Storage)")     // never reached 
+                                            }
+                                        }
+                                    }
+                                }
+                                None => println!("No PurchasingManager available")
+                            }
+
+
+                            /* 
                             let om = exail.get_office_manager();
                             match &om{
                                 Some(om) =>{
@@ -618,6 +706,7 @@ fn main() -> Result<()> {
                                 }
                                 None => println!("No OfficeManager available")
                             }
+                            */
                         }
                         MyCommand::ProspectProfiles(string) =>{
                             let hr = exail.get_human_resources();

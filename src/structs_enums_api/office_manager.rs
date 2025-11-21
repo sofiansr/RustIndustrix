@@ -11,8 +11,8 @@ pub struct OfficeManager {
 #[derive(Debug, Clone)]
 pub enum OfficeManagerStatus{
     Free,
-    RentOffice,
-    FurnishOffice,
+    RentOffice(BuildingCategory),
+    FurnishOffice(BuildingCategory),
 }
 
 
@@ -27,7 +27,7 @@ impl OfficeManager{
                 }
                 *money -= OFFICE_MENSUAL_COST as isize;
                 Ok(Building::new(
-                    office_type,
+                    BuildingCategory::Office,
                     false,
                     Vec::new(),
                     20 * OPENSPACE_SPACE_PER_WORKER + 4 * OFFICE_SPACE_PER_WORKER,
@@ -46,7 +46,7 @@ impl OfficeManager{
                 }
                 *money -= WORKSHOP_MENSUAL_COST as isize;
                 Ok(Building::new(
-                    office_type,
+                    BuildingCategory::Workshop,
                     false,
                     Vec::new(),
                     4 * WORKSHOP_SPACE_PER_WORKER,

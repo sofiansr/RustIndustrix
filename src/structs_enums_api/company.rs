@@ -1,6 +1,6 @@
 use std::{fmt, rc::Rc, cell::RefCell};
 use crate::structs_enums_api::{
-    building::*, commercial::*, customer::{self, *}, human_resources::*, logistics_agent::*, marketing_manager::*, office_manager::*, production_agent::{self, *}, purchasing_manager::*, quality_manager::*, service_director::*, supplier::{self, *}, team_manager::*, worker::*
+    building::{self, *}, commercial::*, customer::{self, *}, human_resources::*, logistics_agent::*, marketing_manager::*, office_manager::*, production_agent::{self, *}, purchasing_manager::*, quality_manager::*, service_director::*, supplier::{self, *}, team_manager::*, worker::*
 };
 
 
@@ -156,7 +156,53 @@ impl Company {
                     WorkerEnum::OfficeManager(om) => {
                         if std::mem::discriminant(&om.status) != std::mem::discriminant(&OfficeManagerStatus::Free) && om.busy_for > 0 {
                             om.busy_for -= 1;
-                            if om.busy_for == 0 { om.status = OfficeManagerStatus::Free; }
+                            if om.busy_for == 0 {
+                                match &om.status{
+                                    OfficeManagerStatus::RentOffice(office_wanted) =>{
+                                        let office = om.rent(office_wanted.clone(), &mut self.money);
+                                        match office{
+                                            Ok(building) =>{
+                                                self.monthly_costs+=building.mensual_cost;
+                                                if let BuildingCategory::Storage(ref storage) = building.category{
+                                                    self.storages.push(storage.clone().unwrap());
+                                                    // note that this storage can't store things because it's not furnished (logical)
+                                                }
+                                                self.buildings.push(building);
+                                                om.status = OfficeManagerStatus::Free;
+                                            }
+                                            Err(err) =>{
+                                                println!("{}", err)
+                                            }
+                                        }
+                                    }
+                                    OfficeManagerStatus::FurnishOffice(building_category_wanted) =>{
+                                        let mut found = false;
+                                        for building in &mut self.buildings{
+                                            if std::mem::discriminant(&building.category) == std::mem::discriminant(building_category_wanted){
+                                                if !building.is_furnished{
+                                                    let result = om.furnish(building, &mut self.money);
+                                                    match result{
+                                                        Ok(_) => {
+                                                            found = true;
+                                                            om.status = OfficeManagerStatus::Free;
+                                                            break
+                                                        },
+                                                        Err(err) => {
+                                                            println!("{}", err);
+                                                            break
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        if !found{
+                                            println!("No unfurnished Building for your input");
+                                        }
+                                    }
+                                    _ =>{}
+                                }
+                                
+                            }
                         }
                     }
                     WorkerEnum::Commercial(c) => {
