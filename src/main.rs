@@ -480,6 +480,18 @@ fn main() -> Result<()> {
 
                         }
                         MyCommand::ProduceProduct =>{
+                            let worker = exail.get_production_agent();
+                            match worker {
+                                Some(worker) => {
+                                    let mut w = worker.borrow_mut();
+                                    if let WorkerEnum::ProductionAgent(pa) = &mut w.job {
+                                        pa.status = ProductionAgentStatus::ProduceProduct;
+                                        pa.busy_for = PRODUCTION_AGENT_PRODUCE_TIME;
+                                    }
+                                }
+                                None => println!("No PurchasingManager available")
+                            }
+                            /*
                             let pa = exail.get_production_agent();
                             match &pa{
                                 Some(pa) =>{
@@ -495,6 +507,7 @@ fn main() -> Result<()> {
                                 }
                                 None => println!("No ProductionAgent available")
                             }
+                            */
                         }
                         MyCommand::RentOffice(string) =>{
                             let om = exail.get_office_manager();
@@ -723,8 +736,8 @@ fn main() -> Result<()> {
                         }
                         MyCommand::NextMonth =>{
                             //exail.months_passed+=1;
-                            exail.next_month();
                             print!("\x1B[2J\x1B[1;1H"); // "clear" screen
+                            exail.next_month();                            
                             println!("{}", exail);
                         }
                         MyCommand::Exit =>{

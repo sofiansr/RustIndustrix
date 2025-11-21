@@ -1,6 +1,6 @@
 use std::{fmt, rc::Rc, cell::RefCell};
 use crate::structs_enums_api::{
-    building::*, commercial::*, customer::{self, *}, human_resources::*, logistics_agent::*, marketing_manager::*, office_manager::*, production_agent::*, purchasing_manager::*, quality_manager::*, service_director::*, supplier::{self, *}, team_manager::*, worker::*
+    building::*, commercial::*, customer::{self, *}, human_resources::*, logistics_agent::*, marketing_manager::*, office_manager::*, production_agent::{self, *}, purchasing_manager::*, quality_manager::*, service_director::*, supplier::{self, *}, team_manager::*, worker::*
 };
 
 
@@ -114,9 +114,31 @@ impl Company {
                         }
                     }
                     WorkerEnum::ProductionAgent(pa) => {
-                        if std::mem::discriminant(&pa.status) != std::mem::discriminant(&ProductionAgentStatus::Free) && pa.busy_for > 0 {
-                            pa.busy_for -= 1;
-                            if pa.busy_for == 0 { pa.status = ProductionAgentStatus::Free; }
+                        if std::mem::discriminant(&pa.status) != std::mem::discriminant(&ProductionAgentStatus::Free) && pa.busy_for >= 0 {
+                            if pa.busy_for == 0 {
+                                let check= self.can_store_products(1);
+                                if check{
+                                    let product = pa.produce(PRODUCTION_AGENT_COMPONENTS_NEEDED);
+                                    match product{
+                                        Ok(product) =>{
+                                            let storage_try = self.store_products(product);
+                                            match storage_try{
+                                                Ok(_) => {
+                                                    pa.status = ProductionAgentStatus::Free;
+                                                }
+                                                Err(err) => println!("{}", err),
+                                            }
+                                        }
+                                        Err(err) => print!("{}", err)
+                                    }
+                                }
+                                else{
+                                    println!("WARNING: ProductionAgent can't store his product. He'll stay busy until enough storage is available")
+                                }
+                            }
+                            else{
+                                pa.busy_for -= 1;
+                            }
                         }
                     }
                     WorkerEnum::QualityManager(qm) => {
@@ -437,6 +459,15 @@ impl Company {
         for storage in &self.storages {
             let st = storage.borrow();
             if st.storage_left >= quantity && st.components + quantity <= STORAGE_MAXIMUM_SPACE {
+                return true;
+            }
+        }
+        false
+    }
+    pub fn can_store_products(&self, quantity: usize) -> bool {
+        for storage in &self.storages {
+            let st = storage.borrow();
+            if st.storage_left >= quantity && st.products + quantity <= STORAGE_MAXIMUM_SPACE {
                 return true;
             }
         }
