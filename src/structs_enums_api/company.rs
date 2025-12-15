@@ -45,6 +45,7 @@ impl Company {
         self.months_passed += 1;
         self.money -= self.monthly_costs as isize;
         let mut total_salaries = 0.0;
+        let mut to_hire_lst: Vec<Rc<RefCell<Worker>>> = Vec::new(); // Rc::new(RefCell::new(worker))
         for worker in &self.workers{
             total_salaries += worker.borrow().salary;
             {
@@ -150,7 +151,49 @@ impl Company {
                     WorkerEnum::HumanResources(hr) => {
                         if std::mem::discriminant(&hr.status) != std::mem::discriminant(&HumanResourcesStatus::Free) && hr.busy_for > 0 {
                             hr.busy_for -= 1;
-                            if hr.busy_for == 0 { hr.status = HumanResourcesStatus::Free; }
+                            if hr.busy_for == 0 {
+                                match &hr.status{
+                                    HumanResourcesStatus::ProspectProfiles(profiles_wanted)=>{
+                                        let profiles = hr.prospect_new(profiles_wanted.to_vec());
+                                        match profiles{
+                                            Ok(profiles) =>{
+                                                self.profiles.extend(profiles);
+                                                hr.status = HumanResourcesStatus::Free;
+                                            }
+                                            Err(err) => println!("{}", err)
+                                        }
+                                    }
+                                    HumanResourcesStatus::HireProfile(profile) =>{
+                                        let worker = hr.hire_new(profile, &self.buildings); // panic
+                                        match worker{
+                                            Ok(worker) =>{
+                                                // self.workers.push(Rc::new(RefCell::new(worker)));
+                                                to_hire_lst.push(Rc::new(RefCell::new(worker)))
+                                            }
+                                            Err(err) =>{
+                                                println!("{}",err)
+                                            }
+                                        }
+                                    }
+                                    _ => {}
+                                }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                hr.status = HumanResourcesStatus::Free;
+                            }
                         }
                     }
                     WorkerEnum::OfficeManager(om) => {
@@ -275,6 +318,26 @@ impl Company {
                 }
             }
         }
+        for worker in &to_hire_lst{
+            let test = self.attribute_worker_to_office(worker.clone());
+            match test{
+                Ok(_) => {
+                    // removing that profile from Company list
+                    let mut indexx = 0;
+                    for (index, profile) in self.profiles.iter().enumerate(){
+                        if profile.potential_job == worker.borrow().job{
+                            indexx = index+1;
+                            break;
+                        }
+                    }
+                    if indexx != 0{
+                        self.profiles.remove(indexx-1);
+                    }                    
+                }
+                Err(err) => println!("{}", err)
+            }
+        }
+        self.workers.extend(to_hire_lst);
         //self.money = total_salaries - (self.money as f32);
     }
 
@@ -366,24 +429,24 @@ impl Company {
         }
         None
     }
-    pub fn get_marketing_manager(&self) -> Option<Rc<RefCell<MarketingManager>>> {
+    pub fn get_marketing_manager(&self) -> Option<Rc<RefCell<Worker>>> {
         for worker in &self.workers {
             if let WorkerEnum::MarketingManager(mm) = &worker.borrow().job {
                 if std::mem::discriminant(&mm.status) != std::mem::discriminant(&MarketingManagerStatus::Free) {
                     continue;
                 }
-                return Some(Rc::new(RefCell::new(mm.clone())));
+                return Some(worker.clone());
             }
         }
         None
     }
-    pub fn get_human_resources(&self) -> Option<Rc<RefCell<HumanResources>>> {
+    pub fn get_human_resources(&self) -> Option<Rc<RefCell<Worker>>> {
         for worker in &self.workers {
             if let WorkerEnum::HumanResources(hr) = &worker.borrow().job {
                 if std::mem::discriminant(&hr.status) != std::mem::discriminant(&HumanResourcesStatus::Free) {
                     continue;
                 }
-                return Some(Rc::new(RefCell::new(hr.clone())));
+                return Some(worker.clone());
             }
         }
         None
@@ -534,16 +597,16 @@ impl Company {
     }
     pub fn get_profile(&self, string: String) -> Option<(&Profile, usize)>{
         let worker_wanted = match string.as_str(){
-            "TeamManager" => Profile{potential_job:WorkerEnum::TeamManager(TeamManager { status: TeamManagerStatus::Free, busy_for: 0, services: Vec::new(), under_team:Vec::new()})},
-            "ServiceDirector" => Profile{potential_job:WorkerEnum::ServiceDirector(ServiceDirector { status: ServiceDirectorStatus::Free, busy_for: 0, services: Vec::new()})},
-            "PurchasingManager" => Profile{potential_job:WorkerEnum::PurchasingManager(PurchasingManager { status: PurchasingManagerStatus::Free, busy_for: 0})},
-            "LogisticsAgent" => Profile{potential_job:WorkerEnum::LogisticsAgent(LogisticsAgent { status: LogisticsAgentStatus::Free, busy_for: 0, storage:None})},
-            "ProductionAgent" => Profile{potential_job:WorkerEnum::ProductionAgent(ProductionAgent { status: ProductionAgentStatus::Free, busy_for: 0})},
-            "QualityManager" => Profile{potential_job:WorkerEnum::QualityManager(QualityManager { status: QualityManagerStatus::Free, busy_for: 0})},
-            "HumanResources" => Profile{potential_job:WorkerEnum::HumanResources(HumanResources { status: HumanResourcesStatus::Free, busy_for: 0})},
-            "OfficeManager" => Profile{potential_job:WorkerEnum::OfficeManager(OfficeManager { status: OfficeManagerStatus::Free, busy_for: 0})},
-            "Commercial" => Profile{potential_job:WorkerEnum::Commercial(Commercial { status: CommercialStatus::Free, busy_for: 0})},
-            "MarketingManager" => Profile{potential_job:WorkerEnum::MarketingManager(MarketingManager { status: MarketingManagerStatus::Free, busy_for: 0})},
+            "TeamManager" => Profile{potential_job:Job::TeamManager},
+            "ServiceDirector" => Profile{potential_job:Job::ServiceDirector},
+            "PurchasingManager" => Profile{potential_job:Job::PurchasingManager},
+            "LogisticsAgent" => Profile{potential_job:Job::LogisticsAgent},
+            "ProductionAgent" => Profile{potential_job:Job::ProductionAgent},
+            "QualityManager" => Profile{potential_job:Job::QualityManager},
+            "HumanResources" => Profile{potential_job:Job::HumanResources},
+            "OfficeManager" => Profile{potential_job:Job::OfficeManager},
+            "Commercial" => Profile{potential_job:Job::Commercial},
+            "MarketingManager" => Profile{potential_job:Job::MarketingManager},
             _ => {
                 println!("One of the job provided is invalid");
                 return None;
@@ -803,7 +866,7 @@ impl fmt::Display for Company {
                 WorkerEnum::Commercial(c) => {
                     total_commercials += 1;
                     if std::mem::discriminant(&c.status) == std::mem::discriminant(&CommercialStatus::Free) {
-                        println!("comp {:?}", c);
+                        //println!("comp {:?}", c);
                         total_free_commercials += 1;
                     }
                 }

@@ -53,6 +53,20 @@ pub enum JobCategory {
     Technician,
 }
 
+#[derive(Debug, Clone)]
+pub enum Job{
+    ServiceDirector,
+    TeamManager,
+    PurchasingManager,
+    LogisticsAgent,
+    ProductionAgent,
+    QualityManager,
+    HumanResources,
+    OfficeManager,
+    Commercial,
+    MarketingManager,
+}
+
 
 
 // Worker CONSTS ------------------------------------------------------
@@ -106,6 +120,44 @@ impl Worker {
         };
         Worker {
             job: metier,
+            category: categorry,
+            id,
+            salary: salalary,
+        }
+    }
+    pub fn new_new(id: usize, metier: Job) -> Worker {
+        let salalary = match metier {
+            Job::ServiceDirector => SERVICE_DIRECTOR_SALARY,
+            Job::TeamManager => TEAM_MANAGER_SALARY,
+            Job::PurchasingManager => PURCHASING_MANAGER_SALARY,
+            Job::LogisticsAgent => LOGISTICS_AGENT_SALARY,
+            Job::ProductionAgent => PRODUCTION_AGENT_SALARY,
+            Job::QualityManager => QUALITY_MANAGER_SALARY,
+            Job::HumanResources => HUMAN_RESOURCES_SALARY,
+            Job::OfficeManager => OFFICE_MANAGER_SALARY,
+            Job::Commercial => COMMERCIAL_SALARY,
+            Job::MarketingManager => MARKETING_MANAGER_SALARY,
+        };
+        let categorry = match metier {
+            Job::ServiceDirector => JobCategory::Director,
+            Job::TeamManager | Job::PurchasingManager | Job::QualityManager
+            | Job::HumanResources | Job::OfficeManager | Job::Commercial | Job::MarketingManager => JobCategory::Executive,
+            Job::LogisticsAgent | Job::ProductionAgent => JobCategory::Technician,
+        };
+        let new = match metier{
+            Job::ServiceDirector => WorkerEnum::ServiceDirector(ServiceDirector { status: ServiceDirectorStatus::Free, busy_for: 0, services: Vec::new() }),
+            Job::TeamManager => WorkerEnum::TeamManager(TeamManager { status: TeamManagerStatus::Free, busy_for: 0, services: Vec::new(), under_team: Vec::new()}),
+            Job::PurchasingManager => WorkerEnum::PurchasingManager(PurchasingManager { status: PurchasingManagerStatus::Free, busy_for: 0}),
+            Job::LogisticsAgent => WorkerEnum::LogisticsAgent(LogisticsAgent { status: LogisticsAgentStatus::Free, busy_for: 0, storage:None}),
+            Job::ProductionAgent => WorkerEnum::ProductionAgent(ProductionAgent { status: ProductionAgentStatus::Free, busy_for: 0}),
+            Job::QualityManager => WorkerEnum::QualityManager(QualityManager { status: QualityManagerStatus::Free, busy_for: 0}),
+            Job::HumanResources => WorkerEnum::HumanResources(HumanResources { status: HumanResourcesStatus::Free, busy_for: 0}),
+            Job::OfficeManager => WorkerEnum::OfficeManager(OfficeManager { status: OfficeManagerStatus::Free, busy_for: 0}),
+            Job::Commercial => WorkerEnum::Commercial(Commercial { status: CommercialStatus::Free, busy_for: 0}),
+            Job::MarketingManager => WorkerEnum::MarketingManager(MarketingManager { status: MarketingManagerStatus::Free, busy_for: 0}),
+        };
+        Worker {
+            job: new,
             category: categorry,
             id,
             salary: salalary,

@@ -278,17 +278,21 @@ fn main() -> Result<()> {
                 busy_for: 0,
             }),
         ];
-        let profiles_wanted = hr.borrow().prospect(lst_profiles_wanted);
-        let mut lst: Vec<Rc<RefCell<Worker>>> = Vec::new();
-        let mut lst2: Vec<Profile> = Vec::new();
-        for profile in profiles_wanted.unwrap() {
-            let tmp = hr.borrow().hire(&profile, &exail.buildings).unwrap();
-            lst2.push(profile);
-            lst.push(Rc::new(RefCell::new(tmp)));
-        }
-        exail.workers.extend(lst); // or append(&mut lst)
-        exail.profiles.extend(lst2);
-        // crash if try to use hr after this line
+        #[cfg(FALSE)]
+        if let WorkerEnum::HumanResources(hr) = &hr.borrow().job{
+            let profiles_wanted = hr.prospect(lst_profiles_wanted);
+            let mut lst: Vec<Rc<RefCell<Worker>>> = Vec::new();
+            let mut lst2: Vec<Profile> = Vec::new();
+            for profile in profiles_wanted.unwrap() {
+                let tmp = hr.hire(&profile, &exail.buildings).unwrap();
+                lst2.push(profile);
+                lst.push(Rc::new(RefCell::new(tmp)));
+                exail.workers.extend(lst.clone()); // or append(&mut lst)
+                exail.profiles.extend(lst2.clone());
+                // crash if try to use hr after this line
+                // i'm cloning because it's debug and all of this will be deleted (21/11/2025)
+            }
+        }   
     }
 
     if let Some(om) = exail.get_office_manager() {
@@ -709,6 +713,76 @@ fn main() -> Result<()> {
                             */
                         }
                         MyCommand::ProspectProfiles(string) =>{
+                            let worker = exail.get_human_resources();
+                            match worker {
+                                Some(worker) => {
+                                    let mut w = worker.borrow_mut();
+                                    if let WorkerEnum::HumanResources(hr) = &mut w.job {
+                                        match string{
+                                            Some(string) =>{
+                                                let mut workers_wanted: Vec<Job> = Vec::new();
+                                                let str_lst:Vec<_> = string.split_whitespace().map(|s| s.to_string()).collect(); // ["Commercial", "Commercial", "Commercial"]
+                                                let mut error = false;
+                                                for str in str_lst{
+                                                    match str.as_str(){
+                                                        "TeamManager" =>{
+                                                            workers_wanted.push(Job::TeamManager);
+                                                        }
+                                                        "ServiceDirector" =>{
+                                                            workers_wanted.push(Job::ServiceDirector);
+                                                        }
+                                                        "PurchasingManager" =>{
+                                                            workers_wanted.push(Job::PurchasingManager);
+                                                        }
+                                                        "LogisticsAgent" =>{
+                                                            workers_wanted.push(Job::LogisticsAgent);
+                                                        }
+                                                        "ProductionAgent" =>{
+                                                            workers_wanted.push(Job::ProductionAgent);
+                                                        }
+                                                        "QualityManager" =>{
+                                                            workers_wanted.push(Job::QualityManager);
+                                                        }
+                                                        "HumanResources" =>{
+                                                            workers_wanted.push(Job::HumanResources);
+                                                        }
+                                                        "OfficeManager" =>{
+                                                            workers_wanted.push(Job::OfficeManager);
+                                                        }
+                                                        "Commercial" =>{
+                                                            workers_wanted.push(Job::Commercial);
+                                                        }
+                                                        "MarketingManager" =>{
+                                                            workers_wanted.push(Job::MarketingManager);
+                                                        }
+                                                        _ => {
+                                                            println!("One of the job provided is invalid");
+                                                            error = true;
+                                                            break
+                                                        }
+                                                    }
+                                                }
+                                                if !error{
+                                                    hr.status = HumanResourcesStatus::ProspectProfiles(workers_wanted);
+                                                    hr.busy_for = HUMAN_RESOURCES_PROSPECT_TIME;
+                                                }
+                                            }
+                                            None =>{
+                                                println!("Please provide between 1 and 3 jobs to hire")
+                                            }
+                                        }
+                                    }
+                                }
+                                None => println!("No HumanResources available")
+                            }
+
+
+
+                            
+
+
+
+                            /*
                             let hr = exail.get_human_resources();
                             match &hr{
                                 Some(hr)=>{
@@ -777,8 +851,71 @@ fn main() -> Result<()> {
                                     println!("No HumanResources available")
                                 }
                             }
+                            */
                         }
                         MyCommand::HireProfile(string) =>{
+                            let worker = exail.get_human_resources();
+                            match worker {
+                                Some(worker) => {
+                                    let mut w = worker.borrow_mut();
+                                    if let WorkerEnum::HumanResources(hr) = &mut w.job {
+                                        match string{
+                                            Some(string) =>{
+                                                let job = match string.as_str(){
+                                                    "TeamManager" => Some(Job::TeamManager),
+                                                    "ServiceDirector" => Some(Job::ServiceDirector),
+                                                    "PurchasingManager" => Some(Job::PurchasingManager),
+                                                    "LogisticsAgent" => Some(Job::LogisticsAgent),
+                                                    "ProductionAgent" => Some(Job::ProductionAgent),
+                                                    "QualityManager" => Some(Job::QualityManager),
+                                                    "HumanResources" => Some(Job::HumanResources),
+                                                    "OfficeManager" => Some(Job::OfficeManager),
+                                                    "Commercial" => Some(Job::Commercial),
+                                                    "MarketingManager" => Some(Job::MarketingManager),
+                                                    _ => {
+                                                        println!("One of the job provided is invalid");
+                                                        None
+                                                    }
+                                                };
+                                                match job{
+                                                    Some(job)=>{
+                                                        let check = exail.get_profile(string);
+                                                        match check{
+                                                            Some(oui) =>{
+                                                                hr.status = HumanResourcesStatus::HireProfile(oui.0.potential_job.clone());
+                                                                hr.busy_for = HUMAN_RESOURCES_HIRE_TIME;
+                                                            }
+                                                            None => {
+                                                                println!("This profile's Job is not in the Company's Profile list")
+                                                            }
+                                                        }
+                                                    }
+                                                    None =>{}
+                                                }
+
+                                                
+                                            }
+                                            None =>{
+
+                                            }
+                                        }
+                                        //hr.status = HumanResourcesStatus::HireProfile(());
+                                        //hr.busy_for = HUMAN_RESOURCES_HIRE_TIME;
+                                    }
+                                }
+                                None => println!("No HumanResources available")
+                            }
+
+
+
+
+
+
+
+
+
+
+                            /*
                             let hr = exail.get_human_resources();
                             match &hr{
                                 Some(hr)=>{
@@ -822,6 +959,7 @@ fn main() -> Result<()> {
                                     println!("No HumanResources available")
                                 }
                             }
+                            */
                         }
                         MyCommand::NextMonth =>{
                             //exail.months_passed+=1;
