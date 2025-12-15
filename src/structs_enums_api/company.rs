@@ -44,10 +44,10 @@ impl Company {
     pub fn next_month(&mut self) {
         self.months_passed += 1;
         self.money -= self.monthly_costs as isize;
-        let mut total_salaries = 0.0;
+        //let mut total_salaries = 0;
         let mut to_hire_lst: Vec<Rc<RefCell<Worker>>> = Vec::new(); // Rc::new(RefCell::new(worker))
         for worker in &self.workers{
-            total_salaries += worker.borrow().salary;
+            //total_salaries += worker.borrow().salary;
             {
                 let mut w = worker.borrow_mut();
                 match &mut w.job {
@@ -164,7 +164,7 @@ impl Company {
                                         }
                                     }
                                     HumanResourcesStatus::HireProfile(profile) =>{
-                                        let worker = hr.hire_new(profile, &self.buildings); // panic
+                                        let worker = hr.hire_new(profile, &self.buildings);
                                         match worker{
                                             Ok(worker) =>{
                                                 // self.workers.push(Rc::new(RefCell::new(worker)));
@@ -177,21 +177,6 @@ impl Company {
                                     }
                                     _ => {}
                                 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
                                 hr.status = HumanResourcesStatus::Free;
                             }
                         }
@@ -322,6 +307,7 @@ impl Company {
             let test = self.attribute_worker_to_office(worker.clone());
             match test{
                 Ok(_) => {
+                    self.monthly_costs += worker.borrow().salary;
                     // removing that profile from Company list
                     let mut indexx = 0;
                     for (index, profile) in self.profiles.iter().enumerate(){
@@ -338,7 +324,7 @@ impl Company {
             }
         }
         self.workers.extend(to_hire_lst);
-        //self.money = total_salaries - (self.money as f32);
+        //self.money = self.money - total_salaries as isize;
     }
 
     pub fn get_service_director(&self) -> Option<Rc<RefCell<Worker>>> {

@@ -207,7 +207,8 @@ fn main() -> Result<()> {
     // GAME START CONDITIONS
     let mut exail = Company {
         money: INITIAL_MONEY,
-        monthly_costs: (OFFICE_MENSUAL_COST+WORKSHOP_MENSUAL_COST+STORAGE_MENSUAL_COST) as usize,
+        monthly_costs: (OFFICE_MENSUAL_COST+WORKSHOP_MENSUAL_COST+STORAGE_MENSUAL_COST
+                        + PURCHASING_MANAGER_SALARY+LOGISTICS_AGENT_SALARY+PRODUCTION_AGENT_SALARY+HUMAN_RESOURCES_SALARY+COMMERCIAL_SALARY) as usize,
         buildings: {
             vec![
                 // Office::new(office, is_furnished, workers, space_per_worker, material_per_worker, mensual_space_cost, mensual_cost, one_shot_cost)
@@ -964,7 +965,18 @@ fn main() -> Result<()> {
                         MyCommand::NextMonth =>{
                             //exail.months_passed+=1;
                             print!("\x1B[2J\x1B[1;1H"); // "clear" screen
-                            exail.next_month();                            
+                            exail.next_month();
+                            if exail.money < 0{
+                                println!();
+                                println!("{}", format!("{}", "You lost !").red());
+                                println!("{}", format!("{}", "Your monthly expenses were higher than your balance, so you are now bankrupt").red());
+                                println!("{}", format!("{}", "Here is a recap of the progress made so far by your business :").red());
+                                println!("{}", exail);
+                                println!("{}", format!("{}", "Thanks for playing !").green());
+                                println!();
+                                println!("=================================================================");
+                                break
+                            }
                             println!("{}", exail);
                         }
                         MyCommand::Exit =>{

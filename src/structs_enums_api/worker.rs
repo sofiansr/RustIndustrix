@@ -21,7 +21,7 @@ pub struct Worker {
     pub job: WorkerEnum,
     pub category: JobCategory,
     pub id: usize,
-    pub salary: f32,
+    pub salary: usize,
 }
 
 #[derive(Debug, Clone)]
@@ -71,16 +71,16 @@ pub enum Job{
 
 // Worker CONSTS ------------------------------------------------------
 // SALARY
-pub const SERVICE_DIRECTOR_SALARY: f32 = 300.0;
-pub const TEAM_MANAGER_SALARY: f32 = 200.0;
-pub const PURCHASING_MANAGER_SALARY: f32 = 200.0;
-pub const LOGISTICS_AGENT_SALARY: f32 = 100.0;
-pub const PRODUCTION_AGENT_SALARY: f32 = 100.0;
-pub const QUALITY_MANAGER_SALARY: f32 = 200.0;
-pub const HUMAN_RESOURCES_SALARY: f32 = 200.0;
-pub const OFFICE_MANAGER_SALARY: f32 = 200.0;
-pub const COMMERCIAL_SALARY: f32 = 20.0;
-pub const MARKETING_MANAGER_SALARY: f32 = 200.0;
+pub const SERVICE_DIRECTOR_SALARY: usize = 300;
+pub const TEAM_MANAGER_SALARY: usize = 200;
+pub const PURCHASING_MANAGER_SALARY: usize = 200;
+pub const LOGISTICS_AGENT_SALARY: usize = 100;
+pub const PRODUCTION_AGENT_SALARY: usize = 100;
+pub const QUALITY_MANAGER_SALARY: usize = 200;
+pub const HUMAN_RESOURCES_SALARY: usize = 200;
+pub const OFFICE_MANAGER_SALARY: usize = 200;
+pub const COMMERCIAL_SALARY: usize = 200;
+pub const MARKETING_MANAGER_SALARY: usize = 200;
 
 // TIME ACTIONS
 pub const COMMERCIAL_PROSPECT_TIME: usize = 1;
