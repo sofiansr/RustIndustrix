@@ -15,8 +15,6 @@ enum MyCommand {
     DeliverToCustomer(Option<String>),
     ProspectSupplier,
     BuyComponents(Option<String>),
-    StoreComponents,
-    StoreProducts,
     ProduceProduct,
     RentOffice(Option<String>),
     FurnishOffice(Option<String>),
@@ -86,8 +84,6 @@ fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
                 }
                 //Ok(MyCommand::BuyComponents(Some(val.to_string())))
             }
-            "StoreComponents" => Ok(MyCommand::StoreComponents),
-            "StoreProducts" => Ok(MyCommand::StoreProducts),
             "ProduceProduct" => Ok(MyCommand::ProduceProduct),
             "RentOffice" => {
                 match option {
@@ -131,6 +127,10 @@ fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
                         let option_one   = get(1);      // at least one job provided
                         let option_two   = get(2);      // 2 jobs, if not then ""
                         let option_three = get(3);      // 3, if not then ""
+                        let option_four = get(4);       // quick check to see if user provided more than 3
+                        if option_four != ""{
+                            return Err("Please give 3 profiles".to_string());
+                        }
                         let full_str = format!("{} {} {}", option_one, option_two, option_three); // "Commercial Commercial Commercial"
                         full_str
                     }))),
@@ -175,6 +175,10 @@ fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
     };
     command
     //Err("error".to_string())
+}
+
+fn red_error(message: &str){
+    println!("{}", format!("{}", message).red());
 }
 
 // files import (src/structs_enum_api)
@@ -391,21 +395,17 @@ fn main() -> Result<()> {
                                     if let WorkerEnum::Commercial(commercial) = &mut w.job {
                                         commercial.status = CommercialStatus::ProspectClients;
                                         commercial.busy_for = COMMERCIAL_PROSPECT_TIME;
-                                        println!("main {:?}", commercial);
                                     }
                                 }
-                                None => println!("No commercial available"),
+                                None => red_error("No commercial available"),
                             }
                         }
                         MyCommand::SellToCustomer(string) => {
-                            
                             let worker = exail.get_commercial();
                             match worker {
                                 Some(worker) => {
                                     let mut w = worker.borrow_mut();
                                     if let WorkerEnum::Commercial(c) = &mut w.job{
-                                        c.status = CommercialStatus::SellToCustomer;
-                                        c.busy_for = COMMERCIAL_SELL_TIME;
                                         /*
                                         let mut customer = exail.get_free_customer();
                                         match customer {
@@ -417,11 +417,19 @@ fn main() -> Result<()> {
                                             }
                                         }
                                         */
-                                    } // ---------
+                                        // now checking if there is at least one customer without Order :
+                                        let check = exail.get_free_customer();
+                                        if let Some(_) = check{
+                                            c.status = CommercialStatus::SellToCustomer;
+                                            c.busy_for = COMMERCIAL_SELL_TIME;
+                                        }
+                                        else{
+                                            red_error("No customers without order")
+                                        }
+                                    }
                                 }
-                                None => println!("No commercial available"),
+                                None => red_error("No commercial available"),
                             }
-                            
                         }
                         MyCommand::DeliverToCustomer(string) => {
                             let worker = exail.get_commercial();
@@ -429,11 +437,16 @@ fn main() -> Result<()> {
                                 Some(worker) => {
                                     let mut w = worker.borrow_mut();
                                     if let WorkerEnum::Commercial(commercial) = &mut w.job {
-                                        commercial.status = CommercialStatus::DeliverToCustomer;
-                                        commercial.busy_for = COMMERCIAL_DELIVER_TIME;
+                                        if let Some(_) = exail.get_customer() {
+                                            // now checking if there is at least one customer with an Order
+                                            commercial.status = CommercialStatus::DeliverToCustomer;
+                                            commercial.busy_for = COMMERCIAL_DELIVER_TIME;
+                                        } else {
+                                            red_error("No Customer with an Order");
+                                        }
                                     }
                                 }
-                                None => println!("No commercial available"),
+                                None => red_error("No commercial available"),
                             }
                         }
                         MyCommand::ProspectSupplier => {
@@ -446,7 +459,7 @@ fn main() -> Result<()> {
                                         pm.busy_for = PURCHASING_MANAGER_PROSPECT_TIME;
                                     }
                                 }
-                                None => println!("No PurchasingManager available")
+                                None => red_error("No PurchasingManager available")
                             }
                         }
                         MyCommand::BuyComponents(string) => {
@@ -468,21 +481,20 @@ fn main() -> Result<()> {
                                         let eligible_supplier = exail.get_supplier(quantity_wanted);
                                         match eligible_supplier{
                                             Some(_)=>{
-                                                pm.status = PurchasingManagerStatus::BuyComponents(quantity_wanted);
-                                                pm.busy_for = PURCHASING_MANAGER_BUY_TIME;
+                                                if quantity_wanted as isize *COMPONENT_PRICE > exail.money{
+                                                    red_error("Not enough money to buy the amount of Components you specified");
+                                                }
+                                                else{
+                                                    pm.status = PurchasingManagerStatus::BuyComponents(quantity_wanted);
+                                                    pm.busy_for = PURCHASING_MANAGER_BUY_TIME;
+                                                }
                                             }
-                                            None => println!("No suppliers available")
+                                            None => red_error("No suppliers available for the quantity you specified")
                                         }                                        
                                     }
                                 }
-                                None => println!("No PurchasingManager available")
+                                None => red_error("No PurchasingManager available")
                             }
-                        }
-                        MyCommand::StoreComponents =>{
-
-                        }
-                        MyCommand::StoreProducts =>{
-
                         }
                         MyCommand::ProduceProduct =>{
                             let worker = exail.get_production_agent();
@@ -490,11 +502,21 @@ fn main() -> Result<()> {
                                 Some(worker) => {
                                     let mut w = worker.borrow_mut();
                                     if let WorkerEnum::ProductionAgent(pa) = &mut w.job {
-                                        pa.status = ProductionAgentStatus::ProduceProduct;
-                                        pa.busy_for = PRODUCTION_AGENT_PRODUCE_TIME;
+                                        if exail.can_store_products(PRODUCT_SIZE) {
+                                            if exail.can_get_components(PRODUCTION_AGENT_COMPONENTS_NEEDED){
+                                                pa.status = ProductionAgentStatus::ProduceProduct;
+                                                pa.busy_for = PRODUCTION_AGENT_PRODUCE_TIME;
+                                            }
+                                            else{
+                                                red_error("Not enough Components to produce a Product");
+                                            }
+                                        }
+                                        else{
+                                            red_error("Not enough storage to store a Product");
+                                        }
                                     }
                                 }
-                                None => println!("No PurchasingManager available")
+                                None => red_error("No ProductionAgent available")
                             }
                             /*
                             let pa = exail.get_production_agent();
@@ -542,23 +564,23 @@ fn main() -> Result<()> {
                                                     }
                                                 };
                                                 if money as isize > exail.money{
-                                                    println!("You don't have enough money to rent this building");
+                                                    red_error("You don't have enough money to rent this building");
                                                 }
                                                 else if let Ok(build) = building_category_wanted{
                                                     om.status = OfficeManagerStatus::RentOffice(build);
                                                     om.busy_for = OFFICE_MANAGER_RENT_TIME;
                                                 }
                                                 else if let Err(err) = building_category_wanted{
-                                                    println!("{}", err);
+                                                    red_error( &err);
                                                 }
                                             }
                                             None =>{
-                                                println!("Please give the building you want (Office/Workshop/Storage)")     // never reached 
+                                                red_error("Please give the building you want (Office/Workshop/Storage)")     // never reached 
                                             }
                                         }
                                     }
                                 }
-                                None => println!("No PurchasingManager available")
+                                None => red_error("No OfficeManager available")
                             }
                             /*
                             let om = exail.get_office_manager();
@@ -619,37 +641,49 @@ fn main() -> Result<()> {
                                     let mut w = worker.borrow_mut();
                                     if let WorkerEnum::OfficeManager(om) = &mut w.job {
                                         match string{
-                                            Some(string) =>{                                            
+                                            Some(string) =>{
+                                                let mut money = 0;
                                                 let building_category_wanted = match string.as_str(){
                                                     "Office" =>{
                                                         //let office = Building::new(BuildingCategory::Office, false, Vec::new(), OFFICE_SPACE_PER_WORKER, OFFICE_MATERIAL_PER_WORKER, 1, OFFICE_MENSUAL_COST, OFFICE_ONESHOT_COST);
+                                                        money = OFFICE_ONESHOT_COST;
                                                         Ok(BuildingCategory::Office)
                                                     }
                                                     "Workshop" =>{
+                                                        money = WORKSHOP_ONESHOT_COST;
                                                         Ok(BuildingCategory::Workshop)
                                                     }
                                                     "Storage" =>{
+                                                        money = STORAGE_ONESHOT_COST;
                                                         Ok(BuildingCategory::Storage(None))
                                                     }
                                                     _ =>{
                                                         Err("Invalid building".to_string())
                                                     }
                                                 };
-                                                if let Ok(build) = building_category_wanted{
-                                                    om.status = OfficeManagerStatus::FurnishOffice(build);
-                                                    om.busy_for = OFFICE_MANAGER_FURNISH_TIME;
+                                                if money as isize > exail.money{
+                                                    red_error("You don't have enough money to furnish this building");
+                                                }
+                                                else if let Ok(build) = building_category_wanted{
+                                                    if exail.check_if_office_unfurnished(&build){
+                                                        om.status = OfficeManagerStatus::FurnishOffice(build);
+                                                        om.busy_for = OFFICE_MANAGER_FURNISH_TIME;
+                                                    }
+                                                    else{
+                                                        red_error("All buildings of the type you specified are already furnished");
+                                                    }
                                                 }
                                                 else if let Err(err) = building_category_wanted{
-                                                    println!("{}", err);
+                                                    red_error(&err);
                                                 }
                                             }
                                             None =>{
-                                                println!("Please give the building you want (Office/Workshop/Storage)")     // never reached 
+                                                red_error("Please give the building you want (Office/Workshop/Storage)")     // never reached 
                                             }
                                         }
                                     }
                                 }
-                                None => println!("No PurchasingManager available")
+                                None => red_error("No OfficeManager available")
                             }
 
 
@@ -757,11 +791,16 @@ fn main() -> Result<()> {
                                                             workers_wanted.push(Job::MarketingManager);
                                                         }
                                                         _ => {
-                                                            println!("One of the job provided is invalid");
+                                                            red_error("One of the job provided is invalid");
                                                             error = true;
                                                             break
                                                         }
                                                     }
+                                                }
+                                                println!("{}", workers_wanted.len());
+                                                if workers_wanted.len() > HUMAN_RESOURCES_MAX_PROFILES || workers_wanted.len() == 0 {
+                                                    red_error("Too much or not enough profiles");
+                                                    error = true;
                                                 }
                                                 if !error{
                                                     hr.status = HumanResourcesStatus::ProspectProfiles(workers_wanted);
@@ -769,12 +808,12 @@ fn main() -> Result<()> {
                                                 }
                                             }
                                             None =>{
-                                                println!("Please provide between 1 and 3 jobs to hire")
+                                                red_error("Please provide between 1 and 3 jobs to hire")
                                             }
                                         }
                                     }
                                 }
-                                None => println!("No HumanResources available")
+                                None => red_error("No HumanResources available")
                             }
 
 
@@ -874,7 +913,7 @@ fn main() -> Result<()> {
                                                     "Commercial" => Some(Job::Commercial),
                                                     "MarketingManager" => Some(Job::MarketingManager),
                                                     _ => {
-                                                        println!("One of the job provided is invalid");
+                                                        red_error("One of the job provided is invalid");
                                                         None
                                                     }
                                                 };
@@ -883,11 +922,17 @@ fn main() -> Result<()> {
                                                         let check = exail.get_profile(string);
                                                         match check{
                                                             Some(oui) =>{
-                                                                hr.status = HumanResourcesStatus::HireProfile(oui.0.potential_job.clone());
-                                                                hr.busy_for = HUMAN_RESOURCES_HIRE_TIME;
+                                                                if exail.can_attribute_profile_to_office(oui.0){
+                                                                    hr.status = HumanResourcesStatus::HireProfile(oui.0.potential_job.clone());
+                                                                    hr.busy_for = HUMAN_RESOURCES_HIRE_TIME;
+                                                                }
+                                                                else{
+                                                                    red_error("Can't hire this Profile as there is no adequate Office available");
+                                                                }
+                                                                
                                                             }
                                                             None => {
-                                                                println!("This profile's Job is not in the Company's Profile list")
+                                                                red_error("This profile's Job is not in the Company's Profile list")
                                                             }
                                                         }
                                                     }
@@ -904,7 +949,7 @@ fn main() -> Result<()> {
                                         //hr.busy_for = HUMAN_RESOURCES_HIRE_TIME;
                                     }
                                 }
-                                None => println!("No HumanResources available")
+                                None => red_error("No HumanResources available")
                             }
 
 
@@ -972,9 +1017,12 @@ fn main() -> Result<()> {
                                 println!("{}", format!("{}", "Your monthly expenses were higher than your balance, so you are now bankrupt").red());
                                 println!("{}", format!("{}", "Here is a recap of the progress made so far by your business :").red());
                                 println!("{}", exail);
+                                println!();
                                 println!("{}", format!("{}", "Thanks for playing !").green());
                                 println!();
+                                println!();
                                 println!("=================================================================");
+                                println!();
                                 break
                             }
                             println!("{}", exail);
@@ -994,7 +1042,7 @@ fn main() -> Result<()> {
                 }*/
             }
             Err(err) => {
-                println!("ReadlineError: {}", err); // reached in case of ReadlineError
+                red_error(&("ReadlineError: ".to_owned() + &err.to_string())); // reached in case of ReadlineError
                 match err {
                     ReadlineError::Interrupted => {
                         // CTRL + C

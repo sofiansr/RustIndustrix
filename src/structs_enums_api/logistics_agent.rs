@@ -18,10 +18,16 @@ pub enum LogisticsAgentStatus{
 
 
 
+// ProductionAgent CONSTS ------------------------------------------------------
+pub const COMPONENT_SIZE: usize = 1;
+pub const PRODUCT_SIZE: usize = 2;
+
+
+
 // API ------------------------------------------------------
 impl LogisticsAgent {
     pub fn store(&self, components: usize, products: usize) -> Result<(), String> {
-        let total = components + 2*products;
+        let total = components + PRODUCT_SIZE*products;
         //println!("total={}", total);
         match &self.storage {
             Some(storage) => {

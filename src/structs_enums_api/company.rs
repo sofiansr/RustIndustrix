@@ -473,7 +473,7 @@ impl Company {
             }
             else{
                 borrow.components -= quantity;
-                borrow.storage_left += quantity;
+                borrow.storage_left += COMPONENT_SIZE*quantity;
                 return Ok(quantity);
             }
         }
@@ -487,11 +487,23 @@ impl Company {
             }
             else{
                 borrow.products -= quantity;
-                borrow.storage_left += 2 * quantity;
+                borrow.storage_left += PRODUCT_SIZE * quantity;
                 return Ok(quantity);
             }
         }
         Err("No products in any storage".to_string())
+    }
+    pub fn can_get_components(&self, quantity: usize) -> bool {
+        for storage in &self.storages{
+            let borrow = storage.borrow_mut();
+            if quantity > borrow.components {
+                continue;
+            }
+            else{
+                return true;
+            }
+        }
+        false
     }
     pub fn store_components(&self, quantity: usize) -> Result<(), String> {
         /* */
@@ -553,7 +565,7 @@ impl Company {
     pub fn can_store_components(&self, quantity: usize) -> bool {
         for storage in &self.storages {
             let st = storage.borrow();
-            if st.storage_left >= quantity && st.components + quantity <= STORAGE_MAXIMUM_SPACE {
+            if st.storage_left >= COMPONENT_SIZE*quantity && st.components + COMPONENT_SIZE*quantity <= STORAGE_MAXIMUM_SPACE {
                 return true;
             }
         }
@@ -562,7 +574,7 @@ impl Company {
     pub fn can_store_products(&self, quantity: usize) -> bool {
         for storage in &self.storages {
             let st = storage.borrow();
-            if st.storage_left >= quantity && st.products + quantity <= STORAGE_MAXIMUM_SPACE {
+            if st.storage_left >= PRODUCT_SIZE*quantity && st.products + PRODUCT_SIZE*quantity <= STORAGE_MAXIMUM_SPACE {
                 return true;
             }
         }
@@ -702,6 +714,109 @@ impl Company {
             }
         }
         return Err("No suitable building available".to_string());
+    }
+    pub fn can_attribute_profile_to_office(&self, profile: &Profile) -> bool{
+        for building in &self.buildings {
+            match &profile.potential_job {
+                Job::ServiceDirector | Job::TeamManager | Job::PurchasingManager
+                | Job::QualityManager | Job::HumanResources | Job::OfficeManager 
+                | Job::Commercial | Job::MarketingManager => {
+                    // directeurs et cadres
+                    match building.category {
+                        BuildingCategory::Office => {
+                            // Ok
+                            if !building.is_furnished {
+                                continue;
+                            }
+                            let mut total_directors_space = 0;
+                            let mut total_executive_space = 0;
+                            for worker in &building.workers{
+                                match profile.potential_job{
+                                    Job::ServiceDirector => total_directors_space += OFFICE_SPACE_PER_WORKER,
+                                    Job::TeamManager | Job::PurchasingManager
+                                    | Job::QualityManager | Job::HumanResources | Job::OfficeManager 
+                                    | Job::Commercial | Job::MarketingManager => total_executive_space +=OPENSPACE_SPACE_PER_WORKER,
+                                    _ => {},
+                                }
+                            }
+                            match profile.potential_job{
+                                Job::ServiceDirector => {
+                                    if total_directors_space+OFFICE_SPACE_PER_WORKER > 120{
+                                        continue;
+                                    }
+                                }
+                                _ => {
+                                    if total_executive_space + OPENSPACE_SPACE_PER_WORKER > 200 {
+                                        continue;
+                                    }
+                                }
+                            }
+                            // if still no errors once arrived here, it's a adeaquate office
+                            return true;
+                        }
+                        _ => {
+                            // not ok (no adequate office available)
+                            continue;
+                        }
+                    }
+                }
+                Job::ProductionAgent => {
+                    match &building.category {
+                        BuildingCategory::Workshop => {
+                            // Ok for ProductionAgent
+                            if !building.is_furnished {
+                                // err
+                                continue;
+                            }
+                            let mut total = 0;
+                            for worker in &building.workers {
+                                match profile.potential_job {
+                                    Job::ProductionAgent => total += WORKSHOP_SPACE_PER_WORKER,
+                                    _ => {}
+                                }
+                            }
+                            if total + WORKSHOP_SPACE_PER_WORKER > 200 {
+                                // no space
+                                continue;
+                            }
+                            return true;
+                        }
+                        _ => {
+                            // not ok (no adequate workshop available)
+                            continue;
+                        }
+                    }
+                }
+                Job::LogisticsAgent => {
+                    match &building.category {
+                        BuildingCategory::Storage(st) => {
+                            if !building.is_furnished {
+                                // err
+                                continue;
+                            }
+                            if building.workers.len() >= 1 {
+                                // 1 LogisticsAgent per Storage
+                                continue;
+                            }
+                            return true;
+                        }
+                        _ => {
+                            // not ok (no adequate Storage available)
+                            continue;
+                        }
+                    }
+                }
+            }
+        }
+        return false;
+    }
+    pub fn check_if_office_unfurnished(&self, building: &BuildingCategory) -> bool{
+        for company_building in &self.buildings{
+            if std::mem::discriminant(&company_building.category) == std::mem::discriminant(&building) && !company_building.is_furnished{
+                return true;
+            }
+        }
+        false
     }
 }
 
