@@ -44,10 +44,8 @@ impl Company {
     pub fn next_month(&mut self) {
         self.months_passed += 1;
         self.money -= self.monthly_costs as isize;
-        //let mut total_salaries = 0;
         let mut to_hire_lst: Vec<Rc<RefCell<Worker>>> = Vec::new(); // Rc::new(RefCell::new(worker))
         for worker in &self.workers{
-            //total_salaries += worker.borrow().salary;
             {
                 let mut w = worker.borrow_mut();
                 match &mut w.job {
@@ -87,7 +85,6 @@ impl Company {
                                                             match storage_try{
                                                                 Ok(_) => {
                                                                     // buy and store opperation sucess
-                                                                    // self.buy(COMPONENT_PRICE*quantity_wanted as isize);
                                                                     self.money -= COMPONENT_PRICE*quantity_wanted as isize;
                                                                 }
                                                                 Err(err) => println!("{}", err),
@@ -324,7 +321,6 @@ impl Company {
             }
         }
         self.workers.extend(to_hire_lst);
-        //self.money = self.money - total_salaries as isize;
     }
 
     pub fn get_service_director(&self) -> Option<Rc<RefCell<Worker>>> {
@@ -518,34 +514,6 @@ impl Company {
                 return Ok(());
         }
         return Err("No storage".to_string());
-            /*
-            let worker_borrow = worker.borrow_mut();            // aaaaaaaaaaaaaaa
-            // passer par les storage plutot que worker, je pense que c'est la boucle de tous les workers pour le mois qui fait crash
-            match &worker_borrow.job {
-                WorkerEnum::LogisticsAgent(la) => {
-                    match la.store(quantity, 0) {
-                        Ok(_) => return Ok(()),
-                        Err(err) => return Err(err),
-                    }
-                    /*
-                    match &la.storage{
-                        Some(storage) =>{
-                            if storage.borrow().components + quantity > STORAGE_MAXIMUM_SPACE{
-                                continue;
-                            }
-                            storage.borrow_mut().components += quantity;
-                            storage.borrow_mut().storage_left -= quantity;
-                            return Ok(());
-                        }
-                        None => continue
-                    }
-                    */
-                }
-                _ => continue,
-            }
-        }
-        Err("Not enough space in storages".to_string())
-        */
     }
     pub fn store_products(&self, quantity: usize) -> Result<(), String> {
         for worker in &self.workers {
@@ -611,7 +579,6 @@ impl Company {
             }
         };
         for (index, profile) in self.profiles.iter().enumerate(){
-            // for (index, token) in str_tokens.iter().enumerate() 
             if std::mem::discriminant(&profile.potential_job) == std::mem::discriminant(&&worker_wanted.potential_job){
                 return Some((&profile, index));
             }
@@ -624,7 +591,7 @@ impl Company {
                 WorkerEnum::ServiceDirector(_) | WorkerEnum::TeamManager(_) | WorkerEnum::PurchasingManager(_)
                 | WorkerEnum::QualityManager(_) | WorkerEnum::HumanResources(_) | WorkerEnum::OfficeManager(_) 
                 | WorkerEnum::Commercial(_) | WorkerEnum::MarketingManager(_) => {
-                    // directeurs et cadres
+                    // Directors and Executives
                     match building.category {
                         BuildingCategory::Office => {
                             // Ok
@@ -874,7 +841,6 @@ impl fmt::Display for Company {
                 },
             };
         }
-        //println!("{} {}, {} {}, {} {}", total_office.to_string().red(), "OFFICES".red(), total_workshop.to_string().red(), "WORKSHOPS".red(), total_storage.to_string().red(), "STORAGES".red());
         println!("{}", format!("{} OFFICES               {} furnished", total_office, total_furnished_office).red());
         println!("{}", format!("{} WORKSHOPS             {} furnished", total_workshop, total_furnished_workshop).red());
         println!("{}", format!("{} STORAGES              {} furnished, {} assigned", total_storage, total_furnished_storage, total_assigned_storages).red());

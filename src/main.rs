@@ -1,13 +1,32 @@
 use std::vec;
 use std::{cell::RefCell, rc::Rc}; // smartPointers
 
+// files import (src/structs_enum_api)
+mod structs_enums_api;
+use structs_enums_api::building::*;
+use structs_enums_api::commercial::*;
+use structs_enums_api::company::*;
+use structs_enums_api::customer::*;
+use structs_enums_api::human_resources::*;
+use structs_enums_api::logistics_agent::*;
+use structs_enums_api::marketing_manager::*;
+use structs_enums_api::office_manager::*;
+use structs_enums_api::production_agent::*;
+use structs_enums_api::purchasing_manager::*;
+use structs_enums_api::quality_manager::*;
+use structs_enums_api::service_director::*;
+use structs_enums_api::supplier::*;
+use structs_enums_api::team_manager::*;
+use structs_enums_api::worker::*;
+mod help;
+use crate::help::*;
+use crate::structs_enums_api::building;
 // Rustyline (CLI)
 use colorize::AnsiColor;
 use rustyline::error::ReadlineError;
 use rustyline::{DefaultEditor, Result};
 
 enum MyCommand {
-    // command(Option<T>) ?
     Help,
     Display,
     ProspectClients,
@@ -54,11 +73,8 @@ fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
     }
     let option = &tokens.get(1); // try to get option (tokens[1])
     let command = if let Token::Command(cmd) = &tokens[0] {
-        //let options = if let Token::Value(val) = &tokens[1]{
-        //println!("{}", cmd);
         match cmd.as_str() {
             "Help" => {
-                //println!("checkpoint 1");
                 Ok(MyCommand::Help)
             }
             "Display" => Ok(MyCommand::Display),
@@ -78,11 +94,9 @@ fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
                         options.to_string()
                     }))),
                     None => {
-                        //println!("wooooooooo");
                         Err("Please enter a number between 0 and 10".to_string())
                     }
                 }
-                //Ok(MyCommand::BuyComponents(Some(val.to_string())))
             }
             "ProduceProduct" => Ok(MyCommand::ProduceProduct),
             "RentOffice" => {
@@ -163,50 +177,20 @@ fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
                 Err("Not a command".to_string()) // reached
             }
         }
-        /*}
-        else{
-            Err("jsp".to_string())
-        };
-        options
-        */
     }
     else{
         Err("Error".to_string()) // never reached
     };
     command
-    //Err("error".to_string())
 }
 
 fn red_error(message: &str){
     println!("{}", format!("{}", message).red());
 }
 
-// files import (src/structs_enum_api)
-mod structs_enums_api;
-use structs_enums_api::building::*;
-use structs_enums_api::commercial::*;
-use structs_enums_api::company::*;
-use structs_enums_api::customer::*;
-use structs_enums_api::human_resources::*;
-use structs_enums_api::logistics_agent::*;
-use structs_enums_api::marketing_manager::*;
-use structs_enums_api::office_manager::*;
-use structs_enums_api::production_agent::*;
-use structs_enums_api::purchasing_manager::*;
-use structs_enums_api::quality_manager::*;
-use structs_enums_api::service_director::*;
-use structs_enums_api::supplier::*;
-use structs_enums_api::team_manager::*;
-use structs_enums_api::worker::*;
-mod help;
-use crate::help::*;
-use crate::structs_enums_api::building;
-
-
 
 
 fn main() -> Result<()> {
-
     // ---------------------------------------------------------------------------------------
     // GAME START CONDITIONS
     let mut exail = Company {
@@ -218,7 +202,7 @@ fn main() -> Result<()> {
                 // Office::new(office, is_furnished, workers, space_per_worker, material_per_worker, mensual_space_cost, mensual_cost, one_shot_cost)
                 Building::new(BuildingCategory::Office, true, Vec::new(), 10+30, 50+30, 1, 320, 800),
                 Building::new(BuildingCategory::Workshop, true, Vec::new(), 50, 200, 1, 200, 800),
-                Building::new(BuildingCategory::Storage(None), true, Vec::new(), 200, 100, 1, 200, 800)                
+                Building::new(BuildingCategory::Storage(None), true, Vec::new(), 200, 100, 1, 200, 800)
             ]},
         profiles: Vec::new(),
         workers: {
@@ -240,7 +224,7 @@ fn main() -> Result<()> {
     exail.buildings[0].workers.push(exail.workers[3].clone());
     exail.buildings[0].workers.push(exail.workers[4].clone());
     //--
-    // on relie le (meme) storage a la liste des batiments, a la liste des storage, et a l'agent logistique :
+    // we connect the same storage to the Company's Building list, then to the Company's Storage list, then to the LogisticsAgent
     let storage = Rc::new(RefCell::new(Storage{storage_left: STORAGE_MAXIMUM_SPACE, products: 0, components: 0, is_assigned: false}));
     let bc = BuildingCategory::Storage(Some(storage.clone()));
     let al = LogisticsAgent{status: LogisticsAgentStatus::Free, busy_for:0, storage: Some(storage.clone())};
@@ -248,128 +232,11 @@ fn main() -> Result<()> {
     exail.buildings[2].workers.push(worker_al.clone());
     exail.buildings[2].category = bc;
     exail.storages.push(storage.clone());
-    //println!("{}", exail.buildings[2]);
     exail.workers[1] = worker_al;
     storage.borrow_mut().is_assigned = true;
 
-
-
-    let commercial = exail.search_worker(WorkerEnum::Commercial(Commercial{status: CommercialStatus::Free, busy_for: 0}));
-    //println!("{:?}", commercial);
-    match &commercial {
-        Some(aaa) => {},//println!("commercial found"),
-        None => {},//println!("commercial not found"),
-    }
-    if let WorkerEnum::Commercial(c) = &commercial.unwrap().borrow().job {
-        // you are a Commercial in this scope
-        let mut client = c.prospect();
-        //println!("oiu");
-        //println!("{:?}", client);
-        // println!("{}", exail.customers[0]);
-        c.sell(&mut client, exail.months_passed);
-        exail.customers.push(client); // obligé de sell puis push parce que push prend la pleine pro de client
-        //println!("{:?}", exail.customers[0]);
-    }
-
-    // new way
-    if let Some(hr) = exail.get_human_resources() {
-        let lst_profiles_wanted = vec![
-            WorkerEnum::OfficeManager(OfficeManager {
-                status: OfficeManagerStatus::Free,
-                busy_for: 0,
-            }),
-            WorkerEnum::MarketingManager(MarketingManager {
-                status: MarketingManagerStatus::Free,
-                busy_for: 0,
-            }),
-        ];
-        #[cfg(FALSE)]
-        if let WorkerEnum::HumanResources(hr) = &hr.borrow().job{
-            let profiles_wanted = hr.prospect(lst_profiles_wanted);
-            let mut lst: Vec<Rc<RefCell<Worker>>> = Vec::new();
-            let mut lst2: Vec<Profile> = Vec::new();
-            for profile in profiles_wanted.unwrap() {
-                let tmp = hr.hire(&profile, &exail.buildings).unwrap();
-                lst2.push(profile);
-                lst.push(Rc::new(RefCell::new(tmp)));
-                exail.workers.extend(lst.clone()); // or append(&mut lst)
-                exail.profiles.extend(lst2.clone());
-                // crash if try to use hr after this line
-                // i'm cloning because it's debug and all of this will be deleted (21/11/2025)
-            }
-        }   
-    }
-
-    if let Some(om) = exail.get_office_manager() {
-        if let WorkerEnum::OfficeManager(om) = &om.borrow().job{
-            let new_build = om.rent(BuildingCategory::Office, &mut exail.money);
-            let test = new_build.unwrap();
-            //println!("{}", test);
-            exail.buildings.push(test);
-        }
-        
-    }
-    if let Some(om) = exail.get_office_manager() {
-        if let WorkerEnum::OfficeManager(om) = &om.borrow().job{
-            for office in &mut exail.buildings {
-                if office.is_furnished == false {
-                    om.furnish(office, &mut exail.money);
-                }
-            }
-        }
-    }
-
-    println!();
-    println!();
-    println!();
-    // to be deleted
-    /* STORAGE DEBUG
-    for storage in &exail.storages {
-        println!("@@@@@@@ {}", storage.borrow());
-    }
-
-    if let Some(la) = exail.get_logistics_agent() {
-        println!("546{:?}", la.borrow());
-        la.borrow().store(0, 6);
-        println!("--- {:?}", la.borrow().storage.clone().unwrap());
-    }
-    if let BuildingCategory::Storage(storage) = &exail.buildings[2].category {
-        println!("---/ {}", storage.as_ref().unwrap().borrow());
-    }
-    for storage in &exail.storages {
-        println!("@@@@@@@ {}", storage.borrow());
-    }
-    println!("---- {}", exail.get_free_storage().unwrap().borrow());
-    let quantity = {
-        let client = exail.get_customer().unwrap();
-        client.order.as_ref().unwrap().quantity
-    };
-    println!("client asking for {} but we have 6", quantity);
-    let products = exail.get_products(quantity).unwrap();       // random (deliberate) panic
-    if let Some(c) = exail.get_commercial(){
-        let money = c.borrow().deliver(exail.get_customer().unwrap(), products, 546).unwrap();
-        exail.money += money as isize;
-    }
-    */
-    println!();
-    println!();
-    for storage in &exail.storages {
-        println!("@@@@@@@ {}", storage.borrow());
-    }
-    println!();
-    exail.store_components(4);
-    println!();
-    exail.store_products(15);
-    println!();
-    for storage in &exail.storages {
-        println!("@@@@@@@ {}", storage.borrow());
-    }
-
-
     print!("\x1B[2J\x1B[1;1H"); // "clear" screen
     println!("{}", exail);
-    //println!("{:?}", exail.profiles);
-    
 
     // RUSTYLINE ---------------------------------------------------------------------------------------
     let mut rl = DefaultEditor::new()?;
@@ -406,17 +273,6 @@ fn main() -> Result<()> {
                                 Some(worker) => {
                                     let mut w = worker.borrow_mut();
                                     if let WorkerEnum::Commercial(c) = &mut w.job{
-                                        /*
-                                        let mut customer = exail.get_free_customer();
-                                        match customer {
-                                            Some(customer) => {
-                                                c.sell(customer, 0);
-                                            }
-                                            None => {
-                                                println!("No customer without order")
-                                            }
-                                        }
-                                        */
                                         // now checking if there is at least one customer without Order :
                                         let check = exail.get_free_customer();
                                         if let Some(_) = check{
@@ -490,7 +346,7 @@ fn main() -> Result<()> {
                                                 }
                                             }
                                             None => red_error("No suppliers available for the quantity you specified")
-                                        }                                        
+                                        }
                                     }
                                 }
                                 None => red_error("No PurchasingManager available")
@@ -518,23 +374,6 @@ fn main() -> Result<()> {
                                 }
                                 None => red_error("No ProductionAgent available")
                             }
-                            /*
-                            let pa = exail.get_production_agent();
-                            match &pa{
-                                Some(pa) =>{
-                                    let components = exail.get_components(6);
-                                    match components{
-                                        Ok(components) =>{
-                                            if let WorkerEnum::ProductionAgent(pa) = &pa.borrow().job{
-                                                let _ = pa.produce(components);
-                                            }
-                                        }
-                                        Err(err) => println!("{}", err),
-                                    }
-                                }
-                                None => println!("No ProductionAgent available")
-                            }
-                            */
                         }
                         MyCommand::RentOffice(string) =>{
                             let worker = exail.get_office_manager();
@@ -547,7 +386,6 @@ fn main() -> Result<()> {
                                                 let mut money = 0;
                                                 let building_category_wanted = match string.as_str(){
                                                     "Office" =>{
-                                                        //let office = Building::new(BuildingCategory::Office, false, Vec::new(), OFFICE_SPACE_PER_WORKER, OFFICE_MATERIAL_PER_WORKER, 1, OFFICE_MENSUAL_COST, OFFICE_ONESHOT_COST);
                                                         money = OFFICE_MENSUAL_COST;
                                                         Ok(BuildingCategory::Office)
                                                     }
@@ -582,57 +420,6 @@ fn main() -> Result<()> {
                                 }
                                 None => red_error("No OfficeManager available")
                             }
-                            /*
-                            let om = exail.get_office_manager();
-                            match &om{
-                                Some(om) =>{
-                                    if let WorkerEnum::OfficeManager(om) = &om.borrow().job{
-                                        match string{
-                                            Some(string) =>{                                            
-                                                let building_category_wanted = match string.as_str(){
-                                                    "Office" =>{
-                                                        //let office = Building::new(BuildingCategory::Office, false, Vec::new(), OFFICE_SPACE_PER_WORKER, OFFICE_MATERIAL_PER_WORKER, 1, OFFICE_MENSUAL_COST, OFFICE_ONESHOT_COST);
-                                                        Ok(BuildingCategory::Office)
-                                                    }
-                                                    "Workshop" =>{
-                                                        Ok(BuildingCategory::Workshop)
-                                                    }
-                                                    "Storage" =>{
-                                                        Ok(BuildingCategory::Storage(None))
-                                                    }
-                                                    _ =>{
-                                                        Err("Invalid building".to_string())
-                                                    }
-                                                };
-                                                match building_category_wanted{
-                                                    Ok(building_wanted) =>{
-                                                        let office = om.rent(building_wanted, &mut exail.money);
-                                                        match office{
-                                                            Ok(office) => {
-                                                                exail.monthly_costs += office.mensual_cost;
-                                                                if let BuildingCategory::Storage(storage) = &office.category{
-                                                                    exail.storages.push(storage.clone().unwrap());
-                                                                    // note that this storage can't store things because it's not furnished (logical)
-                                                                }
-                                                                exail.buildings.push(office);                                                            
-                                                            },
-                                                            Err(err) => println!("{}", err)
-                                                        }
-                                                    }
-                                                    Err(err) => println!("{}", err)
-                                                }
-                                            }
-                                            None =>{
-                                                println!("Please give the building you want (Office/Workshop/Storage)")     // never reached 
-                                            }
-                                        }
-                                    } // ----
-                                    
-                                    //let building = om.borrow().rent(office_type, &mut exail.money);
-                                }
-                                None => println!("No OfficeManager available")
-                            }
-                            */
                         }
                         MyCommand::FurnishOffice(string) =>{
                             let worker = exail.get_office_manager();
@@ -645,7 +432,6 @@ fn main() -> Result<()> {
                                                 let mut money = 0;
                                                 let building_category_wanted = match string.as_str(){
                                                     "Office" =>{
-                                                        //let office = Building::new(BuildingCategory::Office, false, Vec::new(), OFFICE_SPACE_PER_WORKER, OFFICE_MATERIAL_PER_WORKER, 1, OFFICE_MENSUAL_COST, OFFICE_ONESHOT_COST);
                                                         money = OFFICE_ONESHOT_COST;
                                                         Ok(BuildingCategory::Office)
                                                     }
@@ -685,67 +471,6 @@ fn main() -> Result<()> {
                                 }
                                 None => red_error("No OfficeManager available")
                             }
-
-
-                            /* 
-                            let om = exail.get_office_manager();
-                            match &om{
-                                Some(om) =>{
-                                    if let WorkerEnum::OfficeManager(om) = &om.borrow().job{
-                                        match string{
-                                            Some(string) =>{
-                                                let building_category_wanted = match string.as_str(){
-                                                    "Office" =>{
-                                                        //let office = Building::new(BuildingCategory::Office, false, Vec::new(), OFFICE_SPACE_PER_WORKER, OFFICE_MATERIAL_PER_WORKER, 1, OFFICE_MENSUAL_COST, OFFICE_ONESHOT_COST);
-                                                        Ok(BuildingCategory::Office)
-                                                    }
-                                                    "Workshop" =>{
-                                                        Ok(BuildingCategory::Workshop)
-                                                    }
-                                                    "Storage" =>{
-                                                        Ok(BuildingCategory::Storage(None))
-                                                    }
-                                                    _ =>{
-                                                        println!("Invalid building");
-                                                        Err("Invalid building".to_string())
-                                                    }
-                                                };
-                                                match &building_category_wanted{
-                                                    Ok(building_category_wanted) =>{
-                                                        let mut found = false;
-                                                        for building in &mut exail.buildings{
-                                                            if std::mem::discriminant(&building.category) == std::mem::discriminant(building_category_wanted){
-                                                                if !building.is_furnished{
-                                                                    let result = om.furnish(building, &mut exail.money);
-                                                                    match result{
-                                                                        Ok(_) => {
-                                                                            found = true;    
-                                                                            break
-                                                                        },
-                                                                        Err(err) => {
-                                                                            println!("{}", err);
-                                                                            break
-                                                                        }
-                                                                    }
-                                                                }
-                                                            }
-                                                        }
-                                                        if !found{
-                                                            println!("No unfurnished Building for your input");
-                                                        }
-                                                    }
-                                                    Err(_) => {}
-                                                }
-                                            }
-                                            None =>{
-                                                println!("Please provide the building you want to furnish (Office/Workshop/Storage)");
-                                            }
-                                        }
-                                    } // -------
-                                }
-                                None => println!("No OfficeManager available")
-                            }
-                            */
                         }
                         MyCommand::ProspectProfiles(string) =>{
                             let worker = exail.get_human_resources();
@@ -815,83 +540,6 @@ fn main() -> Result<()> {
                                 }
                                 None => red_error("No HumanResources available")
                             }
-
-
-
-                            
-
-
-
-                            /*
-                            let hr = exail.get_human_resources();
-                            match &hr{
-                                Some(hr)=>{
-                                    match string{
-                                        Some(string) =>{
-                                            let mut workers_wanted: Vec<WorkerEnum> = Vec::new();
-                                            let str_lst:Vec<_> = string.split_whitespace().map(|s| s.to_string()).collect(); // ["Commercial", "Commercial", "Commercial"]
-                                            let mut error = false;
-                                            for str in str_lst{
-                                                match str.as_str(){
-                                                    "TeamManager" =>{
-                                                        workers_wanted.push(WorkerEnum::TeamManager(TeamManager { status: TeamManagerStatus::Free, busy_for:0, services:Vec::new(), under_team:Vec::new() }));
-                                                    }
-                                                    "ServiceDirector" =>{
-                                                        workers_wanted.push(WorkerEnum::ServiceDirector(ServiceDirector { status: ServiceDirectorStatus::Free, busy_for:0, services:Vec::new()}));
-                                                    }
-                                                    "PurchasingManager" =>{
-                                                        workers_wanted.push(WorkerEnum::PurchasingManager(PurchasingManager { status: PurchasingManagerStatus::Free, busy_for:0 }));
-                                                    }
-                                                    "LogisticsAgent" =>{
-                                                        workers_wanted.push(WorkerEnum::LogisticsAgent(LogisticsAgent { status: LogisticsAgentStatus::Free, busy_for:0, storage:None}));
-                                                    }
-                                                    "ProductionAgent" =>{
-                                                        workers_wanted.push(WorkerEnum::ProductionAgent(ProductionAgent { status: ProductionAgentStatus::Free, busy_for:0 }));
-                                                    }
-                                                    "QualityManager" =>{
-                                                        workers_wanted.push(WorkerEnum::QualityManager(QualityManager { status: QualityManagerStatus::Free, busy_for:0 }));
-                                                    }
-                                                    "HumanResources" =>{
-                                                        workers_wanted.push(WorkerEnum::HumanResources(HumanResources { status: HumanResourcesStatus::Free, busy_for:0 }));
-                                                    }
-                                                    "OfficeManager" =>{
-                                                        workers_wanted.push(WorkerEnum::OfficeManager(OfficeManager { status: OfficeManagerStatus::Free, busy_for:0 }));
-                                                    }
-                                                    "Commercial" =>{
-                                                        workers_wanted.push(WorkerEnum::Commercial(Commercial { status: CommercialStatus::Free, busy_for:0 }));
-                                                    }
-                                                    "MarketingManager" =>{
-                                                        workers_wanted.push(WorkerEnum::MarketingManager(MarketingManager { status: MarketingManagerStatus::Free, busy_for:0 }));
-                                                    }
-                                                    _ => {
-                                                        println!("One of the job provided is invalid");
-                                                        error = true;
-                                                        break
-                                                    }
-                                                }
-                                            }
-                                            if !error{
-                                                let profiles = hr.borrow().prospect(workers_wanted);
-                                                match profiles{
-                                                    Ok(profiles) =>{
-                                                        exail.profiles.extend(profiles);
-                                                    }
-                                                    Err(err) =>{
-                                                        println!("{}", err);
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        None =>{
-                                            println!("Please provide between 1 and 3 jobs to hire")
-                                        }
-                                    }
-                                }
-                                None =>{
-                                    println!("No HumanResources available")
-                                }
-                            }
-                            */
                         }
                         MyCommand::HireProfile(string) =>{
                             let worker = exail.get_human_resources();
@@ -929,7 +577,6 @@ fn main() -> Result<()> {
                                                                 else{
                                                                     red_error("Can't hire this Profile as there is no adequate Office available");
                                                                 }
-                                                                
                                                             }
                                                             None => {
                                                                 red_error("This profile's Job is not in the Company's Profile list")
@@ -938,77 +585,15 @@ fn main() -> Result<()> {
                                                     }
                                                     None =>{}
                                                 }
-
-                                                
                                             }
-                                            None =>{
-
-                                            }
+                                            None => {}
                                         }
-                                        //hr.status = HumanResourcesStatus::HireProfile(());
-                                        //hr.busy_for = HUMAN_RESOURCES_HIRE_TIME;
                                     }
                                 }
                                 None => red_error("No HumanResources available")
                             }
-
-
-
-
-
-
-
-
-
-
-                            /*
-                            let hr = exail.get_human_resources();
-                            match &hr{
-                                Some(hr)=>{
-                                    match string{
-                                        Some(string) =>{
-                                            let profile = exail.get_profile(string);
-                                            match profile{
-                                                Some((profile, index))=>{
-                                                    let worker = hr.borrow().hire(profile, &exail.buildings);
-                                                    match worker{
-                                                        Ok(worker)=>{
-                                                            let ptr = Rc::new(RefCell::new(worker));
-                                                            // now, let's remove that profile from the Company Profile's list
-                                                            let result = exail.attribute_worker_to_office(ptr.clone());
-                                                            match result{
-                                                                Ok(_) =>{
-                                                                    exail.workers.push(ptr.clone()); // adding worker to the Company Worker's list
-                                                                    exail.profiles.remove(index); // no panic for sure at this point of code
-                                                                }
-                                                                Err(err) => {
-                                                                    println!("{}", err);
-                                                                }
-                                                            }
-                                                        }
-                                                        Err(err) =>{
-                                                            println!("{}", err);
-                                                        }
-                                                    }
-                                                }
-                                                None => {
-                                                    println!("This job is not in the Profile list");
-                                                }
-                                            }
-                                        }
-                                        None =>{
-                                            println!("Please provide a job to hire")
-                                        }
-                                    }
-                                }
-                                None =>{
-                                    println!("No HumanResources available")
-                                }
-                            }
-                            */
                         }
                         MyCommand::NextMonth =>{
-                            //exail.months_passed+=1;
                             print!("\x1B[2J\x1B[1;1H"); // "clear" screen
                             exail.next_month();
                             if exail.money < 0{
@@ -1034,12 +619,7 @@ fn main() -> Result<()> {
                 }
                 else if let Err(err) = result {
                     println!("{}", format!("{}", err).red());
-                    //println!("{}", format!("Not a command").red()); // reached
                 }
-                /*
-                match &line {
-
-                }*/
             }
             Err(err) => {
                 red_error(&("ReadlineError: ".to_owned() + &err.to_string())); // reached in case of ReadlineError

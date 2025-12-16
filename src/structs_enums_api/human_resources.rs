@@ -75,7 +75,7 @@ impl HumanResources {
                 WorkerEnum::ServiceDirector(_) | WorkerEnum::TeamManager(_) | WorkerEnum::PurchasingManager(_)
                 | WorkerEnum::QualityManager(_) | WorkerEnum::HumanResources(_) | WorkerEnum::OfficeManager(_) 
                 | WorkerEnum::Commercial(_) | WorkerEnum::MarketingManager(_) => {
-                    // directeurs et cadres
+                    // Directors and Executives
                     match building.category {
                         BuildingCategory::Office => {
                             // Ok
@@ -167,100 +167,7 @@ impl HumanResources {
 
 
     pub fn hire_new(&self, profile: &Job, buildings: &Vec<Building>) -> Result<Worker, String> {
-        /*
-        for building in buildings {
-            match profile {
-                Job::ServiceDirector | Job::TeamManager | Job::PurchasingManager
-                | Job::QualityManager | Job::HumanResources | Job::OfficeManager 
-                | Job::Commercial | Job::MarketingManager => {
-                    // directeurs et cadres
-                    match building.category {
-                        BuildingCategory::Office => {
-                            // Ok
-                            if !building.is_furnished {
-                                continue;
-                            }
-                            let mut total_directors_space = 0;
-                            let mut total_executive_space = 0;
-                            for worker in &building.workers{
-                                match worker.borrow().category{
-                                    JobCategory::Director => total_directors_space += OFFICE_SPACE_PER_WORKER,
-                                    JobCategory::Executive => total_executive_space +=OPENSPACE_SPACE_PER_WORKER,
-                                    _ => {},
-                                }
-                            }
-                            match profile{
-                                Job::ServiceDirector => {
-                                    if total_directors_space+OFFICE_SPACE_PER_WORKER > 120{
-                                        continue;
-                                    }
-                                }
-                                _ => {
-                                    if total_executive_space + OPENSPACE_SPACE_PER_WORKER > 200 {
-                                        continue;
-                                    }
-                                }
-                            }
-                            // if still no errors once arrived here, it's a adeaquate office
-                            // element.workers.push(Worker::new(456, profile.potential_job));
-                            return Ok(Worker::new_new(999, profile.clone()));
-                        }
-                        _ => {
-                            // not ok (no adequate office available)
-                            continue;
-                        }
-                    }
-                }
-                Job::ProductionAgent => {
-                    match &building.category {
-                        BuildingCategory::Workshop => {
-                            // Ok for ProductionAgent
-                            if !building.is_furnished {
-                                // err
-                                continue;
-                            }
-                            let mut total = 0;
-                            for worker in &building.workers {
-                                match worker.borrow().category {
-                                    JobCategory::Technician => total += WORKSHOP_SPACE_PER_WORKER,
-                                    _ => {}
-                                }
-                            }
-                            if total + WORKSHOP_SPACE_PER_WORKER > 200 {
-                                // no space
-                                continue;
-                            }
-                            return Ok(Worker::new_new(999, profile.clone()));
-                        }
-                        _ => {
-                            // not ok (no adequate workshop available)
-                            continue;
-                        }
-                    }
-                }
-                Job::LogisticsAgent => {
-                    match &building.category {
-                        BuildingCategory::Storage(_) => {
-                            if !building.is_furnished {
-                                // err
-                                continue;
-                            }
-                            if building.workers.len() >= 1 {
-                                // 1 LogisticsAgent per Storage
-                                continue;
-                            }
-                            return Ok(Worker::new_new(999, profile.clone()));
-                        }
-                        _ => {
-                            // not ok (no adequate Storage available)
-                            continue;
-                        }
-                    }
-                }
-            }
-        }*/
         return Ok(Worker::new_new(999, profile.clone()));
-        //return Err("No suitable building available".to_string());
     }
 }
 

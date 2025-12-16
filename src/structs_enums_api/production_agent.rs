@@ -21,7 +21,7 @@ pub const PRODUCTION_AGENT_COMPONENTS_NEEDED: usize = 6;
 impl ProductionAgent {
     pub fn produce(&self, components: usize) -> Result<usize, String> {
         if components != PRODUCTION_AGENT_COMPONENTS_NEEDED {
-            return Err("too much or not enough components".to_string());
+            return Err("Too much or not enough components".to_string());
         }
         Ok(1)
     }

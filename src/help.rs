@@ -87,7 +87,7 @@ pub fn help() -> String {
                           No adequate <BuildingCategory> was available to host that Worker
 
         Exit
-            Exit the game    
+            Exit the game
     "
     .to_string()
 }
