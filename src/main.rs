@@ -30,8 +30,8 @@ enum MyCommand {
     Help,
     Display,
     ProspectClients,
-    SellToCustomer(Option<String>),
-    DeliverToCustomer(Option<String>),
+    SellToCustomer,
+    DeliverToCustomer,
     ProspectSupplier,
     BuyComponents(Option<String>),
     ProduceProduct,
@@ -79,12 +79,12 @@ fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
             }
             "Display" => Ok(MyCommand::Display),
             "ProspectClients" => Ok(MyCommand::ProspectClients),
-            "SellToCustomer" => Ok(MyCommand::SellToCustomer(None)),
-            "DeliverToCustomer" => Ok(MyCommand::DeliverToCustomer(None)),
+            "SellToCustomer" => Ok(MyCommand::SellToCustomer),
+            "DeliverToCustomer" => Ok(MyCommand::DeliverToCustomer),
             "ProspectSupplier" => Ok(MyCommand::ProspectSupplier),
             "BuyComponents" => {
                 match option {
-                    Some(opt) => Ok(MyCommand::BuyComponents(Some({
+                    Some(_) => Ok(MyCommand::BuyComponents(Some({
                         let options = if let Token::Value(val) = &tokens[1] {
                             val
                             }
@@ -101,7 +101,7 @@ fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
             "ProduceProduct" => Ok(MyCommand::ProduceProduct),
             "RentOffice" => {
                 match option {
-                    Some(opt) => Ok(MyCommand::RentOffice(Some({
+                    Some(_) => Ok(MyCommand::RentOffice(Some({
                         let options = if let Token::Value(val) = &tokens[1] {
                             val
                             }
@@ -117,7 +117,7 @@ fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
             },
             "FurnishOffice" => {
                 match option {
-                    Some(opt) => Ok(MyCommand::FurnishOffice(Some({
+                    Some(_) => Ok(MyCommand::FurnishOffice(Some({
                         let options = if let Token::Value(val) = &tokens[1] {
                             val
                         }
@@ -133,7 +133,7 @@ fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
             },
             "ProspectProfiles" => {
                 match option{
-                    Some(opt) => Ok(MyCommand::ProspectProfiles(Some({
+                    Some(_) => Ok(MyCommand::ProspectProfiles(Some({
                         let get = |i| match tokens.get(i) {
                             Some(Token::Value(val)) => val,
                             _ => "",
@@ -155,7 +155,7 @@ fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
             },
             "HireProfile" => {
                 match option{
-                    Some(opt) => Ok(MyCommand::HireProfile(Some({
+                    Some(_) => Ok(MyCommand::HireProfile(Some({
                         let options = if let Token::Value(val) = &tokens[1] {
                             val
                         }
@@ -267,7 +267,7 @@ fn main() -> Result<()> {
                                 None => red_error("No commercial available"),
                             }
                         }
-                        MyCommand::SellToCustomer(string) => {
+                        MyCommand::SellToCustomer => {
                             let worker = exail.get_commercial();
                             match worker {
                                 Some(worker) => {
@@ -287,7 +287,7 @@ fn main() -> Result<()> {
                                 None => red_error("No commercial available"),
                             }
                         }
-                        MyCommand::DeliverToCustomer(string) => {
+                        MyCommand::DeliverToCustomer => {
                             let worker = exail.get_commercial();
                             match worker {
                                 Some(worker) => {
@@ -527,7 +527,6 @@ fn main() -> Result<()> {
                                                         }
                                                     }
                                                 }
-                                                println!("{}", workers_wanted.len());
                                                 if workers_wanted.len() > HUMAN_RESOURCES_MAX_PROFILES || workers_wanted.len() == 0 {
                                                     red_error("Too much or not enough profiles");
                                                     error = true;
@@ -571,7 +570,7 @@ fn main() -> Result<()> {
                                                     }
                                                 };
                                                 match job{
-                                                    Some(job)=>{
+                                                    Some(_)=>{
                                                         let check = exail.get_profile(string);
                                                         match check{
                                                             Some(oui) =>{

@@ -166,7 +166,7 @@ impl HumanResources {
 
 
 
-    pub fn hire_new(&self, profile: &Job, buildings: &Vec<Building>) -> Result<Worker, String> {
+    pub fn hire_new(&self, profile: &Job) -> Result<Worker, String> {
         return Ok(Worker::new_new(999, profile.clone()));
     }
 }

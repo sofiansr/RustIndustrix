@@ -113,7 +113,7 @@ impl Company {
                         }
                     }
                     WorkerEnum::ProductionAgent(pa) => {
-                        if std::mem::discriminant(&pa.status) != std::mem::discriminant(&ProductionAgentStatus::Free) && pa.busy_for >= 0 {
+                        if std::mem::discriminant(&pa.status) != std::mem::discriminant(&ProductionAgentStatus::Free) {
                             if pa.busy_for == 0 {
                                 let check= self.can_store_products(1);
                                 if check{
@@ -162,7 +162,7 @@ impl Company {
                                         }
                                     }
                                     HumanResourcesStatus::HireProfile(profile) =>{
-                                        let worker = hr.hire_new(profile, &self.buildings);
+                                        let worker = hr.hire_new(profile);
                                         match worker{
                                             Ok(worker) =>{
                                                 // self.workers.push(Rc::new(RefCell::new(worker)));
@@ -551,10 +551,6 @@ impl Company {
         false
     }
     pub fn get_supplier(&self, quantity_wanted: usize) -> Option<Rc<RefCell<Supplier>>> {
-        let mut quantity = quantity_wanted;
-        if quantity_wanted > SUPPLIER_MAX_COMPONENT {
-            quantity = SUPPLIER_MAX_COMPONENT;
-        }
         for supplier in &*self.suppliers.borrow() {
             if supplier.borrow().quantity_available < quantity_wanted || discriminant(&supplier.borrow().status) == discriminant(&SupplierStatus::OutOfStock(0)) {
                 continue;
