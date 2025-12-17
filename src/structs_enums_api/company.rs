@@ -86,7 +86,7 @@ impl Company {
                                                             match storage_try{
                                                                 Ok(_) => {
                                                                     // buy and store opperation sucess
-                                                                    self.money -= COMPONENT_PRICE*quantity_wanted as isize;
+                                                                    // money already debited from main.rs
                                                                 }
                                                                 Err(err) => println!("{}", err),
                                                             }

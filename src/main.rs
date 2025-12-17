@@ -344,6 +344,7 @@ fn main() -> Result<()> {
                                                     if exail.can_store_components(quantity_wanted){
                                                         pm.status = PurchasingManagerStatus::BuyComponents(quantity_wanted);
                                                         pm.busy_for = PURCHASING_MANAGER_BUY_TIME;
+                                                        exail.money -= COMPONENT_PRICE*quantity_wanted as isize;
                                                     }
                                                     else{
                                                         red_error("Not enough Storage to store the amount of components you specified");
@@ -457,6 +458,18 @@ fn main() -> Result<()> {
                                                 }
                                                 else if let Ok(build) = building_category_wanted{
                                                     if exail.check_if_office_unfurnished(&build){
+                                                        // operation success
+                                                        match &build{
+                                                            BuildingCategory::Office =>{
+                                                                exail.money -= OFFICE_ONESHOT_COST as isize
+                                                            }
+                                                            BuildingCategory::Workshop => {
+                                                                exail.money -= WORKSHOP_ONESHOT_COST as isize
+                                                            }
+                                                            BuildingCategory::Storage(_) => {
+                                                                exail.money -= STORAGE_ONESHOT_COST as isize
+                                                            }
+                                                        }
                                                         om.status = OfficeManagerStatus::FurnishOffice(build);
                                                         om.busy_for = OFFICE_MANAGER_FURNISH_TIME;
                                                     }

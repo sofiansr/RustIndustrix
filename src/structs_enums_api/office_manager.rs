@@ -75,12 +75,10 @@ impl OfficeManager{
         }
     }
     pub fn furnish(&self, building: &mut Building, money: &mut isize) -> Result<(), String> {
-        // todo!()
         if *money < building.one_shot_cost as isize {
             return Err("Not enough money".to_string());
         }
         building.is_furnished = true;
-        *money -= building.one_shot_cost as isize;
         Ok(())
     }
 }
