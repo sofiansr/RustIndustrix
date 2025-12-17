@@ -193,6 +193,8 @@ fn red_error(message: &str){
 fn main() -> Result<()> {
     // ---------------------------------------------------------------------------------------
     // GAME START CONDITIONS
+    let mut no_profit_months_counter = 0;
+    let mut max_money = INITIAL_MONEY;
     let mut exail = Company {
         money: INITIAL_MONEY,
         monthly_costs: (OFFICE_MENSUAL_COST+WORKSHOP_MENSUAL_COST+STORAGE_MENSUAL_COST
@@ -613,10 +615,25 @@ fn main() -> Result<()> {
                         MyCommand::NextMonth =>{
                             print!("\x1B[2J\x1B[1;1H"); // "clear" screen
                             exail.next_month();
-                            if exail.money < 0{
+                            if exail.money < max_money {
+                                no_profit_months_counter += 1;
+                            }
+                            else{
+                                max_money = exail.money;
+                            }
+                            let mut lose_text_bankrupt = "";
+                            if exail.money < 0 {
+                                lose_text_bankrupt = "Your monthly expenses were higher than your balance, so you are now bankrupt\n";
+                            }
+                            let mut lose_text_no_profit = "";
+                            if no_profit_months_counter == 36{
+                                lose_text_no_profit = "You made no profit since 36 months\n";
+                            }
+                            if exail.money < 0 || no_profit_months_counter == 36{
                                 println!();
                                 println!("{}", format!("{}", "You lost !").red());
-                                println!("{}", format!("{}", "Your monthly expenses were higher than your balance, so you are now bankrupt").red());
+                                print!("{}", format!("{}", lose_text_bankrupt).red());
+                                print!("{}", format!("{}", lose_text_no_profit).red());
                                 println!("{}", format!("{}", "Here is a recap of the progress made so far by your business :").red());
                                 println!("{}", exail);
                                 println!();
