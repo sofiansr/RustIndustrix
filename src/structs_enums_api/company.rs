@@ -117,18 +117,24 @@ impl Company {
                             if pa.busy_for == 0 {
                                 let check= self.can_store_products(1);
                                 if check{
-                                    let product = pa.produce(PRODUCTION_AGENT_COMPONENTS_NEEDED);
-                                    match product{
-                                        Ok(product) =>{
-                                            let storage_try = self.store_products(product);
-                                            match storage_try{
-                                                Ok(_) => {
-                                                    pa.status = ProductionAgentStatus::Free;
+                                    let components = self.get_components(PRODUCTION_AGENT_COMPONENTS_NEEDED);
+                                    match components{
+                                        Ok(components) =>{
+                                            let product = pa.produce(components);
+                                            match product{
+                                                Ok(product) =>{
+                                                    let storage_try = self.store_products(product);
+                                                    match storage_try{
+                                                        Ok(_) => {
+                                                            pa.status = ProductionAgentStatus::Free;
+                                                        }
+                                                        Err(err) => println!("{}", err),
+                                                    }
                                                 }
-                                                Err(err) => println!("{}", err),
+                                                Err(err) => print!("{}", err)
                                             }
                                         }
-                                        Err(err) => print!("{}", err)
+                                        Err(err) => println!("{}", err)
                                     }
                                 }
                                 else{
