@@ -242,6 +242,11 @@ fn main() -> Result<()> {
 
     // RUSTYLINE ---------------------------------------------------------------------------------------
     let mut rl = DefaultEditor::new()?;
+    
+    if rl.load_history("history.txt").is_err() {
+        println!("No previous history.");
+    }
+    
     loop {
         let readline = rl.readline(">> ");
         match readline {
@@ -252,9 +257,11 @@ fn main() -> Result<()> {
                     match command {
                         MyCommand::Help => {
                             println!("{}", help());
+                            let _ = rl.add_history_entry(line.as_str());
                         }
                         MyCommand::Display => {
                             println!("{}", exail);
+                            let _ = rl.add_history_entry(line.as_str());
                         }
                         MyCommand::ProspectClients => {
                             let worker = exail.get_commercial();
@@ -268,6 +275,7 @@ fn main() -> Result<()> {
                                 }
                                 None => red_error("No commercial available"),
                             }
+                            let _ = rl.add_history_entry(line.as_str());
                         }
                         MyCommand::SellToCustomer => {
                             let worker = exail.get_commercial();
@@ -288,6 +296,7 @@ fn main() -> Result<()> {
                                 }
                                 None => red_error("No commercial available"),
                             }
+                            let _ = rl.add_history_entry(line.as_str());
                         }
                         MyCommand::DeliverToCustomer => {
                             let worker = exail.get_commercial();
@@ -306,6 +315,7 @@ fn main() -> Result<()> {
                                 }
                                 None => red_error("No commercial available"),
                             }
+                            let _ = rl.add_history_entry(line.as_str());
                         }
                         MyCommand::ProspectSupplier => {
                             let worker = exail.get_purchasing_manager();
@@ -319,6 +329,7 @@ fn main() -> Result<()> {
                                 }
                                 None => red_error("No PurchasingManager available")
                             }
+                            let _ = rl.add_history_entry(line.as_str());
                         }
                         MyCommand::BuyComponents(string) => {
                             let mut quantity_wanted = 0;
@@ -359,6 +370,7 @@ fn main() -> Result<()> {
                                 }
                                 None => red_error("No PurchasingManager available")
                             }
+                            let _ = rl.add_history_entry(line.as_str());
                         }
                         MyCommand::ProduceProduct =>{
                             let worker = exail.get_production_agent();
@@ -382,6 +394,7 @@ fn main() -> Result<()> {
                                 }
                                 None => red_error("No ProductionAgent available")
                             }
+                            let _ = rl.add_history_entry(line.as_str());
                         }
                         MyCommand::RentOffice(string) =>{
                             let worker = exail.get_office_manager();
@@ -428,6 +441,7 @@ fn main() -> Result<()> {
                                 }
                                 None => red_error("No OfficeManager available")
                             }
+                            let _ = rl.add_history_entry(line.as_str());
                         }
                         MyCommand::FurnishOffice(string) =>{
                             let worker = exail.get_office_manager();
@@ -491,6 +505,7 @@ fn main() -> Result<()> {
                                 }
                                 None => red_error("No OfficeManager available")
                             }
+                            let _ = rl.add_history_entry(line.as_str());
                         }
                         MyCommand::ProspectProfiles(string) =>{
                             let worker = exail.get_human_resources();
@@ -559,6 +574,7 @@ fn main() -> Result<()> {
                                 }
                                 None => red_error("No HumanResources available")
                             }
+                            let _ = rl.add_history_entry(line.as_str());
                         }
                         MyCommand::HireProfile(string) =>{
                             let worker = exail.get_human_resources();
@@ -611,6 +627,7 @@ fn main() -> Result<()> {
                                 }
                                 None => red_error("No HumanResources available")
                             }
+                            let _ = rl.add_history_entry(line.as_str());
                         }
                         MyCommand::NextMonth =>{
                             print!("\x1B[2J\x1B[1;1H"); // "clear" screen
@@ -645,6 +662,7 @@ fn main() -> Result<()> {
                                 break
                             }
                             println!("{}", exail);
+                            let _ = rl.add_history_entry(line.as_str());
                         }
                         MyCommand::Exit =>{
                             break
@@ -660,6 +678,7 @@ fn main() -> Result<()> {
                 match err {
                     ReadlineError::Interrupted => {
                         // CTRL + C
+                        let _ = rl.save_history("history.txt");
                         break;
                     }
                     _ => {}
@@ -667,5 +686,6 @@ fn main() -> Result<()> {
             }
         }
     }
+    let _ = rl.save_history("history.txt");
     Ok(())
 }
