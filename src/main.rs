@@ -341,8 +341,13 @@ fn main() -> Result<()> {
                                                     red_error("Not enough money to buy the amount of Components you specified");
                                                 }
                                                 else{
-                                                    pm.status = PurchasingManagerStatus::BuyComponents(quantity_wanted);
-                                                    pm.busy_for = PURCHASING_MANAGER_BUY_TIME;
+                                                    if exail.can_store_components(quantity_wanted){
+                                                        pm.status = PurchasingManagerStatus::BuyComponents(quantity_wanted);
+                                                        pm.busy_for = PURCHASING_MANAGER_BUY_TIME;
+                                                    }
+                                                    else{
+                                                        red_error("Not enough Storage to store the amount of components you specified");
+                                                    }
                                                 }
                                             }
                                             None => red_error("No suppliers available for the quantity you specified")

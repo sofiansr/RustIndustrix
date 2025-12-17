@@ -40,11 +40,14 @@ impl PurchasingManager {
         if quantity_wanted > SUPPLIER_MAX_COMPONENT {
             quantity = SUPPLIER_MAX_COMPONENT;
         }
-        if (supplier.quantity_available < quantity) {
+        if supplier.quantity_available < quantity {
             return Err("No enough components for this supplier".to_string());
         }
-        supplier.quantity_available -= quantity;
-        //*money -= COMPONENT_PRICE;
-        Ok(quantity)
+        if std::mem::discriminant(&supplier.status) != std::mem::discriminant(&SupplierStatus::OutOfStock(0)){
+            supplier.quantity_available = 0;
+            supplier.status = SupplierStatus::OutOfStock(2);
+            return Ok(quantity);
+        }
+        Err("Supplier is out of stock".to_string())
     }
 }

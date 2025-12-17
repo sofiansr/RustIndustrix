@@ -8,10 +8,10 @@ pub struct Supplier {
     pub status: SupplierStatus
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum SupplierStatus{
     Free,
-    OutOfStock
+    OutOfStock(usize)
 }
 
 

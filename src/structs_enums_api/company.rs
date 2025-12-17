@@ -1,4 +1,5 @@
-use std::{fmt, rc::Rc, cell::RefCell};
+use core::borrow;
+use std::{cell::RefCell, fmt, mem::discriminant, rc::Rc};
 use crate::structs_enums_api::{
     building::{self, *}, commercial::*, customer::{self, *}, human_resources::*, logistics_agent::*, marketing_manager::*, office_manager::*, production_agent::{self, *}, purchasing_manager::*, quality_manager::*, service_director::*, supplier::{self, *}, team_manager::*, worker::*
 };
@@ -321,6 +322,7 @@ impl Company {
             }
         }
         self.workers.extend(to_hire_lst);
+        self.restock_supplier();
     }
 
     pub fn get_service_director(&self) -> Option<Rc<RefCell<Worker>>> {
@@ -554,12 +556,29 @@ impl Company {
             quantity = SUPPLIER_MAX_COMPONENT;
         }
         for supplier in &*self.suppliers.borrow() {
-            if supplier.borrow().quantity_available < quantity_wanted {
+            if supplier.borrow().quantity_available < quantity_wanted || discriminant(&supplier.borrow().status) == discriminant(&SupplierStatus::OutOfStock(0)) {
                 continue;
             }
             return Some(supplier.clone());
         }
         None
+    }
+    /// restock all suppliers after 2 months
+    pub fn restock_supplier(&self) {
+        for supplier in self.suppliers.borrow().iter() {
+            let mut supplier = supplier.borrow_mut();
+            match &mut supplier.status {
+                SupplierStatus::OutOfStock(months) => {
+                    if *months == 0 {
+                        supplier.status = SupplierStatus::Free;
+                        supplier.quantity_available = SUPPLIER_MAX_COMPONENT;
+                    } else {
+                        *months -= 1;
+                    }
+                }
+                _ => {}
+            }
+        }
     }
     pub fn get_profile(&self, string: String) -> Option<(&Profile, usize)>{
         let worker_wanted = match string.as_str(){
