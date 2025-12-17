@@ -719,11 +719,9 @@ impl Company {
                             let mut total_directors_space = 0;
                             let mut total_executive_space = 0;
                             for worker in &building.workers{
-                                match profile.potential_job{
-                                    Job::ServiceDirector => total_directors_space += OFFICE_SPACE_PER_WORKER,
-                                    Job::TeamManager | Job::PurchasingManager
-                                    | Job::QualityManager | Job::HumanResources | Job::OfficeManager 
-                                    | Job::Commercial | Job::MarketingManager => total_executive_space +=OPENSPACE_SPACE_PER_WORKER,
+                                match worker.borrow().category{
+                                    JobCategory::Director => total_directors_space += OFFICE_SPACE_PER_WORKER,
+                                    JobCategory::Executive => total_executive_space += OPENSPACE_SPACE_PER_WORKER,
                                     _ => {},
                                 }
                             }
@@ -758,8 +756,8 @@ impl Company {
                             }
                             let mut total = 0;
                             for worker in &building.workers {
-                                match profile.potential_job {
-                                    Job::ProductionAgent => total += WORKSHOP_SPACE_PER_WORKER,
+                                match worker.borrow().job {
+                                    WorkerEnum::ProductionAgent(_) => total += WORKSHOP_SPACE_PER_WORKER,
                                     _ => {}
                                 }
                             }
@@ -777,7 +775,7 @@ impl Company {
                 }
                 Job::LogisticsAgent => {
                     match &building.category {
-                        BuildingCategory::Storage(st) => {
+                        BuildingCategory::Storage(_) => {
                             if !building.is_furnished {
                                 // err
                                 continue;
