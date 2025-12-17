@@ -193,8 +193,8 @@ fn red_error(message: &str){
 fn main() -> Result<()> {
     // ---------------------------------------------------------------------------------------
     // GAME START CONDITIONS
-    let mut no_profit_months_counter = 0;
-    let mut max_money = INITIAL_MONEY;
+    let mut no_profit_months_counter = 0; // gamerule : game lost if no profit since 36 months
+    let mut max_money = INITIAL_MONEY;  // var needed for that gamerule
     let mut exail = Company {
         money: INITIAL_MONEY,
         monthly_costs: (OFFICE_MENSUAL_COST+WORKSHOP_MENSUAL_COST+STORAGE_MENSUAL_COST
@@ -240,13 +240,13 @@ fn main() -> Result<()> {
     print!("\x1B[2J\x1B[1;1H"); // "clear" screen
     println!("{}", exail);
 
-    // RUSTYLINE ---------------------------------------------------------------------------------------
+    // RUSTYLINE & GAME LOOP ---------------------------------------------------------------------------------------
     let mut rl = DefaultEditor::new()?;
-    
+
     if rl.load_history("history.txt").is_err() {
         println!("No previous history.");
     }
-    
+
     loop {
         let readline = rl.readline(">> ");
         match readline {
@@ -655,6 +655,20 @@ fn main() -> Result<()> {
                                 println!("{}", exail);
                                 println!();
                                 println!("{}", format!("{}", "Thanks for playing !").green());
+                                println!();
+                                println!();
+                                println!("=================================================================");
+                                println!();
+                                break
+                            }
+                            if exail.months_passed == 30*12{
+                                // gamerule : win if the business alive since 30 years
+                                println!();
+                                println!("{}", format!("{}", "You win !").green());
+                                println!("{}", format!("{}", "Here is a recap of the progress made so far by your business :").red());
+                                println!("{}", exail);
+                                println!();
+                                println!("{}", format!("{}", "Thanks for playing !").cyan());
                                 println!();
                                 println!();
                                 println!("=================================================================");
