@@ -1,5 +1,4 @@
 pub fn help() -> String {
-    // WIP
     "
     RustIndustrix
     A CLI business management game written in Rust.
@@ -9,22 +8,22 @@ pub fn help() -> String {
     Command ([option(s)...])
 
     Commands available :
-        Help
+        Help (h)
             Will show this help guide
 
-        ProspectClients
+        ProspectCustomer (pc)
             Will make a free Commercial prospect clients
             Output : 1 Customer (without order)
             Time : 1 month
 
-        SellToCustomer
+        SellToCustomer (stc)
             Will make a free Commercial sell an Order to a Customer
             Input : A Customer without Order
             Output : An existing customer with an order (quantity between 1 to 0 products, with a delivery time of 6 to 24 months)
             Time : 1 month
             May fail if : All existing customers have an Order
 
-        DeliverToCustomer
+        DeliverToCustomer (dtc)
             Will make a free Commercial deliver an Order to his Customer
             Input : A customer with an Order
                     Number of products asked by Customer
@@ -34,19 +33,19 @@ pub fn help() -> String {
                           Not enough Products
                           No customers with Order
 
-        ProspectSupplier
+        ProspectSupplier (ps)
             Will make a free PurchasingManager prospect a Supplier
             Output : 1 supplier (with 10 Components)
             Time : 1 month
 
-        BuyComponents <1 <= quantity: int <= 10>
+        BuyComponents (bc) <1 <= quantity: int <= 10>
             Will make a free PurchasingManager buy Components from a Supplier
             Input : 1 Supplier with at least <quantity> Components available
             Output : <quantity> Components
             Time : 2 months
             May fail if : No Suppliers with <quantity> Components available
 
-        ProduceProduct
+        ProduceProduct (pp)
             Will make a free ProductionAgent produce a Product
             Input : 6 Components
             Output : 1 Product
@@ -54,14 +53,14 @@ pub fn help() -> String {
             May fail if : Not enough Storage to store 1 Product 
                           Not enough Components in Storages
 
-        RentOffice <BuildingCategory: 'Office'/'Workshop'/'Storage'>
+        RentOffice (ro) <BuildingCategory: 'Office'/'Workshop'/'Storage'>
             Will make a free OfficeManager rent an <BuildingCategory>
             Input : Money (Office=320/Workshop=200/Storage=200)
             Output : An unfurnished <BuildingCategory>
             Time : 6 months
             May fail if : Not enough money
 
-        FurnishOffice <BuildingCategory: 'Office'/'Workshop'/'Storage'>
+        FurnishOffice (fo) <BuildingCategory: 'Office'/'Workshop'/'Storage'>
             Will make a free OfficeManager furnish a <BuildingCategory>
             Input : Money (Office=800/Workshop=800/Storage=100)
             Output : A furnished <BuildingCategory>
@@ -70,14 +69,14 @@ pub fn help() -> String {
                           All <BuildingCategory> are already furnished
                           No <BuildingCategory> available to furnish
 
-        ProspectProfiles <Job: 'ServiceDirector'/'TeamManager'/'PurchasingManager'/'LogisticsAgent'/'ProductionAgent'/'QualityManager'/'HumanResources'/'OfficeManager'/'Commercial'/'MarketingManager'> (<Job>) (<Job>)
+        ProspectProfiles (ppr) <Job: 'ServiceDirector'/'TeamManager'/'PurchasingManager'/'LogisticsAgent'/'ProductionAgent'/'QualityManager'/'HumanResources'/'OfficeManager'/'Commercial'/'MarketingManager'> (<Job>) (<Job>)
             Will make a free HumanResources prospect 1 to 3 <Job> Profile(s) specified
             Output : 1 to 3 <Job> Profile(s)
             Time : 1 month
             May fail if : The specified <Job> Profile does not exist
                           The specified <Job> Profile is misspelled
 
-        HireProfiles <Job: 'ServiceDirector'/'TeamManager'/'PurchasingManager'/'LogisticsAgent'/'ProductionAgent'/'QualityManager'/'HumanResources'/'OfficeManager'/'Commercial'/'MarketingManager'>
+        HireProfiles (hp) <Job: 'ServiceDirector'/'TeamManager'/'PurchasingManager'/'LogisticsAgent'/'ProductionAgent'/'QualityManager'/'HumanResources'/'OfficeManager'/'Commercial'/'MarketingManager'>
             Will make a free HumanResources hire the <Job> Profile specified
             Input : An existing <Job> Profile
             Output : A new Worker

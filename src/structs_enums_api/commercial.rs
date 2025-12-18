@@ -12,7 +12,7 @@ pub struct Commercial {
 #[derive(Debug, Clone)]
 pub enum CommercialStatus{
     Free,
-    ProspectClients,
+    ProspectCustomer,
     SellToCustomer,
     DeliverToCustomer
 }

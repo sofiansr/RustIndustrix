@@ -242,7 +242,7 @@ impl Company {
                             c.busy_for -= 1;
                             if c.busy_for == 0 {
                                 match c.status{
-                                    CommercialStatus::ProspectClients =>{
+                                    CommercialStatus::ProspectCustomer =>{
                                         // traitement du main :
                                         self.customers.push(c.prospect());
                                     }
@@ -596,16 +596,16 @@ impl Company {
     }
     pub fn get_profile(&self, string: String) -> Option<(&Profile, usize)>{
         let worker_wanted = match string.as_str(){
-            "TeamManager" => Profile{potential_job:Job::TeamManager},
-            "ServiceDirector" => Profile{potential_job:Job::ServiceDirector},
-            "PurchasingManager" => Profile{potential_job:Job::PurchasingManager},
-            "LogisticsAgent" => Profile{potential_job:Job::LogisticsAgent},
-            "ProductionAgent" => Profile{potential_job:Job::ProductionAgent},
-            "QualityManager" => Profile{potential_job:Job::QualityManager},
-            "HumanResources" => Profile{potential_job:Job::HumanResources},
-            "OfficeManager" => Profile{potential_job:Job::OfficeManager},
-            "Commercial" => Profile{potential_job:Job::Commercial},
-            "MarketingManager" => Profile{potential_job:Job::MarketingManager},
+            "teammanager" | "tm" => Profile{potential_job:Job::TeamManager},
+            "servicedirector" | "sd" => Profile{potential_job:Job::ServiceDirector},
+            "purchasingmanager" | "pm" => Profile{potential_job:Job::PurchasingManager},
+            "logisticsagent" | "la" => Profile{potential_job:Job::LogisticsAgent},
+            "productionagent" | "pa" => Profile{potential_job:Job::ProductionAgent},
+            "qualitymanager" | "qm" => Profile{potential_job:Job::QualityManager},
+            "humanresources" | "hr" => Profile{potential_job:Job::HumanResources},
+            "officemanager" | "om" => Profile{potential_job:Job::OfficeManager},
+            "commercial" | "c" => Profile{potential_job:Job::Commercial},
+            "marketingmanager" | "mm" => Profile{potential_job:Job::MarketingManager},
             _ => {
                 // One of the job provided is invalid :
                 return None;

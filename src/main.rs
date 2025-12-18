@@ -29,7 +29,7 @@ use rustyline::{DefaultEditor, Result};
 enum MyCommand {
     Help,
     Display,
-    ProspectClients,
+    ProspectCustomer,
     SellToCustomer,
     DeliverToCustomer,
     ProspectSupplier,
@@ -51,7 +51,7 @@ enum Token {
 fn tokenize_input(input: &str) -> Vec<Token> {
     // command value(s)
     // for eg:
-    // ProspectClients
+    // ProspectCustomer
     // ProspectProfiles Commercial,OfficeManager
     let str_tokens: Vec<_> = input.split(' ').collect();
     let mut tokens = Vec::new();
@@ -73,16 +73,16 @@ fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
     }
     let option = &tokens.get(1); // try to get option (tokens[1])
     let command = if let Token::Command(cmd) = &tokens[0] {
-        match cmd.as_str() {
-            "Help" => {
+        match cmd.to_lowercase().as_str() {
+            "help" | "h" => {
                 Ok(MyCommand::Help)
             }
-            "Display" => Ok(MyCommand::Display),
-            "ProspectClients" => Ok(MyCommand::ProspectClients),
-            "SellToCustomer" => Ok(MyCommand::SellToCustomer),
-            "DeliverToCustomer" => Ok(MyCommand::DeliverToCustomer),
-            "ProspectSupplier" => Ok(MyCommand::ProspectSupplier),
-            "BuyComponents" => {
+            "display" | "d" => Ok(MyCommand::Display),
+            "prospectcustomer" | "pc" => Ok(MyCommand::ProspectCustomer),
+            "selltocustomer" | "stc" => Ok(MyCommand::SellToCustomer),
+            "delivertocustomer" | "dtc" => Ok(MyCommand::DeliverToCustomer),
+            "prospectsupplier" | "ps" => Ok(MyCommand::ProspectSupplier),
+            "buycomponents" | "bc" => {
                 match option {
                     Some(_) => Ok(MyCommand::BuyComponents(Some({
                         let options = if let Token::Value(val) = &tokens[1] {
@@ -98,8 +98,8 @@ fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
                     }
                 }
             }
-            "ProduceProduct" => Ok(MyCommand::ProduceProduct),
-            "RentOffice" => {
+            "produceproduct" | "pp"=> Ok(MyCommand::ProduceProduct),
+            "rentoffice" | "ro" => {
                 match option {
                     Some(_) => Ok(MyCommand::RentOffice(Some({
                         let options = if let Token::Value(val) = &tokens[1] {
@@ -115,7 +115,7 @@ fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
                     }
                 }
             },
-            "FurnishOffice" => {
+            "furnishoffice" | "fo" => {
                 match option {
                     Some(_) => Ok(MyCommand::FurnishOffice(Some({
                         let options = if let Token::Value(val) = &tokens[1] {
@@ -131,7 +131,7 @@ fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
                     }
                 }
             },
-            "ProspectProfiles" => {
+            "prospectprofiles" | "ppr" => {
                 match option{
                     Some(_) => Ok(MyCommand::ProspectProfiles(Some({
                         let get = |i| match tokens.get(i) {
@@ -153,7 +153,7 @@ fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
                     }
                 }
             },
-            "HireProfile" => {
+            "hireprofile" | "hp" => {
                 match option{
                     Some(_) => Ok(MyCommand::HireProfile(Some({
                         let options = if let Token::Value(val) = &tokens[1] {
@@ -169,10 +169,10 @@ fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
                     }
                 }
             },
-            "NextMonth" =>{
+            "nextmonth" | "n" | "nm" =>{
                 Ok(MyCommand::NextMonth)
             }
-            "Exit" => Ok(MyCommand::Exit),
+            "exit" => Ok(MyCommand::Exit),
             _ => {
                 Err("Not a command".to_string()) // reached
             }
@@ -192,6 +192,7 @@ fn red_error(message: &str){
 
 fn main() -> Result<()> {
     // ---------------------------------------------------------------------------------------
+    let first_command = true;
     // GAME START CONDITIONS
     let mut no_profit_months_counter = 0; // gamerule : game lost if no profit since 36 months
     let mut max_money = INITIAL_MONEY;  // var needed for that gamerule
@@ -263,13 +264,13 @@ fn main() -> Result<()> {
                             println!("{}", exail);
                             let _ = rl.add_history_entry(line.as_str());
                         }
-                        MyCommand::ProspectClients => {
+                        MyCommand::ProspectCustomer => {
                             let worker = exail.get_commercial();
                             match worker {
                                 Some(worker) => {
                                     let mut w = worker.borrow_mut();
                                     if let WorkerEnum::Commercial(commercial) = &mut w.job {
-                                        commercial.status = CommercialStatus::ProspectClients;
+                                        commercial.status = CommercialStatus::ProspectCustomer;
                                         commercial.busy_for = COMMERCIAL_PROSPECT_TIME;
                                     }
                                 }
@@ -417,16 +418,16 @@ fn main() -> Result<()> {
                                         match string{
                                             Some(string) =>{
                                                 let mut money = 0;
-                                                let building_category_wanted = match string.as_str(){
-                                                    "Office" =>{
+                                                let building_category_wanted = match string.to_lowercase().as_str(){
+                                                    "office" | "o" =>{
                                                         money = OFFICE_MENSUAL_COST;
                                                         Ok(BuildingCategory::Office)
                                                     }
-                                                    "Workshop" =>{
+                                                    "workshop" | "w"  =>{
                                                         money = WORKSHOP_MENSUAL_COST;
                                                         Ok(BuildingCategory::Workshop)
                                                     }
-                                                    "Storage" =>{
+                                                    "storage" | "s" =>{
                                                         money = STORAGE_MENSUAL_COST;
                                                         Ok(BuildingCategory::Storage(None))
                                                     }
@@ -464,16 +465,16 @@ fn main() -> Result<()> {
                                         match string{
                                             Some(string) =>{
                                                 let mut money = 0;
-                                                let building_category_wanted = match string.as_str(){
-                                                    "Office" =>{
+                                                let building_category_wanted = match string.to_lowercase().as_str(){
+                                                    "office" | "o" =>{
                                                         money = OFFICE_ONESHOT_COST;
                                                         Ok(BuildingCategory::Office)
                                                     }
-                                                    "Workshop" =>{
+                                                    "workshop" | "w" =>{
                                                         money = WORKSHOP_ONESHOT_COST;
                                                         Ok(BuildingCategory::Workshop)
                                                     }
-                                                    "Storage" =>{
+                                                    "storage" | "s" =>{
                                                         money = STORAGE_ONESHOT_COST;
                                                         Ok(BuildingCategory::Storage(None))
                                                     }
@@ -531,35 +532,35 @@ fn main() -> Result<()> {
                                                 let str_lst:Vec<_> = string.split_whitespace().map(|s| s.to_string()).collect(); // ["Commercial", "Commercial", "Commercial"]
                                                 let mut error = false;
                                                 for str in str_lst{
-                                                    match str.as_str(){
-                                                        "TeamManager" =>{
+                                                    match str.to_lowercase().as_str(){
+                                                        "teammanager" | "tm" =>{
                                                             workers_wanted.push(Job::TeamManager);
                                                         }
-                                                        "ServiceDirector" =>{
+                                                        "servicedirector" | "sd" =>{
                                                             workers_wanted.push(Job::ServiceDirector);
                                                         }
-                                                        "PurchasingManager" =>{
+                                                        "purchasingmanager" | "pm" =>{
                                                             workers_wanted.push(Job::PurchasingManager);
                                                         }
-                                                        "LogisticsAgent" =>{
+                                                        "logisticsagent" | "la" =>{
                                                             workers_wanted.push(Job::LogisticsAgent);
                                                         }
-                                                        "ProductionAgent" =>{
+                                                        "productionagent" | "pa" =>{
                                                             workers_wanted.push(Job::ProductionAgent);
                                                         }
-                                                        "QualityManager" =>{
+                                                        "qualitymanager" | "qm" =>{
                                                             workers_wanted.push(Job::QualityManager);
                                                         }
-                                                        "HumanResources" =>{
+                                                        "humanresources" | "hr" =>{
                                                             workers_wanted.push(Job::HumanResources);
                                                         }
-                                                        "OfficeManager" =>{
+                                                        "officemanager" | "om" =>{
                                                             workers_wanted.push(Job::OfficeManager);
                                                         }
-                                                        "Commercial" =>{
+                                                        "commercial" | "c" =>{
                                                             workers_wanted.push(Job::Commercial);
                                                         }
-                                                        "MarketingManager" =>{
+                                                        "marketingmanager" | "mm" =>{
                                                             workers_wanted.push(Job::MarketingManager);
                                                         }
                                                         _ => {
@@ -594,17 +595,17 @@ fn main() -> Result<()> {
                                 Some(worker) => {
                                     match &string_command{
                                         Some(string) =>{
-                                            let profile: Option<Profile> = match string.as_str(){
-                                                "TeamManager" => Some(Profile{potential_job :Job::TeamManager}),
-                                                "ServiceDirector" => Some(Profile{potential_job :Job::ServiceDirector}),
-                                                "PurchasingManager" => Some(Profile{potential_job :Job::PurchasingManager}),
-                                                "LogisticsAgent" => Some(Profile{potential_job :Job::LogisticsAgent}),
-                                                "ProductionAgent" => Some(Profile{potential_job :Job::ProductionAgent}),
-                                                "QualityManager" => Some(Profile{potential_job :Job::QualityManager}),
-                                                "HumanResources" => Some(Profile{potential_job :Job::HumanResources}),
-                                                "OfficeManager" => Some(Profile{potential_job :Job::OfficeManager}),
-                                                "Commercial" => Some(Profile{potential_job :Job::Commercial}),
-                                                "MarketingManager" => Some(Profile{potential_job :Job::MarketingManager}),
+                                            let profile: Option<Profile> = match string.to_lowercase().as_str(){
+                                                "teammanager" | "tm" => Some(Profile{potential_job :Job::TeamManager}),
+                                                "servicedirector" | "sd" => Some(Profile{potential_job :Job::ServiceDirector}),
+                                                "purchasingmanager"| "pm"  => Some(Profile{potential_job :Job::PurchasingManager}),
+                                                "logisticsagent" | "la" => Some(Profile{potential_job :Job::LogisticsAgent}),
+                                                "productionagent" | "pa" => Some(Profile{potential_job :Job::ProductionAgent}),
+                                                "qualitymanager" | "qm" => Some(Profile{potential_job :Job::QualityManager}),
+                                                "humanresources" | "hr" => Some(Profile{potential_job :Job::HumanResources}),
+                                                "officemanager" | "om" => Some(Profile{potential_job :Job::OfficeManager}),
+                                                "commercial" | "c" => Some(Profile{potential_job :Job::Commercial}),
+                                                "marketingmanager" | "mm" => Some(Profile{potential_job :Job::MarketingManager}),
                                                 _ => {
                                                     red_error("One of the job provided is invalid");
                                                     None
