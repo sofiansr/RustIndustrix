@@ -171,7 +171,6 @@ impl Company {
                                         let worker = hr.hire_new(profile);
                                         match worker{
                                             Ok(worker) =>{
-                                                // self.workers.push(Rc::new(RefCell::new(worker)));
                                                 to_hire_lst.push(Rc::new(RefCell::new(worker)))
                                             }
                                             Err(err) =>{
@@ -294,7 +293,7 @@ impl Company {
                                     }
                                     CommercialStatus::Free => {}
                                 }
-                                c.status = CommercialStatus::Free;  // todo: check if operation succeed before update (err...)
+                                c.status = CommercialStatus::Free;
                             }
                         }
                     }
@@ -830,7 +829,6 @@ impl fmt::Display for Company {
         println!("========================= RustIndustrix =========================");
         println!("                         © Sofiane NISAR                      ");
         println!();
-        // colorize::global_fg(BrightRed);
         println!("{}", format!("TIME = {}", self.months_passed).blue());
         println!("{}", format!("MONEY = {}", self.money).green());
         println!("{}", format!("MONTHLY COSTS = {}", self.monthly_costs).green());
@@ -964,7 +962,6 @@ impl fmt::Display for Company {
                 WorkerEnum::Commercial(c) => {
                     total_commercials += 1;
                     if std::mem::discriminant(&c.status) == std::mem::discriminant(&CommercialStatus::Free) {
-                        //println!("comp {:?}", c);
                         total_free_commercials += 1;
                     }
                 }

@@ -247,7 +247,6 @@ impl fmt::Display for WorkerEnum {
     }
 }
 
-// std::mem::discriminant(&hr.status) != std::mem::discriminant(&HumanResourcesStatus::Free)
 impl fmt::Display for Worker {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let (is_busy, busy_for) = match &self.job {

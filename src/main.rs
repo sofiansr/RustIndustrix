@@ -192,7 +192,6 @@ fn red_error(message: &str){
 
 fn main() -> Result<()> {
     // ---------------------------------------------------------------------------------------
-    let first_command = true;
     // GAME START CONDITIONS
     let mut no_profit_months_counter = 0; // gamerule : game lost if no profit since 36 months
     let mut max_money = INITIAL_MONEY;  // var needed for that gamerule
@@ -203,9 +202,9 @@ fn main() -> Result<()> {
         buildings: {
             vec![
                 // Office::new(office, is_furnished, workers, space_per_worker, material_per_worker, mensual_space_cost, mensual_cost, one_shot_cost)
-                Building::new(BuildingCategory::Office, true, Vec::new(), 10+30, 50+30, 1, 320, 800),
-                Building::new(BuildingCategory::Workshop, true, Vec::new(), 50, 200, 1, 200, 800),
-                Building::new(BuildingCategory::Storage(None), true, Vec::new(), 200, 100, 1, 200, 800)
+                Building::new(BuildingCategory::Office, true, Vec::new(), OFFICE_SPACE_PER_WORKER+OPENSPACE_SPACE_PER_WORKER, OFFICE_MATERIAL_PER_WORKER+OPENSPACE_MATERIAL_PER_WORKER, 1, OFFICE_MENSUAL_COST, OFFICE_ONESHOT_COST),
+                Building::new(BuildingCategory::Workshop, true, Vec::new(), WORKSHOP_SPACE_PER_WORKER, WORKSHOP_MATERIAL_PER_WORKER, 1, WORKSHOP_MENSUAL_COST, WORKSHOP_ONESHOT_COST),
+                Building::new(BuildingCategory::Storage(None), true, Vec::new(), 200, 100, 1, STORAGE_MENSUAL_COST, STORAGE_ONESHOT_COST)
             ]},
         profiles: Vec::new(),
         workers: {

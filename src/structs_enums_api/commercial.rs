@@ -22,6 +22,10 @@ pub enum CommercialStatus{
 // Commercial CONSTS ------------------------------------------------------
 // COMPONENT/PRODUCT PRICES
 pub const PRODUCT_PRICE: isize = 4000;
+pub const MINIMUM_PRODUCT_ORDER: usize = 1;
+pub const MAXIMUM_PRODUCT_ORDER: usize = 10+1;
+pub const MINIMUM_DEADLINE_ORDER: usize = 6;
+pub const MAXIMUM_DEALINE_ORDER: usize = 24+1;
 
 
 
@@ -32,8 +36,8 @@ impl Commercial {
     }
 
     pub fn sell(&self, customer: &Customer, start_time: usize) {
-        let quantity = rand::thread_rng().gen_range(1..11);
-        let deadline = rand::thread_rng().gen_range(6..25);
+        let quantity = rand::thread_rng().gen_range(MINIMUM_PRODUCT_ORDER..MAXIMUM_PRODUCT_ORDER);
+        let deadline = rand::thread_rng().gen_range(MINIMUM_DEADLINE_ORDER..MAXIMUM_DEALINE_ORDER);
         let commande = Order {
             quantity: quantity,
             start_time: start_time,

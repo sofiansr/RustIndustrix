@@ -28,10 +28,8 @@ pub const PRODUCT_SIZE: usize = 2;
 impl LogisticsAgent {
     pub fn store(&self, components: usize, products: usize) -> Result<(), String> {
         let total = components + PRODUCT_SIZE*products;
-        //println!("total={}", total);
         match &self.storage {
             Some(storage) => {
-                //println!("storage_left={}", storage.borrow_mut().storage_left);
                 if storage.borrow().storage_left<total 
                     || storage.borrow().components + components > STORAGE_MAXIMUM_SPACE
                  || storage.borrow().products + products > STORAGE_MAXIMUM_SPACE{
@@ -56,7 +54,7 @@ impl LogisticsAgent {
                 }
                 else{
                     st_borrow.components -= quantity;
-                    st_borrow.storage_left += quantity;
+                    st_borrow.storage_left += COMPONENT_SIZE*quantity;
                     Ok(quantity)
                 }
             }
@@ -74,7 +72,7 @@ impl LogisticsAgent {
                 }
                 else{
                     st_borrow.products -= quantity;
-                    st_borrow.storage_left += 2 * quantity;
+                    st_borrow.storage_left += PRODUCT_SIZE * quantity;
                     Ok(quantity)
                 }
             }

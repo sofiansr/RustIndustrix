@@ -22,7 +22,6 @@ impl Customer {
     }
 }
 
-//1 seul type de compo
 #[derive(Debug, Clone)]
 pub struct Order {
     pub quantity: usize,
