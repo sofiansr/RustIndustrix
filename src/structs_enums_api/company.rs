@@ -997,13 +997,15 @@ impl fmt::Display for Company {
         }
         println!("{}", format!("{} suppliers, {} with components, {} components available to buy", self.suppliers.borrow().len(), total_suppliers_free, total_components_available).b_blue());
         
-        let mut total_customer_with_order = 0;
+        println!("{}", format!("{} customers :", self.customers.len()).black());
         for customer in &self.customers{
-            if let Some(_) = *customer.order.borrow(){
-                total_customer_with_order+=1;
+            if let Some(order) = customer.order.borrow().clone(){
+                println!("{}", format!("    Products wanted : {} / Date of Order : {} / Deadline : {} / Price : {}", order.quantity, order.start_time, order.deadline, order.price).black());
+            }
+            else if let None = customer.order.borrow().clone(){
+                println!("{}", format!("    Customer without Order").black());
             }
         }
-        println!("{}", format!("{} customers, {} with order", self.customers.len(), total_customer_with_order).black());
 
         print!("{}", format!("{} profiles : ", self.profiles.len()).yellow());
         for profile in &self.profiles{
