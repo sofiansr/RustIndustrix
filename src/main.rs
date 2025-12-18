@@ -304,11 +304,23 @@ fn main() -> Result<()> {
                                 Some(worker) => {
                                     let mut w = worker.borrow_mut();
                                     if let WorkerEnum::Commercial(commercial) = &mut w.job {
-                                        if let Some(_) = exail.get_customer() {
-                                            // now checking if there is at least one customer with an Order
-                                            commercial.status = CommercialStatus::DeliverToCustomer;
-                                            commercial.busy_for = COMMERCIAL_DELIVER_TIME;
-                                        } else {
+                                        if let Some(customer) = exail.get_customer() {
+                                            // checked if there is at least one customer with an Order
+                                            match customer.order.borrow().clone(){
+                                                Some(order) =>{
+                                                    if exail.can_get_products(order.quantity){
+                                                        // checked that we have the products for exail.customers[0].order
+                                                        commercial.status = CommercialStatus::DeliverToCustomer;
+                                                        commercial.busy_for = COMMERCIAL_DELIVER_TIME;
+                                                    }
+                                                    else{
+                                                        red_error(&format!("You'll need {} Products for that Order", order.quantity));
+                                                    }
+                                                }
+                                                None =>{}
+                                            }
+                                        }                                            
+                                        else {
                                             red_error("No Customer with an Order");
                                         }
                                     }

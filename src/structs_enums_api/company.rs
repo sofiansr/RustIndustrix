@@ -497,6 +497,18 @@ impl Company {
         }
         Err("No products in any storage".to_string())
     }
+    pub fn can_get_products(&self, quantity: usize) -> bool {
+        for storage in &self.storages{
+            let borrow = storage.borrow_mut();
+            if quantity > borrow.products {
+                continue;
+            }
+            else{
+                return true;
+            }
+        }
+        false
+    }
     pub fn can_get_components(&self, quantity: usize) -> bool {
         for storage in &self.storages{
             let borrow = storage.borrow_mut();
