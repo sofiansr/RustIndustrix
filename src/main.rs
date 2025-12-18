@@ -576,53 +576,53 @@ fn main() -> Result<()> {
                             }
                             let _ = rl.add_history_entry(line.as_str());
                         }
-                        MyCommand::HireProfile(string) =>{
+                        MyCommand::HireProfile(string_command) =>{
                             let worker = exail.get_human_resources();
                             match worker {
                                 Some(worker) => {
-                                    let mut w = worker.borrow_mut();
-                                    if let WorkerEnum::HumanResources(hr) = &mut w.job {
-                                        match string{
-                                            Some(string) =>{
-                                                let job = match string.as_str(){
-                                                    "TeamManager" => Some(Job::TeamManager),
-                                                    "ServiceDirector" => Some(Job::ServiceDirector),
-                                                    "PurchasingManager" => Some(Job::PurchasingManager),
-                                                    "LogisticsAgent" => Some(Job::LogisticsAgent),
-                                                    "ProductionAgent" => Some(Job::ProductionAgent),
-                                                    "QualityManager" => Some(Job::QualityManager),
-                                                    "HumanResources" => Some(Job::HumanResources),
-                                                    "OfficeManager" => Some(Job::OfficeManager),
-                                                    "Commercial" => Some(Job::Commercial),
-                                                    "MarketingManager" => Some(Job::MarketingManager),
-                                                    _ => {
-                                                        red_error("One of the job provided is invalid");
-                                                        None
-                                                    }
-                                                };
-                                                match job{
-                                                    Some(_)=>{
-                                                        let check = exail.get_profile(string);
-                                                        match check{
-                                                            Some(oui) =>{
-                                                                if exail.can_attribute_profile_to_office(oui.0){
-                                                                    hr.status = HumanResourcesStatus::HireProfile(oui.0.potential_job.clone());
+                                    match &string_command{
+                                        Some(string) =>{
+                                            let profile: Option<Profile> = match string.as_str(){
+                                                "TeamManager" => Some(Profile{potential_job :Job::TeamManager}),
+                                                "ServiceDirector" => Some(Profile{potential_job :Job::ServiceDirector}),
+                                                "PurchasingManager" => Some(Profile{potential_job :Job::PurchasingManager}),
+                                                "LogisticsAgent" => Some(Profile{potential_job :Job::LogisticsAgent}),
+                                                "ProductionAgent" => Some(Profile{potential_job :Job::ProductionAgent}),
+                                                "QualityManager" => Some(Profile{potential_job :Job::QualityManager}),
+                                                "HumanResources" => Some(Profile{potential_job :Job::HumanResources}),
+                                                "OfficeManager" => Some(Profile{potential_job :Job::OfficeManager}),
+                                                "Commercial" => Some(Profile{potential_job :Job::Commercial}),
+                                                "MarketingManager" => Some(Profile{potential_job :Job::MarketingManager}),
+                                                _ => {
+                                                    red_error("One of the job provided is invalid");
+                                                    None
+                                                }
+                                            };
+                                            let check = exail.get_profile(string.clone());
+                                            match profile{
+                                                Some(profile) =>{
+                                                    if exail.can_attribute_profile_to_office(&profile){
+                                                        let mut w = worker.borrow_mut();
+                                                        if let WorkerEnum::HumanResources(hr) = &mut w.job {
+                                                            match check{
+                                                                Some(profile_tuple) =>{
+                                                                    hr.status = HumanResourcesStatus::HireProfile(profile_tuple.0.potential_job.clone());
                                                                     hr.busy_for = HUMAN_RESOURCES_HIRE_TIME;
                                                                 }
-                                                                else{
-                                                                    red_error("Can't hire this Profile as there is no adequate Office available");
+                                                                None => {
+                                                                    red_error("This profile's Job is not in the Company's Profile list")
                                                                 }
-                                                            }
-                                                            None => {
-                                                                red_error("This profile's Job is not in the Company's Profile list")
                                                             }
                                                         }
                                                     }
-                                                    None =>{}
+                                                    else{
+                                                        red_error("Can't hire this Profile as there is no adequate Office available");
+                                                    }
                                                 }
+                                                None => {}
                                             }
-                                            None => {}
                                         }
+                                        None => {}
                                     }
                                 }
                                 None => red_error("No HumanResources available")

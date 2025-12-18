@@ -595,7 +595,7 @@ impl Company {
             "Commercial" => Profile{potential_job:Job::Commercial},
             "MarketingManager" => Profile{potential_job:Job::MarketingManager},
             _ => {
-                println!("One of the job provided is invalid");
+                // One of the job provided is invalid :
                 return None;
             }
         };
