@@ -8,7 +8,8 @@ pub struct Customer {
     pub order: RefCell<Option<Order>>, // a client can have either no order or one order
     pub is_first_order: RefCell<bool>,
     pub deadline_exceeded_counter: RefCell<usize>,
-    pub no_order_since: RefCell<usize>
+    pub no_order_since: RefCell<usize>,
+    pub affected: RefCell<bool>
 }
 
 impl Customer {
@@ -43,7 +44,8 @@ impl Customer {
             order: RefCell::new(None),
             is_first_order: RefCell::new(true),
             deadline_exceeded_counter: RefCell::new(0),
-            no_order_since: RefCell::new(0)
+            no_order_since: RefCell::new(0),
+            affected: RefCell::new(false)
         }
     }
     pub fn new_order(&self, quantity: usize, start_time: usize, deadline: usize, price: usize) {
