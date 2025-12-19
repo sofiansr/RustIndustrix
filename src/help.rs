@@ -85,6 +85,9 @@ pub fn help() -> String {
                           The specified <Job> Profile is misspelled
                           No adequate <BuildingCategory> was available to host that Worker
 
+        NextMonth (n | nm)
+            Move the game to the next month
+
         Exit
             Exit the game
     "
