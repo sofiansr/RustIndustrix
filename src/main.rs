@@ -195,6 +195,8 @@ fn main() -> Result<()> {
     // GAME START CONDITIONS
     let mut no_profit_months_counter = 0; // gamerule : game lost if no profit since 36 months
     let mut max_money = INITIAL_MONEY;  // var needed for that gamerule
+    let mut is_first_command = true;   // first Order is easy for the player to Deliver
+    let mut did_sell = false;
     let mut exail = Company {
         money: INITIAL_MONEY,
         monthly_costs: (OFFICE_MENSUAL_COST+WORKSHOP_MENSUAL_COST+STORAGE_MENSUAL_COST
@@ -278,6 +280,9 @@ fn main() -> Result<()> {
                             let _ = rl.add_history_entry(line.as_str());
                         }
                         MyCommand::SellToCustomer => {
+                            if did_sell {
+                                is_first_command = false;
+                            }
                             let worker = exail.get_commercial();
                             match worker {
                                 Some(worker) => {
@@ -288,6 +293,7 @@ fn main() -> Result<()> {
                                         if let Some(_) = check{
                                             c.status = CommercialStatus::SellToCustomer;
                                             c.busy_for = COMMERCIAL_SELL_TIME;
+                                            did_sell = true;
                                         }
                                         else{
                                             red_error("No customers without order")
@@ -643,7 +649,7 @@ fn main() -> Result<()> {
                         }
                         MyCommand::NextMonth =>{
                             print!("\x1B[2J\x1B[1;1H"); // "clear" screen
-                            exail.next_month();
+                            exail.next_month(is_first_command);
                             if exail.money < max_money {
                                 no_profit_months_counter += 1;
                             }

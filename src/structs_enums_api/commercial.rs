@@ -22,10 +22,14 @@ pub enum CommercialStatus{
 // Commercial CONSTS ------------------------------------------------------
 // COMPONENT/PRODUCT PRICES
 pub const PRODUCT_PRICE: isize = 4000;
-pub const MINIMUM_PRODUCT_ORDER: usize = 1;
-pub const MAXIMUM_PRODUCT_ORDER: usize = 10+1;
-pub const MINIMUM_DEADLINE_ORDER: usize = 6;
-pub const MAXIMUM_DEALINE_ORDER: usize = 24+1;
+pub const FIRST_ORDER_MINIMUM_PRODUCTS: usize = 1; 
+pub const FIRST_ORDER_MAXIMUM_PRODUCTS: usize = 3; 
+pub const FIRST_ORDER_MINIMUM_DEADLINE: usize = 6; 
+pub const FIRST_ORDER_MAXIMUM_DEADLINE: usize = 12; 
+pub const MINIMUM_PRODUCTS_PER_ORDER: usize = 1;
+pub const MAXIMUM_PRODUCTS_PER_ORDER: usize = 10;
+pub const MINIMUM_DEADLINE_PER_ORDER: usize = 6;
+pub const MAXIMUM_DEADLINE_PER_ORDER: usize = 24;
 
 
 
@@ -35,16 +39,23 @@ impl Commercial {
         Customer::new(1)
     }
 
-    pub fn sell(&self, customer: &Customer, start_time: usize) {
-        let quantity = rand::thread_rng().gen_range(MINIMUM_PRODUCT_ORDER..MAXIMUM_PRODUCT_ORDER);
-        let deadline = rand::thread_rng().gen_range(MINIMUM_DEADLINE_ORDER..MAXIMUM_DEALINE_ORDER);
+    pub fn sell(&self, customer: &Customer, start_time: usize, is_first_command: bool) {
+        let mut quantity = 0;
+        let mut deadline = 0;
+        if is_first_command{
+            quantity = rand::thread_rng().gen_range(FIRST_ORDER_MINIMUM_PRODUCTS..FIRST_ORDER_MAXIMUM_PRODUCTS);
+            deadline = rand::thread_rng().gen_range(FIRST_ORDER_MINIMUM_DEADLINE..FIRST_ORDER_MAXIMUM_DEADLINE);
+        }
+        else{
+            quantity = rand::thread_rng().gen_range(MINIMUM_PRODUCTS_PER_ORDER..MAXIMUM_PRODUCTS_PER_ORDER+1);
+            deadline = rand::thread_rng().gen_range(MINIMUM_DEADLINE_PER_ORDER..MAXIMUM_DEADLINE_PER_ORDER+1);
+        }
         let commande = Order {
             quantity: quantity,
             start_time: start_time,
             deadline: deadline,
             price: PRODUCT_PRICE as usize * quantity,
         };
-
         customer.set_order(commande);
     }
 
