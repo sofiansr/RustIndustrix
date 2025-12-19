@@ -5,7 +5,7 @@ use std::fmt;
 #[derive(Debug, Clone)]
 pub struct Supplier {
     pub quantity_available: usize,
-    pub status: SupplierStatus
+    pub status: SupplierStatus,
 }
 
 #[derive(Debug, Clone, PartialEq)]

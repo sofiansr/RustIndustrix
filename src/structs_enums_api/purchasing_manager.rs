@@ -19,7 +19,7 @@ pub enum PurchasingManagerStatus{
 
 // PurchasingManager CONSTS ------------------------------------------------------
 // COMPONENT/PRODUCT PRICES
-pub const COMPONENT_PRICE: isize = 70;
+pub const COMPONENT_PRICE: usize = 70;
 
 
 

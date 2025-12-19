@@ -2,12 +2,105 @@ use std::{cell::RefCell, fmt::{self}, mem::{Discriminant, discriminant}, rc::Rc}
 use crate::{red_error, structs_enums_api::{
     building::*, commercial::*, customer::*, human_resources::*, logistics_agent::*, marketing_manager::*, office_manager::*, production_agent::*, purchasing_manager::*, quality_manager::*, service_director::*, supplier::*, team_manager::*, worker::*
 }};
+use std::fmt::Display;
+
+use std::ops::Add;
 
 
+/// Ressources
+/////////////
+/// Components (storage)
+/// Products (storage)
+/// Supplier (global)
+/// Customer (global)
+/// Profile (global)
+/// Money (global)
+
+#[derive(Debug, Clone)]
+pub struct AffectableResource {
+    available: usize, // resource from which we can affect
+    affected: usize, // resource affected for internal action
+    debt: usize,
+}
+
+impl AffectableResource {
+    pub fn new(initial_value: usize) -> AffectableResource {
+        AffectableResource {
+            available: initial_value,
+            affected: 0,
+            debt: 0
+        }
+    }
+
+    pub fn current(&self) -> isize {
+        (self.available + self.affected - self.debt).try_into().unwrap()
+    }
+
+    pub fn available(&self) -> usize {
+        self.available
+    }
+
+    pub fn affected(&self) -> usize {
+        self.affected
+    }
+
+    pub fn debt(&self) -> usize {
+        self.debt
+    }
+
+    pub fn positive(&self) -> usize {
+        self.available + self.affected
+    }
+
+    pub fn affect(&mut self, amount: usize) -> bool {
+        if self.available >= amount {
+            self.affected += amount;
+            self.available -= amount;
+            true
+        } else {
+            false
+        }
+    }
+
+    pub fn consume(&mut self, amount: usize) {
+        if self.affected >= amount {
+            self.affected -= amount;
+        } else {
+            unreachable!("AffectableResource::consume() should not fail")
+        }
+    }
+
+    pub fn gain(&mut self, mut amount: usize) {
+        if self.debt >= amount {
+            self.debt -= amount;
+        } else if self.debt > 0 {
+            amount -= self.debt;
+            self.debt = 0;
+            self.available += amount;
+        } else {
+            self.available += amount;
+        }
+    }
+
+    pub fn lose(&mut self, amount: usize) {
+        if self.available >= amount {
+            self.available -= amount;
+        } else {
+            self.debt += amount - self.available;
+            self.available = 0;
+        }
+    }
+}
+
+impl Display for AffectableResource {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.current())
+    }
+}
 
 #[derive(Clone)]
 pub struct Company {
-    pub money: isize,
+    pub money: AffectableResource,
     pub monthly_costs: usize,
     pub buildings: Vec<Building>,
     pub storages: Vec<Rc<RefCell<Storage>>>,
@@ -22,7 +115,7 @@ pub struct Company {
 
 // Company CONSTS ------------------------------------------------------
 // INITIAL GAME START
-pub const INITIAL_MONEY: isize = 20000;
+pub const INITIAL_MONEY: usize = 20000;
 
 
 
@@ -38,12 +131,13 @@ impl Company {
         }
         None
     }
-    pub fn _buy(&mut self, money: isize) {
-        self.money -= money;
+    pub fn buy(&mut self, money: isize) {
+        self.money.lose(money.try_into().unwrap()); // change to affect / consume pattern?!
     }
     pub fn next_month(&mut self) {
         self.months_passed += 1;
-        self.money -= self.monthly_costs as isize;
+        // self.money -= self.monthly_costs as isize;
+        self.money.lose(self.monthly_costs);
         let mut components_used = 0;
         let mut money_spent = 0;
         let mut to_hire_lst: Vec<Rc<RefCell<Worker>>> = Vec::new(); // Rc::new(RefCell::new(worker))
@@ -305,7 +399,7 @@ impl Company {
                                                                     let delivery = c.deliver(customer, products, self.months_passed);
                                                                     match delivery {
                                                                         Ok(money) => {
-                                                                            self.money += money;
+                                                                            self.money.gain(money as usize);
                                                                             green_message(&format!("A Commercial just finished delivering {} products to Customer n°{} and is now free", products, customer_id))
                                                                         },
                                                                         Err(err) => println!("{}", err),
