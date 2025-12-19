@@ -23,15 +23,15 @@ pub fn help() -> String {
             Time : 1 month
             May fail if : All existing customers have an Order
 
-        DeliverToCustomer (dtc)
-            Will make a free Commercial deliver an Order to his Customer
-            Input : A customer with an Order
+        DeliverToCustomer (dtc) <ID: int>
+            Will make a free Commercial deliver an Order to the Customer whose ID matches the one specified
+            Input : The customer with an Order
                     Number of products asked by Customer
             Output : Money (4000*quantity)
             Time : 1 month
             May fail if : time_of_order + delivery_time > today
                           Not enough Products
-                          No customers with Order
+                          The ID specified by user doesn't match any Customer's ID
 
         ProspectSupplier (ps)
             Will make a free PurchasingManager prospect a Supplier

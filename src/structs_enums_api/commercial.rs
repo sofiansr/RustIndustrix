@@ -14,7 +14,7 @@ pub enum CommercialStatus{
     Free,
     ProspectCustomer,
     SellToCustomer,
-    DeliverToCustomer
+    DeliverToCustomer(usize)    // Customer ID
 }
 
 
@@ -35,8 +35,8 @@ pub const MAXIMUM_DEADLINE_PER_ORDER: usize = 24;
 
 // API ------------------------------------------------------
 impl Commercial {
-    pub fn prospect(&self) -> Customer {
-        Customer::new(1)
+    pub fn prospect(&self, id: usize) -> Customer {
+        Customer::new(id)
     }
 
     pub fn sell(&self, customer: &Customer, start_time: usize, is_first_command: bool) {

@@ -31,7 +31,7 @@ enum MyCommand {
     Display,
     ProspectCustomer,
     SellToCustomer,
-    DeliverToCustomer,
+    DeliverToCustomer(Option<String>),
     ProspectSupplier,
     BuyComponents(Option<String>),
     ProduceProduct,
@@ -80,7 +80,22 @@ fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
             "display" | "d" => Ok(MyCommand::Display),
             "prospectcustomer" | "pc" => Ok(MyCommand::ProspectCustomer),
             "selltocustomer" | "stc" => Ok(MyCommand::SellToCustomer),
-            "delivertocustomer" | "dtc" => Ok(MyCommand::DeliverToCustomer),
+            "delivertocustomer" | "dtc" => {
+                match option {
+                    Some(_) => Ok(MyCommand::DeliverToCustomer(Some({
+                        let options = if let Token::Value(val) = &tokens[1] {
+                            val
+                            }
+                            else{
+                            ""
+                        };
+                        options.to_string()
+                    }))),
+                    None => {
+                        Err("Please enter a number".to_string())
+                    }
+                }
+            },
             "prospectsupplier" | "ps" => Ok(MyCommand::ProspectSupplier),
             "buycomponents" | "bc" => {
                 match option {
@@ -304,30 +319,42 @@ fn main() -> Result<()> {
                             }
                             let _ = rl.add_history_entry(line.as_str());
                         }
-                        MyCommand::DeliverToCustomer => {
+                        MyCommand::DeliverToCustomer(string) => {
+                            let mut client_id = 0;
                             let worker = exail.get_commercial();
                             match worker {
                                 Some(worker) => {
                                     let mut w = worker.borrow_mut();
                                     if let WorkerEnum::Commercial(commercial) = &mut w.job {
-                                        if let Some(customer) = exail.get_customer() {
-                                            // checked if there is at least one customer with an Order
-                                            match customer.order.borrow().clone(){
-                                                Some(order) =>{
-                                                    if exail.can_get_products(order.quantity){
-                                                        // checked that we have the products for exail.customers[0].order
-                                                        commercial.status = CommercialStatus::DeliverToCustomer;
-                                                        commercial.busy_for = COMMERCIAL_DELIVER_TIME;
-                                                    }
-                                                    else{
-                                                        red_error(&format!("You'll need {} Products for that Order", order.quantity));
-                                                    }
-                                                }
-                                                None =>{}
+                                        match string {
+                                            Some(string) => {
+                                                client_id = match string.parse() {
+                                                    Ok(quantity) => quantity,
+                                                    Err(_) => 0
+                                                };
                                             }
-                                        }                                            
-                                        else {
-                                            red_error("No Customer with an Order");
+                                            None => {}
+                                        }
+                                        println!("{} {}", exail.customers.len(), client_id);
+                                        if exail.customers.len() <= client_id{
+                                            if let Ok(customer) = exail.get_customer_by_id(client_id) {
+                                                match customer.order.borrow().clone(){
+                                                    Some(order) =>{
+                                                        if exail.can_get_products(order.quantity){
+                                                            // checked that we have the products for exail.customers[0].order
+                                                            commercial.status = CommercialStatus::DeliverToCustomer(client_id);
+                                                            commercial.busy_for = COMMERCIAL_DELIVER_TIME;
+                                                        }
+                                                        else{
+                                                            red_error(&format!("You'll need {} Products for that Order", order.quantity));
+                                                        }
+                                                    }
+                                                    None =>{}
+                                                }
+                                            }                                            
+                                            else {
+                                                red_error("No Customer with that ID");
+                                            }
                                         }
                                     }
                                 }

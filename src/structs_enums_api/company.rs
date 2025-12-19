@@ -243,7 +243,13 @@ impl Company {
                                 match c.status{
                                     CommercialStatus::ProspectCustomer =>{
                                         // traitement du main :
-                                        self.customers.push(c.prospect());
+                                        let mut id = 1;
+                                        for customer in &self.customers{
+                                            if customer.id == id{
+                                                id+=1;
+                                            }
+                                        }
+                                        self.customers.push(c.prospect(id));
                                     }
                                     CommercialStatus::SellToCustomer =>{
                                         let customer = self.get_free_customer();
@@ -256,10 +262,10 @@ impl Company {
                                             }
                                         }
                                     }
-                                    CommercialStatus::DeliverToCustomer => {
-                                        let customer = self.get_customer();
+                                    CommercialStatus::DeliverToCustomer(customer_id) => {
+                                        let customer = self.get_customer_by_id(customer_id);
                                         match customer{
-                                            Some(customer) =>{
+                                            Ok(customer) =>{
                                                 // destock products
                                                 let worker = self.get_logistics_agent();
                                                 match worker{
@@ -286,8 +292,8 @@ impl Company {
                                                     }
                                                 }
                                             }
-                                            None => {
-                                                println!("No customer with order to deliver")
+                                            Err(err) => {
+                                                println!("{}", err)
                                             }
                                         }
                                     }
@@ -458,6 +464,15 @@ impl Company {
             }
         }
         None
+    }
+    pub fn get_customer_by_id(&self, id: usize) -> Result<&Customer, String> {
+        // get a customer with an awaiting order, 
+        for customer in &self.customers {
+            if let Some(_) = customer.get_order_copy() && customer.id == id{
+                return Ok(customer);
+            }
+        }
+        Err("Client ID not found".to_string())
     }
     pub fn get_free_storage(&self) -> Option<Rc<RefCell<Storage>>> {
         for storage in &self.storages {
@@ -997,7 +1012,7 @@ impl fmt::Display for Company {
         println!("{}", format!("{} customers :", self.customers.len()).black());
         for customer in &self.customers{
             if let Some(order) = customer.order.borrow().clone(){
-                println!("{}", format!("    Products wanted : {} / Date of Order : {} / Deadline : {} / Price : {}", order.quantity, order.start_time, order.deadline, order.price).black());
+                println!("{}", format!("    ID : {} / Products wanted : {} / Date of Order : {} / Deadline : {} / Price : {}", customer.id, order.quantity, order.start_time, order.deadline, order.price).black());
             }
             else if let None = customer.order.borrow().clone(){
                 println!("{}", format!("    Customer without Order").black());
