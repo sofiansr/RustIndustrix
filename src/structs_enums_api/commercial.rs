@@ -56,13 +56,15 @@ impl Commercial {
             deadline: deadline,
             price: PRODUCT_PRICE as usize * quantity,
         };
+        *customer.no_order_since.borrow_mut() = 0;
         customer.set_order(commande);
     }
 
     pub fn deliver(&self, customer: &Customer, products: usize, time:usize) -> Result<isize,String>{
         if let Some(order) = customer.get_order_copy() {
-            if time > time + order.deadline {
-                return Err("Deadline exceeded".to_string());
+            if time > order.start_time + order.deadline {
+                // return Err("Deadline exceeded".to_string());
+                *customer.deadline_exceeded_counter.borrow_mut() += 1;
             }
             if products < order.quantity{
                 return Err(format!("Not enough products (expected {}, found {})", order.quantity, products).to_string());

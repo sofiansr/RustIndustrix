@@ -334,7 +334,44 @@ impl Company {
             }
         }
         self.workers.extend(to_hire_lst);
+        self.update_customers();
         self.restock_supplier();
+    }
+
+    pub fn update_customers(&mut self){
+        let mut index_to_remove = 0;
+        let mut do_remove = false;
+        for (index, customer) in self.customers.iter().enumerate(){
+            match customer.order.borrow().clone(){
+                Some(order) => {
+                    // *customer.deadline_exceeded_counter is incremented (if needed) in deliver() called by a Commercial in next_month()
+                    if self.months_passed >= order.start_time + 24 {
+                        println!("The deadline for Customer n°{} has been exceeded by 2 years. Therefore this Customer has been lost.", customer.id);
+                        *customer.deadline_exceeded_counter.borrow_mut() += 1;
+                        index_to_remove = index;
+                        do_remove = true;
+                    }
+                }
+                None => {
+                    if *customer.no_order_since.borrow() == 24{
+                        println!("You did not signed an Order with Customer n°{} since 2 years. Therefore this Customer has been lost.", customer.id);
+                        index_to_remove = index;
+                        do_remove = true;
+                    }
+                    else {
+                        *customer.no_order_since.borrow_mut() +=1;
+                    }
+                }
+            }
+            if *customer.deadline_exceeded_counter.borrow() >= 2{
+                println!("You exceeded the deadline {} times for the Customer n°{}. Therefore this Customer has been lost.", *customer.deadline_exceeded_counter.borrow(), customer.id);
+                index_to_remove = index;
+                do_remove = true;
+            }
+        }
+        if do_remove {
+            self.customers.remove(index_to_remove);
+        }
     }
 
     pub fn get_service_director(&self) -> Option<Rc<RefCell<Worker>>> {
@@ -1013,10 +1050,10 @@ impl fmt::Display for Company {
         println!("{}", format!("{} customers :", self.customers.len()).black());
         for customer in &self.customers{
             if let Some(order) = customer.order.borrow().clone(){
-                println!("{}", format!("    ID : {} / Products wanted : {} / Date of Order : {} / Deadline : {} / Price : {}", customer.id, order.quantity, order.start_time, order.deadline, order.price).black());
+                println!("{}", format!("    ID : {} / Products wanted : {} / Date of Order : {} /  To deliver within {} months / Price : {} / Deadline exceeded {} times", customer.id, order.quantity, order.start_time, order.deadline, order.price, customer.deadline_exceeded_counter.borrow()).black());
             }
             else if let None = customer.order.borrow().clone(){
-                println!("{}", format!("    Customer without Order").black());
+                println!("{}", format!("    Customer without Order / No order since {} months / Deadline exceeded {} times", customer.no_order_since.borrow(), customer.deadline_exceeded_counter.borrow()).black());
             }
         }
 

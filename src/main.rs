@@ -252,7 +252,7 @@ fn main() -> Result<()> {
     exail.workers[1] = worker_al;
     storage.borrow_mut().is_assigned = true;
 
-    exail.store_products(15);
+    
 
     print!("\x1B[2J\x1B[1;1H"); // "clear" screen
     println!("{}", exail);
@@ -684,7 +684,7 @@ fn main() -> Result<()> {
                             if no_profit_months_counter == 36{
                                 lose_text_no_profit = "You made no profit since 36 months\n";
                             }
-                            if exail.money < 0 || no_profit_months_counter == 36{
+                            if exail.money < 0 || no_profit_months_counter == 360{
                                 println!();
                                 println!("{}", format!("{}", "You lost !").red());
                                 print!("{}", format!("{}", lose_text_bankrupt).red());

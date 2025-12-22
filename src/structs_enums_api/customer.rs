@@ -6,7 +6,9 @@ use std::cell::RefCell;
 pub struct Customer {
     pub id: usize,
     pub order: RefCell<Option<Order>>, // a client can have either no order or one order
-    pub is_first_order: RefCell<bool>
+    pub is_first_order: RefCell<bool>,
+    pub deadline_exceeded_counter: RefCell<usize>,
+    pub no_order_since: RefCell<usize>
 }
 
 impl Customer {
@@ -39,7 +41,9 @@ impl Customer {
         Customer {
             id,
             order: RefCell::new(None),
-            is_first_order: RefCell::new(true)
+            is_first_order: RefCell::new(true),
+            deadline_exceeded_counter: RefCell::new(0),
+            no_order_since: RefCell::new(0)
         }
     }
     pub fn new_order(&mut self, quantity: usize, start_time: usize, deadline: usize, price: usize) {
