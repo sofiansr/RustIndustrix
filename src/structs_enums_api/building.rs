@@ -113,18 +113,23 @@ impl Building{
 // Display ------------------------------------------------------
 impl fmt::Display for Building {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let type_office = match self.category {
-            BuildingCategory::Office => "Office",
-            BuildingCategory::Workshop => "Workshop",
-            BuildingCategory::Storage(_) => "Storage",
-        };
-        let _ = write!(f, "This building is a {}, with the following employees inside:\n", type_office);
+        let _ = write!(f, "This building is a {}, with the following employees inside:\n", self.category);
         for element in &self.workers{
             let _ = write!(f, "{}, ", element.borrow());
         }
         write!(f, "\nFurnished:{}, {} space per employee, {} materials per employee, costs {} spaces per month, costs {} euros per month, 
             and cost {} euros when furnished",
             self.is_furnished, self.space_per_worker, self.material_per_worker, self.mensual_space_cost, self.mensual_cost, self.one_shot_cost)
+    }
+}
+
+impl fmt::Display for BuildingCategory {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            BuildingCategory::Office => write!(f, "Office"),
+            BuildingCategory::Workshop => write!(f, "Workshop"),
+            BuildingCategory::Storage(_) => write!(f, "Storage"),
+        }
     }
 }
 

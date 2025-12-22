@@ -942,6 +942,65 @@ impl fmt::Display for Company {
         println!("{}", format!("    {} components", total_components.to_string()).cyan());
         println!("{}", format!("    {} products", total_products.to_string()).cyan());
 
+        let mut sd_workers_lst: Vec<Rc<RefCell<Worker>>> = Vec::new();
+        let mut tm_workers_lst: Vec<Rc<RefCell<Worker>>> = Vec::new();
+        let mut pm_workers_lst: Vec<Rc<RefCell<Worker>>> = Vec::new();
+        let mut la_workers_lst: Vec<Rc<RefCell<Worker>>> = Vec::new();
+        let mut pa_workers_lst: Vec<Rc<RefCell<Worker>>> = Vec::new();
+        let mut qm_workers_lst: Vec<Rc<RefCell<Worker>>> = Vec::new();
+        let mut hr_workers_lst: Vec<Rc<RefCell<Worker>>> = Vec::new();
+        let mut om_workers_lst: Vec<Rc<RefCell<Worker>>> = Vec::new();
+        let mut c_workers_lst: Vec<Rc<RefCell<Worker>>> = Vec::new();
+        let mut mm_workers_lst: Vec<Rc<RefCell<Worker>>> = Vec::new();
+        for worker in &self.workers{
+            match &worker.borrow().job{
+                WorkerEnum::ServiceDirector(_) => {
+                    sd_workers_lst.push(worker.clone());
+                },
+                WorkerEnum::TeamManager(_) => {
+                    tm_workers_lst.push(worker.clone());
+                },
+                WorkerEnum::PurchasingManager(_) => {
+                    pm_workers_lst.push(worker.clone());
+                },
+                WorkerEnum::LogisticsAgent(_) => {
+                    la_workers_lst.push(worker.clone());
+                },
+                WorkerEnum::ProductionAgent(_) => {
+                    pa_workers_lst.push(worker.clone());
+                },
+                WorkerEnum::QualityManager(_) => {
+                    qm_workers_lst.push(worker.clone());
+                },
+                WorkerEnum::HumanResources(_) => {
+                    hr_workers_lst.push(worker.clone());
+                },
+                WorkerEnum::OfficeManager(_) => {
+                    om_workers_lst.push(worker.clone());
+                },
+                WorkerEnum::Commercial(_) => {
+                    c_workers_lst.push(worker.clone());
+                },
+                WorkerEnum::MarketingManager(_) => {
+                    mm_workers_lst.push(worker.clone());
+                }
+            }
+        }
+        let mut all_workers_ordered_lst: Vec<Rc<RefCell<Worker>>> = Vec::new();
+        all_workers_ordered_lst.extend(sd_workers_lst);
+        all_workers_ordered_lst.extend(tm_workers_lst);
+        all_workers_ordered_lst.extend(pm_workers_lst);
+        all_workers_ordered_lst.extend(la_workers_lst);
+        all_workers_ordered_lst.extend(pa_workers_lst);
+        all_workers_ordered_lst.extend(qm_workers_lst);
+        all_workers_ordered_lst.extend(hr_workers_lst);
+        all_workers_ordered_lst.extend(om_workers_lst);
+        all_workers_ordered_lst.extend(c_workers_lst);
+        all_workers_ordered_lst.extend(mm_workers_lst);
+        for worker in all_workers_ordered_lst{
+            println!("{}", format!("{}", worker.borrow()).magenta());
+        }        
+        /*
         let mut total_service_directors = 0;
         let mut total_free_service_directors = 0;
         let mut total_team_managers = 0;
@@ -1036,6 +1095,7 @@ impl fmt::Display for Company {
         println!("{}", format!("{} * OfficeManager       {} free", total_office_managers, total_free_office_managers).magenta());
         println!("{}", format!("{} * Commercial          {} free", total_commercials, total_free_commercials).magenta());
         println!("{}", format!("{} * MarketingManager    {} free", total_marketing_managers, total_free_marketing_managers).magenta());
+        */
 
         let mut total_suppliers_free = 0;
         let mut total_components_available = 0;

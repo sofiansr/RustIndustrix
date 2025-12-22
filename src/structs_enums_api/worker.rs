@@ -251,6 +251,83 @@ impl fmt::Display for WorkerEnum {
 
 impl fmt::Display for Worker {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match &self.job{
+            WorkerEnum::ServiceDirector(_) => {
+                let _ = write!(f, "ServiceDirector : Free");
+            },
+            WorkerEnum::TeamManager(_) =>  {
+                let _ = write!(f, "TeamManager : Free");
+            },
+            WorkerEnum::PurchasingManager(pm) =>  {
+                if let PurchasingManagerStatus::ProspectSupplier = pm.status{
+                    let _ = write!(f, "PurchasingManager : Prospecting Supplier");
+                }
+                else if let PurchasingManagerStatus::BuyComponents(quantity) = pm.status{
+                    let _ = write!(f, "PurchasingManager : Buying {} Components", quantity);
+                }
+                else{
+                    let _ = write!(f, "PurchasingManager : Free");
+                }
+            },
+            WorkerEnum::LogisticsAgent(_) => {
+                let _ = write!(f, "LogisticsAgent : Free");
+            },
+            WorkerEnum::ProductionAgent(pa) =>  {
+                if let ProductionAgentStatus::ProduceProduct = pa.status{
+                    let _ = write!(f, "ProductionAgent : Producing Product");
+                }
+                else{
+                    let _ = write!(f, "ProductionAgent : Free");
+                }
+            },
+            WorkerEnum::QualityManager(_) =>  {
+                let _ = write!(f, "QualityManager : Free");
+            },
+            WorkerEnum::HumanResources(hm) =>  {
+                if let HumanResourcesStatus::ProspectProfiles(profiles) = &hm.status{
+                    let _ = write!(f, "HumanResources : Prospecting Profiles : ");
+                    for profile in profiles{
+                        let _ = write!(f, "{} ", profile);
+                    }
+                }
+                else if let HumanResourcesStatus::HireProfile(profiles) = &hm.status{
+                    let _ = write!(f, "HumanResources : Hiring {} Profile", profiles);
+                }
+                else{
+                    let _ = write!(f, "HumanResources : Free");
+                }
+            },
+            WorkerEnum::OfficeManager(om) =>  {
+                if let OfficeManagerStatus::RentOffice(office) = &om.status{
+                    let _ = write!(f, "OfficeManager : Reting a {}", office);
+                }
+                else if let OfficeManagerStatus::FurnishOffice(office) = &om.status{
+                    let _ = write!(f, "OfficeManager : Furnishing a {}", office);
+                }
+                else{
+                    let _ = write!(f, "OfficeManager : Free");
+                }
+            },
+            WorkerEnum::Commercial(c) =>  {
+                if let CommercialStatus::ProspectCustomer = &c.status{
+                    let _ = write!(f, "Commercial : Prospecting a Customer");
+                }
+                else if let CommercialStatus::SellToCustomer = &c.status{
+                    let _ = write!(f, "Commercial : Selling to Customer");
+                }
+                else if let CommercialStatus::DeliverToCustomer(id) = &c.status{
+                    let _ = write!(f, "Commercial : Delivering to Customer n° {}", id);
+                }
+                else{
+                    let _ = write!(f, "Commercial : Free");
+                }
+            },
+            WorkerEnum::MarketingManager(_) =>  {
+                let _ = write!(f, "MarketingManager : Free");
+            }
+        }
+        write!(f, "")
+        /*
         let (is_busy, busy_for) = match &self.job {
             // TODO: refactoring ?
             WorkerEnum::ServiceDirector(data) => {
@@ -364,6 +441,6 @@ impl fmt::Display for Worker {
             _ => {
                 write!(f, "This {} employee is a {} #{} and earns {} euros", self.category, self.job, self.id, self.salary)
             }
-        }
+        }*/
     }
 }
