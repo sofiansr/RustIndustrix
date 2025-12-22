@@ -254,6 +254,8 @@ fn main() -> Result<()> {
     exail.workers[1] = worker_al;
     storage.borrow_mut().is_assigned = true;
 
+    exail.store_products(15);
+
     print!("\x1B[2J\x1B[1;1H"); // "clear" screen
     println!("{}", exail);
 
@@ -335,26 +337,23 @@ fn main() -> Result<()> {
                                             }
                                             None => {}
                                         }
-                                        println!("{} {}", exail.customers.len(), client_id);
-                                        if exail.customers.len() <= client_id{
-                                            if let Ok(customer) = exail.get_customer_by_id(client_id) {
-                                                match customer.order.borrow().clone(){
-                                                    Some(order) =>{
-                                                        if exail.can_get_products(order.quantity){
-                                                            // checked that we have the products for exail.customers[0].order
-                                                            commercial.status = CommercialStatus::DeliverToCustomer(client_id);
-                                                            commercial.busy_for = COMMERCIAL_DELIVER_TIME;
-                                                        }
-                                                        else{
-                                                            red_error(&format!("You'll need {} Products for that Order", order.quantity));
-                                                        }
+                                        if let Ok(customer) = exail.get_customer_by_id(client_id) {
+                                            match customer.order.borrow().clone(){
+                                                Some(order) =>{
+                                                    if exail.can_get_products(order.quantity){
+                                                        // checked that we have the products for exail.customers[client_id-1].order
+                                                        commercial.status = CommercialStatus::DeliverToCustomer(client_id);
+                                                        commercial.busy_for = COMMERCIAL_DELIVER_TIME;
                                                     }
-                                                    None =>{}
+                                                    else{
+                                                        red_error(&format!("You'll need {} Products for that Order", order.quantity));
+                                                    }
                                                 }
-                                            }                                            
-                                            else {
-                                                red_error("No Customer with that ID");
+                                                None => {}
                                             }
+                                        }                                            
+                                        else {
+                                            red_error("No Customer with that ID");
                                         }
                                     }
                                 }
