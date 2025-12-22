@@ -42,7 +42,7 @@ impl Company {
     pub fn buy(&mut self, money: isize) {
         self.money -= money;
     }
-    pub fn next_month(&mut self, is_first_command: bool) {
+    pub fn next_month(&mut self) {
         self.months_passed += 1;
         self.money -= self.monthly_costs as isize;
         let mut to_hire_lst: Vec<Rc<RefCell<Worker>>> = Vec::new(); // Rc::new(RefCell::new(worker))
@@ -255,7 +255,8 @@ impl Company {
                                         let customer = self.get_free_customer();
                                         match customer {
                                             Some(customer) => {
-                                                c.sell(customer, self.months_passed, is_first_command);
+                                                c.sell(customer, self.months_passed);
+                                                *customer.is_first_order.borrow_mut() = false;
                                             }
                                             None => {
                                                 println!("No customer without order")

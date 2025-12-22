@@ -39,10 +39,10 @@ impl Commercial {
         Customer::new(id)
     }
 
-    pub fn sell(&self, customer: &Customer, start_time: usize, is_first_command: bool) {
+    pub fn sell(&self, customer: &Customer, start_time: usize) {
         let mut quantity = 0;
         let mut deadline = 0;
-        if is_first_command{
+        if *customer.is_first_order.borrow(){
             quantity = rand::thread_rng().gen_range(FIRST_ORDER_MINIMUM_PRODUCTS..FIRST_ORDER_MAXIMUM_PRODUCTS);
             deadline = rand::thread_rng().gen_range(FIRST_ORDER_MINIMUM_DEADLINE..FIRST_ORDER_MAXIMUM_DEADLINE);
         }
