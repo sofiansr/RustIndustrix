@@ -314,11 +314,11 @@ fn main() -> Result<()> {
                                         commercial.status = CommercialStatus::ProspectCustomer;
                                         commercial.busy_for = COMMERCIAL_PROSPECT_TIME;
                                         green_message(&format!("A Commercial is now prospecting Customers for {} month", COMMERCIAL_PROSPECT_TIME));
+                                        let _ = rl.add_history_entry(line.as_str());
                                     }
                                 }
                                 None => red_error("No commercial available"),
                             }
-                            let _ = rl.add_history_entry(line.as_str());
                         }
                         MyCommand::SellToCustomer(string) => {
                             let mut client_id = 0;
@@ -341,6 +341,7 @@ fn main() -> Result<()> {
                                             c.status = CommercialStatus::SellToCustomer(client_id);
                                             c.busy_for = COMMERCIAL_SELL_TIME;
                                             green_message(&format!("A Commercial is now selling an Order to a Customer for {} month", COMMERCIAL_SELL_TIME));
+                                            let _ = rl.add_history_entry(line.as_str());
                                         }
                                         else{
                                             red_error("No Customer with that ID")
@@ -349,7 +350,6 @@ fn main() -> Result<()> {
                                 }
                                 None => red_error("No commercial available"),
                             }
-                            let _ = rl.add_history_entry(line.as_str());
                         }
                         MyCommand::DeliverToCustomer(string) => {
                             let mut client_id = 0;
@@ -375,6 +375,7 @@ fn main() -> Result<()> {
                                                         commercial.status = CommercialStatus::DeliverToCustomer(client_id);
                                                         commercial.busy_for = COMMERCIAL_DELIVER_TIME;
                                                         green_message(&format!("A Commercial is now delivering a Customer for {} month", COMMERCIAL_DELIVER_TIME));
+                                                        let _ = rl.add_history_entry(line.as_str());
                                                     }
                                                     else{
                                                         red_error(&format!("You'll need {} Products for that Order", order.quantity));
@@ -390,7 +391,6 @@ fn main() -> Result<()> {
                                 }
                                 None => red_error("No commercial available"),
                             }
-                            let _ = rl.add_history_entry(line.as_str());
                         }
                         MyCommand::ProspectSupplier => {
                             let worker = exail.get_purchasing_manager();
@@ -401,11 +401,11 @@ fn main() -> Result<()> {
                                         pm.status = PurchasingManagerStatus::ProspectSupplier;
                                         pm.busy_for = PURCHASING_MANAGER_PROSPECT_TIME;
                                         green_message(&format!("A Purchasing Manager is now prospecting a Supplier for {} month", PURCHASING_MANAGER_PROSPECT_TIME));
+                                        let _ = rl.add_history_entry(line.as_str());
                                     }
                                 }
                                 None => red_error("No PurchasingManager available")
                             }
-                            let _ = rl.add_history_entry(line.as_str());
                         }
                         MyCommand::BuyComponents(string) => {
                             let mut quantity_wanted = 0;
@@ -435,6 +435,7 @@ fn main() -> Result<()> {
                                                         pm.busy_for = PURCHASING_MANAGER_BUY_TIME;
                                                         exail.money -= COMPONENT_PRICE*quantity_wanted as isize;
                                                         green_message(&format!("A Purchasing Manager is now buying {} Components for {} euros, for {} months", quantity_wanted, COMPONENT_PRICE*quantity_wanted as isize, PURCHASING_MANAGER_BUY_TIME));
+                                                        let _ = rl.add_history_entry(line.as_str());
                                                     }
                                                     else{
                                                         red_error("Not enough Storage to store the amount of components you specified");
@@ -447,7 +448,6 @@ fn main() -> Result<()> {
                                 }
                                 None => red_error("No PurchasingManager available")
                             }
-                            let _ = rl.add_history_entry(line.as_str());
                         }
                         MyCommand::ProduceProduct =>{
                             let worker = exail.get_production_agent();
@@ -462,6 +462,7 @@ fn main() -> Result<()> {
                                                     pa.status = ProductionAgentStatus::ProduceProduct;
                                                     pa.busy_for = PRODUCTION_AGENT_PRODUCE_TIME;
                                                     green_message(&format!("A Production Agent is now producing a Product for {} months", PRODUCTION_AGENT_PRODUCE_TIME));
+                                                    let _ = rl.add_history_entry(line.as_str());
                                                 }
                                                 Err(err) => {
                                                     //println!("{}", err);
@@ -476,7 +477,6 @@ fn main() -> Result<()> {
                                 }
                                 None => red_error("No ProductionAgent available")
                             }
-                            let _ = rl.add_history_entry(line.as_str());
                         }
                         MyCommand::RentOffice(string) =>{
                             let worker = exail.get_office_manager();
@@ -511,6 +511,7 @@ fn main() -> Result<()> {
                                                     green_message(&format!("An Office Manager is now renting a {} for {} months", build, OFFICE_MANAGER_RENT_TIME));
                                                     om.status = OfficeManagerStatus::RentOffice(build);
                                                     om.busy_for = OFFICE_MANAGER_RENT_TIME;
+                                                    let _ = rl.add_history_entry(line.as_str());
                                                 }
                                                 else if let Err(err) = building_category_wanted{
                                                     red_error( &err);
@@ -524,7 +525,6 @@ fn main() -> Result<()> {
                                 }
                                 None => red_error("No OfficeManager available")
                             }
-                            let _ = rl.add_history_entry(line.as_str());
                         }
                         MyCommand::FurnishOffice(string) =>{
                             let worker = exail.get_office_manager();
@@ -572,6 +572,7 @@ fn main() -> Result<()> {
                                                         green_message(&format!("A Office Manager is now furnishing a {} for {} month", build, OFFICE_MANAGER_FURNISH_TIME));
                                                         om.status = OfficeManagerStatus::FurnishOffice(build);
                                                         om.busy_for = OFFICE_MANAGER_FURNISH_TIME;
+                                                        let _ = rl.add_history_entry(line.as_str());
                                                     }
                                                     else{
                                                         red_error("All buildings of the type you specified are already furnished");
@@ -589,7 +590,6 @@ fn main() -> Result<()> {
                                 }
                                 None => red_error("No OfficeManager available")
                             }
-                            let _ = rl.add_history_entry(line.as_str());
                         }
                         MyCommand::ProspectProfiles(string) =>{
                             let worker = exail.get_human_resources();
@@ -652,7 +652,8 @@ fn main() -> Result<()> {
                                                     }
                                                     hr.status = HumanResourcesStatus::ProspectProfiles(workers_wanted);
                                                     hr.busy_for = HUMAN_RESOURCES_PROSPECT_TIME;
-                                                    green_message(&format!("for {} month", HUMAN_RESOURCES_PROSPECT_TIME)); 
+                                                    green_message(&format!("for {} month", HUMAN_RESOURCES_PROSPECT_TIME));
+                                                    let _ = rl.add_history_entry(line.as_str());
                                                 }
                                             }
                                             None =>{
@@ -663,7 +664,6 @@ fn main() -> Result<()> {
                                 }
                                 None => red_error("No HumanResources available")
                             }
-                            let _ = rl.add_history_entry(line.as_str());
                         }
                         MyCommand::HireProfile(string_command) =>{
                             let worker = exail.get_human_resources();
@@ -698,6 +698,7 @@ fn main() -> Result<()> {
                                                                     hr.status = HumanResourcesStatus::HireProfile(profile_tuple.0.potential_job.clone());
                                                                     hr.busy_for = HUMAN_RESOURCES_HIRE_TIME;
                                                                     green_message(&format!("A Human Resources is now hiring a {} for {} months", profile_tuple.0.potential_job, HUMAN_RESOURCES_HIRE_TIME));
+                                                                    let _ = rl.add_history_entry(line.as_str());
                                                                 }
                                                                 None => {
                                                                     red_error("This profile's Job is not in the Company's Profile list")
@@ -717,7 +718,6 @@ fn main() -> Result<()> {
                                 }
                                 None => red_error("No HumanResources available")
                             }
-                            let _ = rl.add_history_entry(line.as_str());
                         }
                         MyCommand::NextMonth =>{
                             print!("\x1B[2J\x1B[1;1H"); // "clear" screen
