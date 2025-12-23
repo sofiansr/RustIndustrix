@@ -1,5 +1,5 @@
 use core::borrow;
-use std::{cell::RefCell, fmt, mem::discriminant, rc::Rc};
+use std::{cell::RefCell, fmt::{self, format}, mem::discriminant, rc::Rc};
 use crate::structs_enums_api::{
     building::{self, *}, commercial::*, customer::{self, *}, human_resources::*, logistics_agent::*, marketing_manager::*, office_manager::*, production_agent::{self, *}, purchasing_manager::*, quality_manager::*, service_director::*, supplier::{self, *}, team_manager::*, worker::*
 };
@@ -45,6 +45,8 @@ impl Company {
     pub fn next_month(&mut self) {
         self.months_passed += 1;
         self.money -= self.monthly_costs as isize;
+        let mut components_used = 0;
+        let mut money_spent = 0;
         let mut to_hire_lst: Vec<Rc<RefCell<Worker>>> = Vec::new(); // Rc::new(RefCell::new(worker))
         for worker in &self.workers{
             {
@@ -72,6 +74,7 @@ impl Company {
                                     PurchasingManagerStatus::ProspectSupplier => {
                                         let supplier = pm.prospect();
                                         self.suppliers.borrow_mut().push(Rc::new(RefCell::new(supplier)));
+                                        green_message("A Purchasing Manager just finished prospecting a Supplier and is now free");
                                     }
                                     PurchasingManagerStatus::BuyComponents(quantity_wanted) => {
                                         let eligible_supplier = self.get_supplier(quantity_wanted);
@@ -87,6 +90,8 @@ impl Company {
                                                                 Ok(_) => {
                                                                     // buy and store opperation sucess
                                                                     // money already debited from main.rs
+                                                                    green_message(&format!("A Purchasing Manager just finished buying {} Components and is now free", components));
+                                                                    money_spent += components*COMPONENT_PRICE as usize;
                                                                 }
                                                                 Err(err) => println!("{}", err),
                                                             }
@@ -114,6 +119,7 @@ impl Company {
                     }
                     WorkerEnum::ProductionAgent(pa) => {
                         if std::mem::discriminant(&pa.status) != std::mem::discriminant(&ProductionAgentStatus::Free) {
+                            pa.busy_for -= 1;
                             if pa.busy_for == 0 {
                                 let check= self.can_store_products(1);
                                 if check{
@@ -121,12 +127,14 @@ impl Company {
                                     match components{
                                         Ok(components) =>{
                                             let product = pa.produce(components);
+                                            components_used = components;
                                             match product{
                                                 Ok(product) =>{
                                                     let storage_try = self.store_products(product);
                                                     match storage_try{
                                                         Ok(_) => {
                                                             pa.status = ProductionAgentStatus::Free;
+                                                            green_message("A Production Agent just finished producing a Product and is now free");
                                                         }
                                                         Err(err) => println!("{}", err),
                                                     }
@@ -138,11 +146,8 @@ impl Company {
                                     }
                                 }
                                 else{
-                                    println!("WARNING: ProductionAgent can't store his product. He'll stay busy until enough storage is available")
+                                    println!("WARNING: ProductionAgent can't store his Product. He'll stay busy until enough storage is available")
                                 }
-                            }
-                            else{
-                                pa.busy_for -= 1;
                             }
                         }
                     }
@@ -162,6 +167,11 @@ impl Company {
                                         match profiles{
                                             Ok(profiles) =>{
                                                 self.profiles.extend(profiles);
+                                                print!("{}", format!("A Human Resources just finished prospecting the following Profiles : ").green());
+                                                for worker in profiles_wanted{
+                                                    print!("{}", format!("{}, ", worker).green());
+                                                }
+                                                green_message("and is now free");
                                                 hr.status = HumanResourcesStatus::Free;
                                             }
                                             Err(err) => println!("{}", err)
@@ -171,6 +181,8 @@ impl Company {
                                         let worker = hr.hire_new(profile);
                                         match worker{
                                             Ok(worker) =>{
+                                                green_message(&format!("A Human Resources just finished hiring a {} Profile and is now free", profile));
+                                                hr.status = HumanResourcesStatus::Free;
                                                 to_hire_lst.push(Rc::new(RefCell::new(worker)))
                                             }
                                             Err(err) =>{
@@ -180,7 +192,6 @@ impl Company {
                                     }
                                     _ => {}
                                 }
-                                hr.status = HumanResourcesStatus::Free;
                             }
                         }
                     }
@@ -198,6 +209,7 @@ impl Company {
                                                     self.storages.push(storage.clone().unwrap());
                                                     // note that this storage can't store things because it's not furnished (logical)
                                                 }
+                                                green_message(&format!("A Office Manager just finished renting a {} and is now free", building));
                                                 self.buildings.push(building);
                                                 om.status = OfficeManagerStatus::Free;
                                             }
@@ -216,6 +228,8 @@ impl Company {
                                                         Ok(_) => {
                                                             found = true;
                                                             om.status = OfficeManagerStatus::Free;
+                                                            green_message(&format!("A Office Manager just finished furnishing a {} and is now free", building));
+                                                            money_spent += building.one_shot_cost;
                                                             break
                                                         },
                                                         Err(err) => {
@@ -232,7 +246,6 @@ impl Company {
                                     }
                                     _ =>{}
                                 }
-                                
                             }
                         }
                     }
@@ -250,6 +263,7 @@ impl Company {
                                             }
                                         }
                                         self.customers.push(c.prospect(id));
+                                        green_message("A Commercial just finished prospecting a Customer and is now free");
                                     }
                                     CommercialStatus::SellToCustomer =>{
                                         let customer = self.get_free_customer();
@@ -257,6 +271,7 @@ impl Company {
                                             Some(customer) => {
                                                 c.sell(customer, self.months_passed);
                                                 *customer.is_first_order.borrow_mut() = false;
+                                                green_message("A Commercial just finished selling an Order to a Customer and is now free");
                                             }
                                             None => {
                                                 println!("No customer without order")
@@ -280,6 +295,7 @@ impl Company {
                                                                     match delivery {
                                                                         Ok(money) => {
                                                                             self.money += money;
+                                                                            green_message(&format!("A Commercial just finished delivering {} products to Customer n°{} and is now free", products, customer_id))
                                                                         },
                                                                         Err(err) => println!("{}", err),
                                                                     }
@@ -336,6 +352,12 @@ impl Company {
         self.workers.extend(to_hire_lst);
         self.update_customers();
         self.restock_supplier();
+        if components_used != 0 {
+            green_message(&format!("{} components has been used", components_used));
+        }
+        if money_spent != 0 {
+            green_message(&format!("You spent {} euros", money_spent));
+        }
     }
 
     pub fn update_customers(&mut self){
@@ -873,6 +895,10 @@ impl Company {
 
 
 // Display ------------------------------------------------------
+fn green_message(message: &str){
+    println!("{}", format!("{}", message).green());
+}
+
 use colorize::AnsiColor;
 
 impl fmt::Display for Company {
