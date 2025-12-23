@@ -260,10 +260,10 @@ impl fmt::Display for Worker {
             },
             WorkerEnum::PurchasingManager(pm) =>  {
                 if let PurchasingManagerStatus::ProspectSupplier = pm.status{
-                    let _ = write!(f, "PurchasingManager : Prospecting Supplier");
+                    let _ = write!(f, "PurchasingManager : Prospecting Supplier, {} months left", pm.busy_for);
                 }
                 else if let PurchasingManagerStatus::BuyComponents(quantity) = pm.status{
-                    let _ = write!(f, "PurchasingManager : Buying {} Components", quantity);
+                    let _ = write!(f, "PurchasingManager : Buying {} Components, {} months left", quantity, pm.busy_for);
                 }
                 else{
                     let _ = write!(f, "PurchasingManager : Free");
@@ -274,7 +274,7 @@ impl fmt::Display for Worker {
             },
             WorkerEnum::ProductionAgent(pa) =>  {
                 if let ProductionAgentStatus::ProduceProduct = pa.status{
-                    let _ = write!(f, "ProductionAgent : Producing Product");
+                    let _ = write!(f, "ProductionAgent : Producing Product, {} months left", pa.busy_for);
                 }
                 else{
                     let _ = write!(f, "ProductionAgent : Free");
@@ -287,11 +287,12 @@ impl fmt::Display for Worker {
                 if let HumanResourcesStatus::ProspectProfiles(profiles) = &hm.status{
                     let _ = write!(f, "HumanResources : Prospecting Profiles : ");
                     for profile in profiles{
-                        let _ = write!(f, "{} ", profile);
+                        let _ = write!(f, "{}, ", profile);
                     }
+                    let _ = write!(f, "{} months left", hm.busy_for);
                 }
                 else if let HumanResourcesStatus::HireProfile(profiles) = &hm.status{
-                    let _ = write!(f, "HumanResources : Hiring {} Profile", profiles);
+                    let _ = write!(f, "HumanResources : Hiring {} Profile, {} months left", profiles, hm.busy_for);
                 }
                 else{
                     let _ = write!(f, "HumanResources : Free");
@@ -299,10 +300,10 @@ impl fmt::Display for Worker {
             },
             WorkerEnum::OfficeManager(om) =>  {
                 if let OfficeManagerStatus::RentOffice(office) = &om.status{
-                    let _ = write!(f, "OfficeManager : Reting a {}", office);
+                    let _ = write!(f, "OfficeManager : Reting a {}, {} months left", office, om.busy_for);
                 }
                 else if let OfficeManagerStatus::FurnishOffice(office) = &om.status{
-                    let _ = write!(f, "OfficeManager : Furnishing a {}", office);
+                    let _ = write!(f, "OfficeManager : Furnishing a {}, {} months left", office, om.busy_for);
                 }
                 else{
                     let _ = write!(f, "OfficeManager : Free");
@@ -310,13 +311,13 @@ impl fmt::Display for Worker {
             },
             WorkerEnum::Commercial(c) =>  {
                 if let CommercialStatus::ProspectCustomer = &c.status{
-                    let _ = write!(f, "Commercial : Prospecting a Customer");
+                    let _ = write!(f, "Commercial : Prospecting a Customer, {} months left", c.busy_for);
                 }
                 else if let CommercialStatus::SellToCustomer = &c.status{
-                    let _ = write!(f, "Commercial : Selling to Customer");
+                    let _ = write!(f, "Commercial : Selling to Customer, {} months left", c.busy_for);
                 }
                 else if let CommercialStatus::DeliverToCustomer(id) = &c.status{
-                    let _ = write!(f, "Commercial : Delivering to Customer n° {}", id);
+                    let _ = write!(f, "Commercial : Delivering to Customer n° {}, {} months left", id, c.busy_for);
                 }
                 else{
                     let _ = write!(f, "Commercial : Free");
