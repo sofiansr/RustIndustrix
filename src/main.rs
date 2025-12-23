@@ -20,7 +20,7 @@ use structs_enums_api::team_manager::*;
 use structs_enums_api::worker::*;
 mod help;
 use crate::help::*;
-use crate::structs_enums_api::building;
+use crate::structs_enums_api::{building, worker};
 // Rustyline (CLI)
 use colorize::AnsiColor;
 use rustyline::error::ReadlineError;
@@ -202,6 +202,9 @@ fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
 fn red_error(message: &str){
     println!("{}", format!("{}", message).red());
 }
+fn green_message(message: &str){
+    println!("{}", format!("{}", message).green());
+}
 
 
 
@@ -295,6 +298,7 @@ fn main() -> Result<()> {
                                     if let WorkerEnum::Commercial(commercial) = &mut w.job {
                                         commercial.status = CommercialStatus::ProspectCustomer;
                                         commercial.busy_for = COMMERCIAL_PROSPECT_TIME;
+                                        green_message(&format!("A Commercial is now prospecting Customers for {} month", COMMERCIAL_PROSPECT_TIME));
                                     }
                                 }
                                 None => red_error("No commercial available"),
@@ -312,6 +316,7 @@ fn main() -> Result<()> {
                                         if let Some(_) = check{
                                             c.status = CommercialStatus::SellToCustomer;
                                             c.busy_for = COMMERCIAL_SELL_TIME;
+                                            green_message(&format!("A Commercial is now selling an Order to a Customer for {} month", COMMERCIAL_SELL_TIME));
                                         }
                                         else{
                                             red_error("No customers without order")
@@ -345,6 +350,7 @@ fn main() -> Result<()> {
                                                         // checked that we have the products for exail.customers[client_id-1].order
                                                         commercial.status = CommercialStatus::DeliverToCustomer(client_id);
                                                         commercial.busy_for = COMMERCIAL_DELIVER_TIME;
+                                                        green_message(&format!("A Commercial is now delivering a Customer for {} month", COMMERCIAL_DELIVER_TIME));
                                                     }
                                                     else{
                                                         red_error(&format!("You'll need {} Products for that Order", order.quantity));
@@ -370,6 +376,7 @@ fn main() -> Result<()> {
                                     if let WorkerEnum::PurchasingManager(pm) = &mut w.job {
                                         pm.status = PurchasingManagerStatus::ProspectSupplier;
                                         pm.busy_for = PURCHASING_MANAGER_PROSPECT_TIME;
+                                        green_message(&format!("A Purchasing Manager is now prospecting a Supplier for {} month", PURCHASING_MANAGER_PROSPECT_TIME));
                                     }
                                 }
                                 None => red_error("No PurchasingManager available")
@@ -403,6 +410,7 @@ fn main() -> Result<()> {
                                                         pm.status = PurchasingManagerStatus::BuyComponents(quantity_wanted);
                                                         pm.busy_for = PURCHASING_MANAGER_BUY_TIME;
                                                         exail.money -= COMPONENT_PRICE*quantity_wanted as isize;
+                                                        green_message(&format!("A Purchasing Manager is now buying {} Components for {} euros, for {} months", quantity_wanted, COMPONENT_PRICE*quantity_wanted as isize, PURCHASING_MANAGER_BUY_TIME));
                                                     }
                                                     else{
                                                         red_error("Not enough Storage to store the amount of components you specified");
@@ -427,6 +435,7 @@ fn main() -> Result<()> {
                                             if exail.can_get_components(PRODUCTION_AGENT_COMPONENTS_NEEDED){
                                                 pa.status = ProductionAgentStatus::ProduceProduct;
                                                 pa.busy_for = PRODUCTION_AGENT_PRODUCE_TIME;
+                                                green_message(&format!("A Production Agent is now producing a Product for {} months", PRODUCTION_AGENT_PRODUCE_TIME));
                                             }
                                             else{
                                                 red_error("Not enough Components to produce a Product");
@@ -471,6 +480,7 @@ fn main() -> Result<()> {
                                                     red_error("You don't have enough money to rent this building");
                                                 }
                                                 else if let Ok(build) = building_category_wanted{
+                                                    green_message(&format!("An Office Manager is now renting a {} for {} months", build, OFFICE_MANAGER_RENT_TIME));
                                                     om.status = OfficeManagerStatus::RentOffice(build);
                                                     om.busy_for = OFFICE_MANAGER_RENT_TIME;
                                                 }
@@ -531,6 +541,7 @@ fn main() -> Result<()> {
                                                                 exail.money -= STORAGE_ONESHOT_COST as isize
                                                             }
                                                         }
+                                                        green_message(&format!("A Office Manager is now furnishing a {} for {} month", build, OFFICE_MANAGER_FURNISH_TIME));
                                                         om.status = OfficeManagerStatus::FurnishOffice(build);
                                                         om.busy_for = OFFICE_MANAGER_FURNISH_TIME;
                                                     }
@@ -607,8 +618,13 @@ fn main() -> Result<()> {
                                                     error = true;
                                                 }
                                                 if !error{
+                                                    print!("{}", format!("A Human Resources is now prospecting the following Profile(s) : ").green());
+                                                    for worker in &workers_wanted{
+                                                        print!("{}", format!("{}, ", worker).green());
+                                                    }
                                                     hr.status = HumanResourcesStatus::ProspectProfiles(workers_wanted);
                                                     hr.busy_for = HUMAN_RESOURCES_PROSPECT_TIME;
+                                                    green_message(&format!("for {} month", HUMAN_RESOURCES_PROSPECT_TIME)); 
                                                 }
                                             }
                                             None =>{
@@ -653,6 +669,7 @@ fn main() -> Result<()> {
                                                                 Some(profile_tuple) =>{
                                                                     hr.status = HumanResourcesStatus::HireProfile(profile_tuple.0.potential_job.clone());
                                                                     hr.busy_for = HUMAN_RESOURCES_HIRE_TIME;
+                                                                    green_message(&format!("A Human Resources is now hiring a {} for {} months", profile_tuple.0.potential_job, HUMAN_RESOURCES_HIRE_TIME));
                                                                 }
                                                                 None => {
                                                                     red_error("This profile's Job is not in the Company's Profile list")
