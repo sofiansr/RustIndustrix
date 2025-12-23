@@ -123,26 +123,28 @@ impl Company {
                             if pa.busy_for == 0 {
                                 let check= self.can_store_products(1);
                                 if check{
-                                    let components = self.get_components(PRODUCTION_AGENT_COMPONENTS_NEEDED);
-                                    match components{
-                                        Ok(components) =>{
-                                            let product = pa.produce(components);
-                                            components_used = components;
-                                            match product{
-                                                Ok(product) =>{
-                                                    let storage_try = self.store_products(product);
-                                                    match storage_try{
-                                                        Ok(_) => {
-                                                            pa.status = ProductionAgentStatus::Free;
-                                                            green_message("A Production Agent just finished producing a Product and is now free");
-                                                        }
-                                                        Err(err) => println!("{}", err),
-                                                    }
+                                    /*  little sneaky fix here :
+                                    *   we're now removing components in front to avoid having 2 ProductionAgent using
+                                    *   the same Components
+                                    *   for eg, if we had 7 components in stock, that was enough to have 2 PA to start working
+                                    *   which is incorrect
+                                    *   in short, Components are removed in real-time
+                                    */
+                                    // we can now produce safely because the front already checked that enough Components were available
+                                    let product = pa.produce(PRODUCTION_AGENT_COMPONENTS_NEEDED);
+                                    components_used = PRODUCTION_AGENT_COMPONENTS_NEEDED;
+                                    match product{
+                                        Ok(product) =>{
+                                            let storage_try = self.store_products(product);
+                                            match storage_try{
+                                                Ok(_) => {
+                                                    pa.status = ProductionAgentStatus::Free;
+                                                    green_message("A Production Agent just finished producing a Product and is now free");
                                                 }
-                                                Err(err) => print!("{}", err)
+                                                Err(err) => println!("{}", err),
                                             }
                                         }
-                                        Err(err) => println!("{}", err)
+                                        Err(err) => print!("{}", err)
                                     }
                                 }
                                 else{

@@ -432,13 +432,17 @@ fn main() -> Result<()> {
                                     let mut w = worker.borrow_mut();
                                     if let WorkerEnum::ProductionAgent(pa) = &mut w.job {
                                         if exail.can_store_products(PRODUCT_SIZE) {
-                                            if exail.can_get_components(PRODUCTION_AGENT_COMPONENTS_NEEDED){
-                                                pa.status = ProductionAgentStatus::ProduceProduct;
-                                                pa.busy_for = PRODUCTION_AGENT_PRODUCE_TIME;
-                                                green_message(&format!("A Production Agent is now producing a Product for {} months", PRODUCTION_AGENT_PRODUCE_TIME));
-                                            }
-                                            else{
-                                                red_error("Not enough Components to produce a Product");
+                                            match exail.get_components(PRODUCTION_AGENT_COMPONENTS_NEEDED){ // little sneaky fix here
+                                                // removed the Components needed from Storages
+                                                Ok(_) => {
+                                                    pa.status = ProductionAgentStatus::ProduceProduct;
+                                                    pa.busy_for = PRODUCTION_AGENT_PRODUCE_TIME;
+                                                    green_message(&format!("A Production Agent is now producing a Product for {} months", PRODUCTION_AGENT_PRODUCE_TIME));
+                                                }
+                                                Err(err) => {
+                                                    //println!("{}", err);
+                                                    red_error("Not enough Components to produce a Product");
+                                                }
                                             }
                                         }
                                         else{
