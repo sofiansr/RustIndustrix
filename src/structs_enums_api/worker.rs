@@ -313,11 +313,11 @@ impl fmt::Display for Worker {
                 if let CommercialStatus::ProspectCustomer = &c.status{
                     let _ = write!(f, "Commercial : Prospecting a Customer, {} months left", c.busy_for);
                 }
-                else if let CommercialStatus::SellToCustomer = &c.status{
-                    let _ = write!(f, "Commercial : Selling to Customer, {} months left", c.busy_for);
+                else if let CommercialStatus::SellToCustomer(id) = &c.status{
+                    let _ = write!(f, "Commercial : Selling to Customer n°{}, {} months left", id, c.busy_for);
                 }
                 else if let CommercialStatus::DeliverToCustomer(id) = &c.status{
-                    let _ = write!(f, "Commercial : Delivering to Customer n° {}, {} months left", id, c.busy_for);
+                    let _ = write!(f, "Commercial : Delivering to Customer n°{}, {} months left", id, c.busy_for);
                 }
                 else{
                     let _ = write!(f, "Commercial : Free");

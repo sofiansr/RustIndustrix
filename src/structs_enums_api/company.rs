@@ -267,21 +267,22 @@ impl Company {
                                         self.customers.push(c.prospect(id));
                                         green_message("A Commercial just finished prospecting a Customer and is now free");
                                     }
-                                    CommercialStatus::SellToCustomer =>{
-                                        let customer = self.get_free_customer();
+                                    CommercialStatus::SellToCustomer(customer_id) =>{
+                                        let customer = self.get_customer_no_order_by_id(customer_id);
                                         match customer {
-                                            Some(customer) => {
+                                            Ok(customer) => {
                                                 c.sell(customer, self.months_passed);
                                                 *customer.is_first_order.borrow_mut() = false;
                                                 green_message("A Commercial just finished selling an Order to a Customer and is now free");
                                             }
-                                            None => {
-                                                println!("No customer without order")
+                                            Err(err) => {
+                                                println!("No customer without order");
+                                                println!("{}", err)
                                             }
                                         }
                                     }
                                     CommercialStatus::DeliverToCustomer(customer_id) => {
-                                        let customer = self.get_customer_by_id(customer_id);
+                                        let customer = self.get_customer_with_order_by_id(customer_id);
                                         match customer{
                                             Ok(customer) =>{
                                                 // destock products
@@ -527,7 +528,16 @@ impl Company {
         }
         None
     }
-    pub fn get_customer_by_id(&self, id: usize) -> Result<&Customer, String> {
+    pub fn get_customer_no_order_by_id(&self, id: usize) -> Result<&Customer, String> {
+        // get a customer without order, 
+        for customer in &self.customers {
+            if let None = customer.get_order_copy() && customer.id == id{
+                return Ok(customer);
+            }
+        }
+        Err("Client ID not found".to_string())
+    }
+    pub fn get_customer_with_order_by_id(&self, id: usize) -> Result<&Customer, String> {
         // get a customer with an awaiting order, 
         for customer in &self.customers {
             if let Some(_) = customer.get_order_copy() && customer.id == id{
@@ -1138,10 +1148,16 @@ impl fmt::Display for Company {
         println!("{}", format!("{} customers :", self.customers.len()).black());
         for customer in &self.customers{
             if let Some(order) = customer.order.borrow().clone(){
-                println!("{}", format!("    ID : {} / Products wanted : {} / Date of Order : {} /  To deliver within {} months / Price : {} / Deadline exceeded {} times", customer.id, order.quantity, order.start_time, order.deadline, order.price, customer.deadline_exceeded_counter.borrow()).black());
+                println!("{}", format!("    ID : {} / Products wanted : {} / Date of Order : {} / To deliver within {} months / Price : {} / Deadline exceeded {} times", customer.id, order.quantity, order.start_time, order.deadline, order.price, customer.deadline_exceeded_counter.borrow()).black());
             }
             else if let None = customer.order.borrow().clone(){
-                println!("{}", format!("    Customer without Order / No order since {} months / Deadline exceeded {} times", customer.no_order_since.borrow(), customer.deadline_exceeded_counter.borrow()).black());
+                let text = if *customer.is_first_order.borrow() {
+                    "First order / "
+                } else {
+                    ""
+                };
+
+                println!("{}", format!("    ID : {} / Customer without Order / {}No order since {} months / Deadline exceeded {} times", customer.id, text, customer.no_order_since.borrow(), customer.deadline_exceeded_counter.borrow()).black());
             }
         }
 

@@ -13,7 +13,7 @@ pub struct Commercial {
 pub enum CommercialStatus{
     Free,
     ProspectCustomer,
-    SellToCustomer,
+    SellToCustomer(usize),
     DeliverToCustomer(usize)    // Customer ID
 }
 

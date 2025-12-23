@@ -16,12 +16,12 @@ pub fn help() -> String {
             Output : 1 Customer (without order)
             Time : 1 month
 
-        SellToCustomer (stc)
-            Will make a free Commercial sell an Order to a Customer
-            Input : A Customer without Order
-            Output : An existing customer with an order (quantity between 1 to 0 products, with a delivery time of 6 to 24 months)
+        SellToCustomer (stc) <ID: int>
+            Will make a free Commercial sell an Order to the Customer whose ID matches the one specified
+            Input : The Customer without Order
+            Output : The customer with an order (quantity between 1 to 0 products, with a delivery time of 6 to 24 months)
             Time : 1 month
-            May fail if : All existing customers have an Order
+            May fail if : The ID specified by user doesn't match any Customer's ID
 
         DeliverToCustomer (dtc) <ID: int>
             Will make a free Commercial deliver an Order to the Customer whose ID matches the one specified
@@ -53,14 +53,14 @@ pub fn help() -> String {
             May fail if : Not enough Storage to store 1 Product 
                           Not enough Components in Storages
 
-        RentOffice (ro) <BuildingCategory: 'Office'/'Workshop'/'Storage'>
+        RentOffice (ro) <BuildingCategory: 'Office'|'o' / 'Workshop'|'w' / 'Storage'|'s'>
             Will make a free OfficeManager rent an <BuildingCategory>
             Input : Money (Office=320/Workshop=200/Storage=200)
             Output : An unfurnished <BuildingCategory>
             Time : 6 months
             May fail if : Not enough money
 
-        FurnishOffice (fo) <BuildingCategory: 'Office'/'Workshop'/'Storage'>
+        FurnishOffice (fo) <BuildingCategory: 'Office'|'o' / 'Workshop'|'w' / 'Storage'|'s'>
             Will make a free OfficeManager furnish a <BuildingCategory>
             Input : Money (Office=800/Workshop=800/Storage=100)
             Output : A furnished <BuildingCategory>
