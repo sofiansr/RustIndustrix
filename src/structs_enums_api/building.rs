@@ -35,9 +35,9 @@ pub struct Storage{
 
 // Building CONSTS ------------------------------------------------------
 // MAXIMUM WORKERS/SPACE (per Building)
-pub const WORKSHOP_MAXIMUM_WORKERS: usize = 4;
-pub const OFFICE_MAXIMUM_WORKERS: usize = 4;
-pub const OPENSPACE_MAXIMUM_WORKERS: usize = 20;
+pub const _WORKSHOP_MAXIMUM_WORKERS: usize = 4;
+pub const _OFFICE_MAXIMUM_WORKERS: usize = 4;
+pub const _OPENSPACE_MAXIMUM_WORKERS: usize = 20;
 pub const STORAGE_MAXIMUM_SPACE: usize = 100;
 pub const OFFICE_SPACE_PER_WORKER: usize = 30;
 pub const OPENSPACE_SPACE_PER_WORKER: usize = 10;
@@ -103,7 +103,7 @@ impl Building{
             }
         }
     }
-    fn show(&self) {
+    fn _show(&self) {
         println!("{}", &self);
     }
 }

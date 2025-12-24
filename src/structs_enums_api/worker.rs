@@ -9,13 +9,12 @@ use crate::structs_enums_api::{
     human_resources::*,
     office_manager::*,
     commercial::*,
-    marketing_manager::*,
-
-    customer::*,
+    marketing_manager::*
 };
 
 
 
+#[allow(dead_code)]
 #[derive(Debug, Clone)]
 pub struct Worker {
     pub job: WorkerEnum,
@@ -39,6 +38,7 @@ pub enum WorkerEnum {
 }
 
 #[derive(Debug, Clone)]
+#[allow(dead_code)]
 pub enum JobService {
     Versatile,
     Operations,
@@ -88,7 +88,7 @@ pub const COMMERCIAL_SELL_TIME: usize = 1;
 pub const COMMERCIAL_DELIVER_TIME: usize = 1;
 pub const PURCHASING_MANAGER_PROSPECT_TIME: usize = 1;
 pub const PURCHASING_MANAGER_BUY_TIME: usize = 2;
-pub const LOGISTICS_AGENT_STORE_TIME: usize = 0;
+pub const _LOGISTICS_AGENT_STORE_TIME: usize = 0;
 pub const PRODUCTION_AGENT_PRODUCE_TIME: usize = 3;
 pub const OFFICE_MANAGER_RENT_TIME: usize = 6;
 pub const OFFICE_MANAGER_FURNISH_TIME: usize = 1;
@@ -163,7 +163,7 @@ impl Worker {
             salary: salalary,
         }
     }
-    pub fn new_director(id: usize, services: Vec<JobService>) -> Worker {
+    pub fn _new_director(id: usize, services: Vec<JobService>) -> Worker {
         let tmp = ServiceDirector {
             services,
             status: ServiceDirectorStatus::Free,
@@ -177,7 +177,7 @@ impl Worker {
             salary: SERVICE_DIRECTOR_SALARY,
         }
     }
-    pub fn new_manager(id:usize, services:Vec<JobService>, under_team:Vec<WorkerEnum>) -> Worker{
+    pub fn _new_manager(id:usize, services:Vec<JobService>, under_team:Vec<WorkerEnum>) -> Worker{
         let tmp = TeamManager{services, under_team, status: TeamManagerStatus::Free, busy_for: 0};
         let tmp2 = WorkerEnum::TeamManager(tmp);
         Worker {
@@ -187,7 +187,7 @@ impl Worker {
             salary: TEAM_MANAGER_SALARY,
         }
     }
-    pub fn show(self) {
+    pub fn _show(self) {
         println!("{}", self);
     }
     #[cfg(FALSE)]

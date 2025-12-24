@@ -6,21 +6,20 @@ mod structs_enums_api;
 use structs_enums_api::building::*;
 use structs_enums_api::commercial::*;
 use structs_enums_api::company::*;
-use structs_enums_api::customer::*;
+// use structs_enums_api::customer::*;
 use structs_enums_api::human_resources::*;
 use structs_enums_api::logistics_agent::*;
-use structs_enums_api::marketing_manager::*;
+// use structs_enums_api::marketing_manager::*;
 use structs_enums_api::office_manager::*;
 use structs_enums_api::production_agent::*;
 use structs_enums_api::purchasing_manager::*;
-use structs_enums_api::quality_manager::*;
-use structs_enums_api::service_director::*;
-use structs_enums_api::supplier::*;
-use structs_enums_api::team_manager::*;
+// use structs_enums_api::quality_manager::*;
+// use structs_enums_api::service_director::*;
+// use structs_enums_api::supplier::*;
+// use structs_enums_api::team_manager::*;
 use structs_enums_api::worker::*;
 mod help;
 use crate::help::*;
-use crate::structs_enums_api::{building, worker};
 // Rustyline (CLI)
 use colorize::AnsiColor;
 use rustyline::error::ReadlineError;
@@ -270,7 +269,7 @@ fn main() -> Result<()> {
     exail.workers[1] = worker_al;
     storage.borrow_mut().is_assigned = true;
 
-    exail.store_products(15);
+
 
     print!("\x1B[2J\x1B[1;1H"); // "clear" screen
     println!("{}", exail);
@@ -464,7 +463,7 @@ fn main() -> Result<()> {
                                                     green_message(&format!("A Production Agent is now producing a Product for {} months", PRODUCTION_AGENT_PRODUCE_TIME));
                                                     let _ = rl.add_history_entry(line.as_str());
                                                 }
-                                                Err(err) => {
+                                                Err(_err) => {
                                                     //println!("{}", err);
                                                     red_error("Not enough Components to produce a Product");
                                                 }

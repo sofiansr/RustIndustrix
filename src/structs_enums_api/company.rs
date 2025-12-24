@@ -1,7 +1,6 @@
-use core::borrow;
-use std::{cell::RefCell, fmt::{self, format}, mem::discriminant, rc::Rc};
+use std::{cell::RefCell, fmt::{self}, mem::discriminant, rc::Rc};
 use crate::structs_enums_api::{
-    building::{self, *}, commercial::*, customer::{self, *}, human_resources::*, logistics_agent::*, marketing_manager::*, office_manager::*, production_agent::{self, *}, purchasing_manager::*, quality_manager::*, service_director::*, supplier::{self, *}, team_manager::*, worker::*
+    building::*, commercial::*, customer::*, human_resources::*, logistics_agent::*, marketing_manager::*, office_manager::*, production_agent::*, purchasing_manager::*, quality_manager::*, service_director::*, supplier::*, team_manager::*, worker::*
 };
 
 
@@ -30,7 +29,7 @@ pub const INITIAL_MONEY: isize = 20000;
 // API ------------------------------------------------------
 // Catch Worker's API from a WorkerEnum from Company
 impl Company {
-    pub fn search_worker(&self, job: WorkerEnum) -> Option<Rc<RefCell<Worker>>> {
+    pub fn _search_worker(&self, job: WorkerEnum) -> Option<Rc<RefCell<Worker>>> {
         for worker in &self.workers {
             // cf Jean (thanks)
             if std::mem::discriminant(&job) == std::mem::discriminant(&worker.borrow().job) {
@@ -39,7 +38,7 @@ impl Company {
         }
         None
     }
-    pub fn buy(&mut self, money: isize) {
+    pub fn _buy(&mut self, money: isize) {
         self.money -= money;
     }
     pub fn next_month(&mut self) {
@@ -399,7 +398,7 @@ impl Company {
         }
     }
 
-    pub fn get_service_director(&self) -> Option<Rc<RefCell<Worker>>> {
+    pub fn _get_service_director(&self) -> Option<Rc<RefCell<Worker>>> {
         for worker in &self.workers {
             if let WorkerEnum::ServiceDirector(sd) = &worker.borrow().job {
                 if std::mem::discriminant(&sd.status) != std::mem::discriminant(&ServiceDirectorStatus::Free) {
@@ -410,7 +409,7 @@ impl Company {
         }
         None
     }
-    pub fn get_team_manager(&self) -> Option<Rc<RefCell<Worker>>> {
+    pub fn _get_team_manager(&self) -> Option<Rc<RefCell<Worker>>> {
         for worker in &self.workers {
             if let WorkerEnum::TeamManager(tm) = &worker.borrow().job {
                 if std::mem::discriminant(&tm.status) != std::mem::discriminant(&TeamManagerStatus::Free) {
@@ -454,7 +453,7 @@ impl Company {
         }
         None
     }
-    pub fn get_quality_manager(&self) -> Option<Rc<RefCell<Worker>>> {
+    pub fn _get_quality_manager(&self) -> Option<Rc<RefCell<Worker>>> {
         for worker in &self.workers {
             if let WorkerEnum::QualityManager(qm) = &worker.borrow().job {
                 if std::mem::discriminant(&qm.status) != std::mem::discriminant(&QualityManagerStatus::Free) {
@@ -487,7 +486,7 @@ impl Company {
         }
         None
     }
-    pub fn get_marketing_manager(&self) -> Option<Rc<RefCell<Worker>>> {
+    pub fn _get_marketing_manager(&self) -> Option<Rc<RefCell<Worker>>> {
         for worker in &self.workers {
             if let WorkerEnum::MarketingManager(mm) = &worker.borrow().job {
                 if std::mem::discriminant(&mm.status) != std::mem::discriminant(&MarketingManagerStatus::Free) {
@@ -510,7 +509,7 @@ impl Company {
         None
     }
 
-    pub fn get_free_customer(&self) -> Option<&Customer> {
+    pub fn _get_free_customer(&self) -> Option<&Customer> {
         for customer in &self.customers {
             if let None = customer.get_order_copy() {
                 return Some(customer);
@@ -519,7 +518,7 @@ impl Company {
         None
     }
 
-    pub fn get_customer(&self) -> Option<&Customer> {
+    pub fn _get_customer(&self) -> Option<&Customer> {
         // get a customer with an awaiting order
         for customer in &self.customers {
             if let Some(_) = customer.get_order_copy() {
@@ -546,7 +545,7 @@ impl Company {
         }
         Err("Client ID not found".to_string())
     }
-    pub fn get_free_storage(&self) -> Option<Rc<RefCell<Storage>>> {
+    pub fn _get_free_storage(&self) -> Option<Rc<RefCell<Storage>>> {
         for storage in &self.storages {
             if storage.borrow().storage_left == 0 {
                 continue;
@@ -569,7 +568,7 @@ impl Company {
         }
         Err("No components in any storage".to_string())
     }
-    pub fn get_products(&self, quantity: usize) -> Result<usize, String> {
+    pub fn _get_products(&self, quantity: usize) -> Result<usize, String> {
         for storage in &self.storages {
             let mut borrow = storage.borrow_mut();
             if quantity > borrow.products {
@@ -595,7 +594,7 @@ impl Company {
         }
         false
     }
-    pub fn can_get_components(&self, quantity: usize) -> bool {
+    pub fn _can_get_components(&self, quantity: usize) -> bool {
         for storage in &self.storages{
             let borrow = storage.borrow_mut();
             if quantity > borrow.components {

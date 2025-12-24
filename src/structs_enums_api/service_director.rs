@@ -2,6 +2,7 @@ use crate::structs_enums_api::worker::*;
 
 
 
+#[allow(dead_code)]
 #[derive(Debug, Clone)]
 pub struct ServiceDirector {
     pub status: ServiceDirectorStatus,
@@ -18,6 +19,7 @@ pub enum ServiceDirectorStatus{
 
 
 // API ------------------------------------------------------
+#[allow(dead_code)]
 impl ServiceDirector {
     pub fn add_service(&mut self, service: JobService) {
         self.services.push(service);

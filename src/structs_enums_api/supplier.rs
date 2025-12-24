@@ -23,16 +23,16 @@ pub const SUPPLIER_MAX_COMPONENT: usize = 10;
 
 // API ------------------------------------------------------
 impl Supplier{
-    pub fn new(quantity_available: usize) -> Supplier{
+    pub fn new() -> Supplier{
         Supplier{
-            quantity_available,
+            quantity_available: SUPPLIER_MAX_COMPONENT,
             status:SupplierStatus::Free
         }
     }
-    pub fn update_quantity(&mut self, quantity: usize) {
+    pub fn _update_quantity(&mut self, quantity: usize) {
         self.quantity_available += quantity;
     }
-    pub fn show(&self) {
+    pub fn _show(&self) {
         println!("{}", &self);
     }
 }

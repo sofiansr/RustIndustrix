@@ -1,17 +1,6 @@
 use core::fmt;
-use crate::structs_enums_api::{building::*, commercial::{Commercial, CommercialStatus}, worker::*};
-use crate::structs_enums_api::{
-    service_director::*,
-    team_manager::*,
-    purchasing_manager::*,
-    logistics_agent::*,
-    production_agent::*,
-    quality_manager::*,
-    office_manager::*,
-    commercial::*,
-    marketing_manager::*,
-    customer::*,
-};
+use crate::structs_enums_api::worker::*;
+
 
 
 

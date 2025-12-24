@@ -12,7 +12,7 @@ pub struct Customer {
 }
 
 impl Customer {
-    pub fn set_order(&self, order: Order) {
+    pub fn _set_order(&self, order: Order) {
         *self.order.borrow_mut() = Some(order);
     }
 
@@ -46,7 +46,7 @@ impl Customer {
             no_order_since: RefCell::new(0)
         }
     }
-    pub fn new_order(&mut self, quantity: usize, start_time: usize, deadline: usize, price: usize) {
+    pub fn new_order(&self, quantity: usize, start_time: usize, deadline: usize, price: usize) {
         *self.order.borrow_mut() = Some(Order {
             quantity,
             start_time,
@@ -54,13 +54,13 @@ impl Customer {
             price,
         });
     }
-    pub fn show(&self) {
+    pub fn _show(&self) {
         println!("{}", &self);
     }
 }
 
 impl Order {
-    pub fn new(quantity: usize, start_time: usize, deadline: usize, price: usize) -> Order {
+    pub fn _new(quantity: usize, start_time: usize, deadline: usize, price: usize) -> Order {
         Order {
             quantity,
             start_time,
@@ -68,7 +68,7 @@ impl Order {
             price,
         }
     }
-    pub fn show(&self) {
+    pub fn _show(&self) {
         println!("{}", &self)
     }
 }

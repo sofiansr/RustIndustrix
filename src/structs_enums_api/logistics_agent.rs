@@ -10,6 +10,7 @@ pub struct LogisticsAgent {
     pub storage: Option<Rc<RefCell<Storage>>>,
 }
 
+#[allow(dead_code)]
 #[derive(Debug, Clone)]
 pub enum LogisticsAgentStatus{
     Free,
@@ -45,7 +46,7 @@ impl LogisticsAgent {
             }
         }
     }
-    pub fn get_components(&self, quantity: usize) -> Result<usize, String> {
+    pub fn _get_components(&self, quantity: usize) -> Result<usize, String> {
         match &self.storage {
             Some(storage) => {
                 let mut st_borrow = storage.borrow_mut();

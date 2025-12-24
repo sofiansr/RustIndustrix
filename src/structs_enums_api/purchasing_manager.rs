@@ -29,10 +29,7 @@ impl PurchasingManager {
         // 10 components per call, but you can call infinitely
         // for eg, you can call 5 and get 5
         // assuming that a supplier spawns with components already at maximum capacity (10):
-        Supplier {
-            quantity_available: SUPPLIER_MAX_COMPONENT,
-            status:SupplierStatus::Free
-        }
+        Supplier::new()
     }
     pub fn buy(&self, quantity_wanted : usize, supplier: &mut Supplier) -> Result<usize, String>{ //Component
         // buy ONLY what we need (max 10)
