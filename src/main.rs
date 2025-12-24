@@ -336,7 +336,7 @@ fn main() -> Result<()> {
                                         if exail.get_customer_no_order_by_id(client_id).is_ok(){
                                             c.status = CommercialStatus::SellToCustomer(client_id);
                                             c.busy_for = COMMERCIAL_SELL_TIME;
-                                            green_message(&format!("A Commercial is now selling an Order to a Customer for {} month", COMMERCIAL_SELL_TIME));
+                                            green_message(&format!("A Commercial is now selling an Order to Customer n°{} for {} month", client_id, COMMERCIAL_SELL_TIME));
                                             let _ = rl.add_history_entry(line.as_str());
                                         }
                                         else{
@@ -414,19 +414,19 @@ fn main() -> Result<()> {
                                     let mut w = worker.borrow_mut();
                                     if let WorkerEnum::PurchasingManager(pm) = &mut w.job {
                                         let eligible_supplier = exail.get_supplier(quantity_wanted);
-                                        match eligible_supplier{
-                                            Some(_)=>{
-                                                if quantity_wanted as isize *COMPONENT_PRICE > exail.money{
+                                        match eligible_supplier {
+                                            Some(supplier) => {
+                                                if quantity_wanted as isize *COMPONENT_PRICE > exail.money {
                                                     red_error("Not enough money to buy the amount of Components you specified");
                                                 }
-                                                else if exail.can_store_components(quantity_wanted){
+                                                else if exail.can_store_components(quantity_wanted) {
+                                                    supplier.borrow_mut().quantity_available = 0;
                                                     pm.status = PurchasingManagerStatus::BuyComponents(quantity_wanted);
                                                     pm.busy_for = PURCHASING_MANAGER_BUY_TIME;
                                                     exail.money -= COMPONENT_PRICE*quantity_wanted as isize;
                                                     green_message(&format!("A Purchasing Manager is now buying {} Components for {} euros, for {} months", quantity_wanted, COMPONENT_PRICE*quantity_wanted as isize, PURCHASING_MANAGER_BUY_TIME));
                                                     let _ = rl.add_history_entry(line.as_str());                                                    
-                                                }
-                                                else{
+                                                } else {
                                                     red_error("Not enough Storage to store the amount of components you specified");
                                                 }
                                             }

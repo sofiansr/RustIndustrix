@@ -76,6 +76,16 @@ impl Company {
                                         green_message("A Purchasing Manager just finished prospecting a Supplier and is now free");
                                     }
                                     PurchasingManagerStatus::BuyComponents(quantity_wanted) => {
+                                        // same issue than ProductionAgent
+                                        // removing Components from Supplier from here avoids having mutliple PM buy the same components
+                                        if let Err(err) = self.store_components(quantity_wanted){
+                                            println!("{}", err);
+                                        }
+                                        else{
+                                            green_message(&format!("A Purchasing Manager just finished buying {} Components and is now free", quantity_wanted));
+                                            money_spent += quantity_wanted*COMPONENT_PRICE as usize;
+                                        }
+                                        /*
                                         let eligible_supplier = self.get_supplier(quantity_wanted);
                                         let check_storage = self.can_store_components(quantity_wanted);
                                         if check_storage{
@@ -103,6 +113,7 @@ impl Company {
                                                 }
                                             }
                                         }
+                                        */
                                     }
                                     _ => {}
                                 }
