@@ -168,7 +168,7 @@ impl Company {
                                         match profiles{
                                             Ok(profiles) =>{
                                                 self.profiles.extend(profiles);
-                                                print!("{}", format!("A Human Resources just finished prospecting the following Profiles : ").green());
+                                                print!("{}", "A Human Resources just finished prospecting the following Profiles : ".to_string().green());
                                                 for worker in profiles_wanted{
                                                     print!("{}", format!("{}, ", worker).green());
                                                 }
@@ -222,21 +222,19 @@ impl Company {
                                     OfficeManagerStatus::FurnishOffice(building_category_wanted) =>{
                                         let mut found = false;
                                         for building in &mut self.buildings{
-                                            if std::mem::discriminant(&building.category) == std::mem::discriminant(building_category_wanted){
-                                                if !building.is_furnished{
-                                                    let result = om.furnish(building, &mut self.money);
-                                                    match result{
-                                                        Ok(_) => {
-                                                            found = true;
-                                                            om.status = OfficeManagerStatus::Free;
-                                                            green_message(&format!("A Office Manager just finished furnishing a {} and is now free", building));
-                                                            money_spent += building.one_shot_cost;
-                                                            break
-                                                        },
-                                                        Err(err) => {
-                                                            println!("{}", err);
-                                                            break
-                                                        }
+                                            if std::mem::discriminant(&building.category) == std::mem::discriminant(building_category_wanted) && !building.is_furnished{
+                                                let result = om.furnish(building, &mut self.money);
+                                                match result{
+                                                    Ok(_) => {
+                                                        found = true;
+                                                        om.status = OfficeManagerStatus::Free;
+                                                        green_message(&format!("A Office Manager just finished furnishing a {} and is now free", building));
+                                                        money_spent += building.one_shot_cost;
+                                                        break
+                                                    },
+                                                    Err(err) => {
+                                                        println!("{}", err);
+                                                        break
                                                     }
                                                 }
                                             }
@@ -511,7 +509,7 @@ impl Company {
 
     pub fn _get_free_customer(&self) -> Option<&Customer> {
         for customer in &self.customers {
-            if let None = customer.get_order_copy() {
+            if customer.get_order_copy().is_none() {
                 return Some(customer);
             }
         }
@@ -521,7 +519,7 @@ impl Company {
     pub fn _get_customer(&self) -> Option<&Customer> {
         // get a customer with an awaiting order
         for customer in &self.customers {
-            if let Some(_) = customer.get_order_copy() {
+            if customer.get_order_copy().is_some() {
                 return Some(customer);
             }
         }
@@ -558,7 +556,7 @@ impl Company {
         for storage in &self.storages {
             let mut borrow = storage.borrow_mut();
             if quantity > borrow.components {
-                return Err("Not enough components in storage".to_string());
+                continue;
             }
             else{
                 borrow.components -= quantity;
@@ -572,7 +570,7 @@ impl Company {
         for storage in &self.storages {
             let mut borrow = storage.borrow_mut();
             if quantity > borrow.products {
-                return Err("Not enough products in storage".to_string());
+                continue;
             }
             else{
                 borrow.products -= quantity;
@@ -607,18 +605,17 @@ impl Company {
         false
     }
     pub fn store_components(&self, quantity: usize) -> Result<(), String> {
-        /* */
         for storage in &self.storages {
             if storage.borrow().storage_left<quantity 
                 || storage.borrow().components + quantity > STORAGE_MAXIMUM_SPACE
                 || storage.borrow().products + quantity > STORAGE_MAXIMUM_SPACE{
-                    return Err("Not enough space".to_string());
+                    continue;
                 }
                 storage.borrow_mut().components += quantity;
                 storage.borrow_mut().storage_left -= quantity;
                 return Ok(());
         }
-        return Err("No storage".to_string());
+        Err("Not enough space in all storages".to_string())
     }
     pub fn store_products(&self, quantity: usize) -> Result<(), String> {
         for worker in &self.workers {
@@ -666,16 +663,13 @@ impl Company {
     pub fn restock_supplier(&self) {
         for supplier in self.suppliers.borrow().iter() {
             let mut supplier = supplier.borrow_mut();
-            match &mut supplier.status {
-                SupplierStatus::OutOfStock(months) => {
-                    if *months == 0 {
-                        supplier.status = SupplierStatus::Free;
-                        supplier.quantity_available = SUPPLIER_MAX_COMPONENT;
-                    } else {
-                        *months -= 1;
-                    }
+            if let SupplierStatus::OutOfStock(ref mut months) = supplier.status{
+                if *months == 0 {
+                    supplier.status = SupplierStatus::Free;
+                    supplier.quantity_available = SUPPLIER_MAX_COMPONENT;
+                } else {
+                    *months -= 1;
                 }
-                _ => {}
             }
         }
     }
@@ -697,8 +691,8 @@ impl Company {
             }
         };
         for (index, profile) in self.profiles.iter().enumerate(){
-            if std::mem::discriminant(&profile.potential_job) == std::mem::discriminant(&&worker_wanted.potential_job){
-                return Some((&profile, index));
+            if std::mem::discriminant(&profile.potential_job) == std::mem::discriminant(&worker_wanted.potential_job){
+                return Some((profile, index));
             }
         }
         None
@@ -757,9 +751,8 @@ impl Company {
                             }
                             let mut total = 0;
                             for worker in &building.workers {
-                                match worker.borrow().category {
-                                    JobCategory::Technician => total += WORKSHOP_SPACE_PER_WORKER,
-                                    _ => {}
+                                if let JobCategory::Technician = worker.borrow().category {
+                                    total += WORKSHOP_SPACE_PER_WORKER;
                                 }
                             }
                             if total + WORKSHOP_SPACE_PER_WORKER > 200 {
@@ -782,7 +775,7 @@ impl Company {
                                 // err
                                 continue;
                             }
-                            if building.workers.len() >= 1 {
+                            if !building.workers.is_empty() {
                                 // 1 LogisticsAgent per Storage
                                 continue;
                             }
@@ -798,7 +791,7 @@ impl Company {
                 }
             }
         }
-        return Err("No suitable building available".to_string());
+        Err("No suitable building available".to_string())
     }
     pub fn can_attribute_profile_to_office(&self, profile: &Profile) -> bool{
         for building in &self.buildings {
@@ -853,9 +846,8 @@ impl Company {
                             }
                             let mut total = 0;
                             for worker in &building.workers {
-                                match worker.borrow().job {
-                                    WorkerEnum::ProductionAgent(_) => total += WORKSHOP_SPACE_PER_WORKER,
-                                    _ => {}
+                                if let WorkerEnum::ProductionAgent(_) = worker.borrow().job {
+                                    total += WORKSHOP_SPACE_PER_WORKER
                                 }
                             }
                             if total + WORKSHOP_SPACE_PER_WORKER > 200 {
@@ -877,7 +869,7 @@ impl Company {
                                 // err
                                 continue;
                             }
-                            if building.workers.len() >= 1 {
+                            if !building.workers.is_empty() {
                                 // 1 LogisticsAgent per Storage
                                 continue;
                             }
@@ -891,11 +883,11 @@ impl Company {
                 }
             }
         }
-        return false;
+        false
     }
     pub fn check_if_office_unfurnished(&self, building: &BuildingCategory) -> bool{
         for company_building in &self.buildings{
-            if std::mem::discriminant(&company_building.category) == std::mem::discriminant(&building) && !company_building.is_furnished{
+            if std::mem::discriminant(&company_building.category) == std::mem::discriminant(building) && !company_building.is_furnished{
                 return true;
             }
         }
@@ -907,11 +899,12 @@ impl Company {
 
 // Display ------------------------------------------------------
 fn green_message(message: &str){
-    println!("{}", format!("{}", message).green());
+    println!("{}", message.to_string().green());
 }
 
 use colorize::AnsiColor;
 
+#[allow(clippy::print_in_format_impl)]
 impl fmt::Display for Company {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         println!();
@@ -948,13 +941,8 @@ impl fmt::Display for Company {
                     total_storage += 1;
                     if building.is_furnished{
                         total_furnished_storage += 1;
-                        match st{
-                            Some(st) =>{
-                                if st.borrow().is_assigned{
-                                    total_assigned_storages += 1;
-                                }
-                            }
-                            None => {}
+                        if let Some(st) = st && st.borrow().is_assigned{
+                            total_assigned_storages += 1;
                         }
                     }
                 },
@@ -975,9 +963,9 @@ impl fmt::Display for Company {
                 total_storage_left += storage.borrow().storage_left;
             }
         }
-        println!("{}", format!("{} storage left :", total_storage_left.to_string()).cyan());
-        println!("{}", format!("    {} components", total_components.to_string()).cyan());
-        println!("{}", format!("    {} products", total_products.to_string()).cyan());
+        println!("{}", format!("{} storage left :", total_storage_left).cyan());
+        println!("{}", format!("    {} components", total_components).cyan());
+        println!("{}", format!("    {} products", total_products).cyan());
 
         let mut sd_workers_lst: Vec<Rc<RefCell<Worker>>> = Vec::new();
         let mut tm_workers_lst: Vec<Rc<RefCell<Worker>>> = Vec::new();
@@ -1149,7 +1137,7 @@ impl fmt::Display for Company {
             if let Some(order) = customer.order.borrow().clone(){
                 println!("{}", format!("    ID : {} / Products wanted : {} / Date of Order : {} / To deliver within {} months / Price : {} / Deadline exceeded {} times", customer.id, order.quantity, order.start_time, order.deadline, order.price, customer.deadline_exceeded_counter.borrow()).black());
             }
-            else if let None = customer.order.borrow().clone(){
+            else if customer.order.borrow().clone().is_none(){
                 let text = if *customer.is_first_order.borrow() {
                     "First order / "
                 } else {

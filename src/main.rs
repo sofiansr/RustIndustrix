@@ -59,7 +59,7 @@ fn tokenize_input(input: &str) -> Vec<Token> {
             // First token must be the command
             tokens.push(Token::Command(token.to_string()));
         }
-        else if token.len() > 0{
+        else if !token.is_empty(){
             tokens.push(Token::Value(token.to_string()));
         }
     }
@@ -67,7 +67,7 @@ fn tokenize_input(input: &str) -> Vec<Token> {
 }
 
 fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
-    if tokens.len() == 0 {
+    if tokens.is_empty() {
         return Err("write something".to_string()); // never reached (????)
     }
     let option = &tokens.get(1); // try to get option (tokens[1])
@@ -214,10 +214,10 @@ fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
 }
 
 fn red_error(message: &str){
-    println!("{}", format!("{}", message).red());
+    println!("{}", message.to_string().red());
 }
 fn green_message(message: &str){
-    println!("{}", format!("{}", message).green());
+    println!("{}", message.to_string().green());
 }
 
 
@@ -230,7 +230,7 @@ fn main() -> Result<()> {
     let mut exail = Company {
         money: INITIAL_MONEY,
         monthly_costs: (OFFICE_MENSUAL_COST+WORKSHOP_MENSUAL_COST+STORAGE_MENSUAL_COST
-                        + PURCHASING_MANAGER_SALARY+LOGISTICS_AGENT_SALARY+PRODUCTION_AGENT_SALARY+HUMAN_RESOURCES_SALARY+COMMERCIAL_SALARY) as usize,
+                        + PURCHASING_MANAGER_SALARY+LOGISTICS_AGENT_SALARY+PRODUCTION_AGENT_SALARY+HUMAN_RESOURCES_SALARY+COMMERCIAL_SALARY),
         buildings: {
             vec![
                 // Office::new(office, is_furnished, workers, space_per_worker, material_per_worker, mensual_space_cost, mensual_cost, one_shot_cost)
@@ -328,15 +328,12 @@ fn main() -> Result<()> {
                                     if let WorkerEnum::Commercial(c) = &mut w.job{
                                         match string {
                                             Some(string) => {
-                                                client_id = match string.parse() {
-                                                    Ok(quantity) => quantity,
-                                                    Err(_) => 0
-                                                };
+                                                client_id = string.parse().unwrap_or_default(); // 0
                                             }
                                             None => {}
                                         }
                                         // now checking if the Customer specified doesn't have an Order :
-                                        if let Ok(_) = exail.get_customer_no_order_by_id(client_id){
+                                        if exail.get_customer_no_order_by_id(client_id).is_ok(){
                                             c.status = CommercialStatus::SellToCustomer(client_id);
                                             c.busy_for = COMMERCIAL_SELL_TIME;
                                             green_message(&format!("A Commercial is now selling an Order to a Customer for {} month", COMMERCIAL_SELL_TIME));
@@ -359,10 +356,7 @@ fn main() -> Result<()> {
                                     if let WorkerEnum::Commercial(commercial) = &mut w.job {
                                         match string {
                                             Some(string) => {
-                                                client_id = match string.parse() {
-                                                    Ok(quantity) => quantity,
-                                                    Err(_) => 0
-                                                };
+                                                client_id = string.parse().unwrap_or_default(); // 0
                                             }
                                             None => {}
                                         }
@@ -410,10 +404,7 @@ fn main() -> Result<()> {
                             let mut quantity_wanted = 0;
                             match string {
                                 Some(string) => {
-                                    quantity_wanted = match string.parse() {
-                                        Ok(quantity) => quantity,
-                                        Err(_) => 11    // will trigger an err after
-                                    };
+                                    quantity_wanted = string.parse().unwrap_or(11);
                                 }
                                 None => {}
                             }
@@ -428,17 +419,15 @@ fn main() -> Result<()> {
                                                 if quantity_wanted as isize *COMPONENT_PRICE > exail.money{
                                                     red_error("Not enough money to buy the amount of Components you specified");
                                                 }
+                                                else if exail.can_store_components(quantity_wanted){
+                                                    pm.status = PurchasingManagerStatus::BuyComponents(quantity_wanted);
+                                                    pm.busy_for = PURCHASING_MANAGER_BUY_TIME;
+                                                    exail.money -= COMPONENT_PRICE*quantity_wanted as isize;
+                                                    green_message(&format!("A Purchasing Manager is now buying {} Components for {} euros, for {} months", quantity_wanted, COMPONENT_PRICE*quantity_wanted as isize, PURCHASING_MANAGER_BUY_TIME));
+                                                    let _ = rl.add_history_entry(line.as_str());                                                    
+                                                }
                                                 else{
-                                                    if exail.can_store_components(quantity_wanted){
-                                                        pm.status = PurchasingManagerStatus::BuyComponents(quantity_wanted);
-                                                        pm.busy_for = PURCHASING_MANAGER_BUY_TIME;
-                                                        exail.money -= COMPONENT_PRICE*quantity_wanted as isize;
-                                                        green_message(&format!("A Purchasing Manager is now buying {} Components for {} euros, for {} months", quantity_wanted, COMPONENT_PRICE*quantity_wanted as isize, PURCHASING_MANAGER_BUY_TIME));
-                                                        let _ = rl.add_history_entry(line.as_str());
-                                                    }
-                                                    else{
-                                                        red_error("Not enough Storage to store the amount of components you specified");
-                                                    }
+                                                    red_error("Not enough Storage to store the amount of components you specified");
                                                 }
                                             }
                                             None => red_error("No suppliers available for the quantity you specified")
@@ -640,12 +629,12 @@ fn main() -> Result<()> {
                                                         }
                                                     }
                                                 }
-                                                if workers_wanted.len() > HUMAN_RESOURCES_MAX_PROFILES || workers_wanted.len() == 0 {
+                                                if workers_wanted.len() > HUMAN_RESOURCES_MAX_PROFILES || workers_wanted.is_empty() {
                                                     red_error("Too much or not enough profiles");
                                                     error = true;
                                                 }
                                                 if !error{
-                                                    print!("{}", format!("A Human Resources is now prospecting the following Profile(s) : ").green());
+                                                    print!("{}", "A Human Resources is now prospecting the following Profile(s) :".to_string().green());
                                                     for worker in &workers_wanted{
                                                         print!("{}", format!("{}, ", worker).green());
                                                     }
@@ -731,13 +720,13 @@ fn main() -> Result<()> {
                             }
                             if exail.money < 0 || no_profit_months_counter == 36{
                                 println!();
-                                println!("{}", format!("{}", "You lost !").red());
-                                print!("{}", format!("{}", lose_text_bankrupt).red());
-                                print!("{}", format!("{}", lose_text_no_profit).red());
-                                println!("{}", format!("{}", "Here is a recap of the progress made so far by your business :").red());
+                                println!("{}","You lost !".to_string().red());
+                                print!("{}", lose_text_bankrupt.to_string().red());
+                                print!("{}", lose_text_no_profit.to_string().red());
+                                println!("{}", "Here is a recap of the progress made so far by your business :".to_string().red());
                                 println!("{}", exail);
                                 println!();
-                                println!("{}", format!("{}", "Thanks for playing !").green());
+                                println!("{}", "Thanks for playing !".to_string().green());
                                 println!();
                                 println!();
                                 println!("=================================================================");
@@ -747,11 +736,11 @@ fn main() -> Result<()> {
                             if exail.months_passed == 30*12{
                                 // gamerule : win if the business alive since 30 years
                                 println!();
-                                println!("{}", format!("{}", "You win !").green());
-                                println!("{}", format!("{}", "Here is a recap of the progress made so far by your business :").red());
+                                println!("{}", "You win !".to_string().green());
+                                println!("{}", "Here is a recap of the progress made so far by your business :".to_string().red());
                                 println!("{}", exail);
                                 println!();
-                                println!("{}", format!("{}", "Thanks for playing !").cyan());
+                                println!("{}", "Thanks for playing !".to_string().cyan());
                                 println!();
                                 println!();
                                 println!("=================================================================");
@@ -767,18 +756,15 @@ fn main() -> Result<()> {
                     }
                 }
                 else if let Err(err) = result {
-                    println!("{}", format!("{}", err).red());
+                    println!("{}", err.to_string().red());
                 }
             }
             Err(err) => {
                 red_error(&("ReadlineError: ".to_owned() + &err.to_string())); // reached in case of ReadlineError
-                match err {
-                    ReadlineError::Interrupted => {
-                        // CTRL + C
-                        let _ = rl.save_history("history.txt");
-                        break;
-                    }
-                    _ => {}
+                if let ReadlineError::Interrupted = err {
+                    // CTRL + C
+                    let _ = rl.save_history("history.txt");
+                    break;
                 }
             }
         }

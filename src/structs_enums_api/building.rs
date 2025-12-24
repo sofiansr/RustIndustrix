@@ -113,7 +113,7 @@ impl Building{
 // Display ------------------------------------------------------
 impl fmt::Display for Building {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let _ = write!(f, "This building is a {}, with the following employees inside:\n", self.category);
+        let _ = writeln!(f, "This building is a {}, with the following employees inside:", self.category);
         for element in &self.workers{
             let _ = write!(f, "{}, ", element.borrow());
         }

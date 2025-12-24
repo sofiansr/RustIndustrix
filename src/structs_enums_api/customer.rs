@@ -84,7 +84,7 @@ impl fmt::Display for Order {
 
 impl fmt::Display for Customer {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let _ = write!(f, "Customer #{}, current order:\n", self.id);
+        let _ = writeln!(f, "Customer #{}, current order:", self.id);
         match &*self.order.borrow() {
             Some(order) => write!(f, "Quantity:{}, start time:{}, deadline:{}, price:{}", order.quantity, order.start_time, order.deadline, order.price),
             None => write!(f, "No order")

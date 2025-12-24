@@ -47,7 +47,7 @@ impl HumanResources {
         Ok(lst)
     }
     pub fn prospect_new(&self, profiles: Vec<Job>) -> Result<Vec<Profile>, String> {
-        if profiles.len() > HUMAN_RESOURCES_MAX_PROFILES || profiles.len() == 0 {
+        if profiles.len() > HUMAN_RESOURCES_MAX_PROFILES || profiles.is_empty() {
             return Err("too much or not enough profiles".to_string());
         }
         let mut lst: Vec<Profile> = Vec::new();
@@ -156,7 +156,7 @@ impl HumanResources {
 
 
     pub fn hire_new(&self, profile: &Job) -> Result<Worker, String> {
-        return Ok(Worker::new_new(999, profile.clone()));
+        Ok(Worker::new_new(999, profile.clone()))
     }
 }
 

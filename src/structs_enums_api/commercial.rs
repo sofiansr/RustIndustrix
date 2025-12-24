@@ -77,7 +77,7 @@ impl Commercial {
             Ok(money as isize)
         }
         else{
-            return Err("No order".to_string());
+            Err("No order".to_string())
         }
     }
 }

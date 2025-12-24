@@ -39,10 +39,10 @@ impl LogisticsAgent {
                 storage.borrow_mut().components += components;
                 storage.borrow_mut().products += products;
                 storage.borrow_mut().storage_left -= total;
-                return Ok(());
+                Ok(())
             }
             None => {
-                return Err("No storage".to_string());
+                Err("No storage".to_string())
             }
         }
     }
