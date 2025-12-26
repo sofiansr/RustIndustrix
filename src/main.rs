@@ -660,16 +660,16 @@ fn main() -> Result<()> {
                                     match &string_command{
                                         Some(string) =>{
                                             let profile: Option<Profile> = match string.to_lowercase().as_str(){
-                                                "teammanager" | "tm" => Some(Profile{potential_job :Job::TeamManager}),
-                                                "servicedirector" | "sd" => Some(Profile{potential_job :Job::ServiceDirector}),
-                                                "purchasingmanager"| "pm"  => Some(Profile{potential_job :Job::PurchasingManager}),
-                                                "logisticsagent" | "la" => Some(Profile{potential_job :Job::LogisticsAgent}),
-                                                "productionagent" | "pa" => Some(Profile{potential_job :Job::ProductionAgent}),
-                                                "qualitymanager" | "qm" => Some(Profile{potential_job :Job::QualityManager}),
-                                                "humanresources" | "hr" => Some(Profile{potential_job :Job::HumanResources}),
-                                                "officemanager" | "om" => Some(Profile{potential_job :Job::OfficeManager}),
-                                                "commercial" | "c" => Some(Profile{potential_job :Job::Commercial}),
-                                                "marketingmanager" | "mm" => Some(Profile{potential_job :Job::MarketingManager}),
+                                                "teammanager" | "tm" => Some(Profile{potential_job :Job::TeamManager, not_hired_since_months:0}),
+                                                "servicedirector" | "sd" => Some(Profile{potential_job :Job::ServiceDirector, not_hired_since_months:0}),
+                                                "purchasingmanager"| "pm"  => Some(Profile{potential_job :Job::PurchasingManager, not_hired_since_months:0}),
+                                                "logisticsagent" | "la" => Some(Profile{potential_job :Job::LogisticsAgent, not_hired_since_months:0}),
+                                                "productionagent" | "pa" => Some(Profile{potential_job :Job::ProductionAgent, not_hired_since_months:0}),
+                                                "qualitymanager" | "qm" => Some(Profile{potential_job :Job::QualityManager, not_hired_since_months:0}),
+                                                "humanresources" | "hr" => Some(Profile{potential_job :Job::HumanResources, not_hired_since_months:0}),
+                                                "officemanager" | "om" => Some(Profile{potential_job :Job::OfficeManager, not_hired_since_months:0}),
+                                                "commercial" | "c" => Some(Profile{potential_job :Job::Commercial, not_hired_since_months:0}),
+                                                "marketingmanager" | "mm" => Some(Profile{potential_job :Job::MarketingManager, not_hired_since_months:0}),
                                                 _ => {
                                                     red_error("One of the job provided is invalid");
                                                     None

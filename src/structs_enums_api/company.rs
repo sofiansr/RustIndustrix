@@ -1,7 +1,7 @@
 use std::{cell::RefCell, fmt::{self}, mem::discriminant, rc::Rc};
-use crate::structs_enums_api::{
+use crate::{red_error, structs_enums_api::{
     building::*, commercial::*, customer::*, human_resources::*, logistics_agent::*, marketing_manager::*, office_manager::*, production_agent::*, purchasing_manager::*, quality_manager::*, service_director::*, supplier::*, team_manager::*, worker::*
-};
+}};
 
 
 
@@ -363,12 +363,30 @@ impl Company {
         self.workers.extend(to_hire_lst);
         self.update_customers();
         self.restock_supplier();
+        self.update_profiles();
         if components_used != 0 {
             green_message(&format!("{} components has been used", components_used));
         }
         if money_spent != 0 {
             green_message(&format!("You spent {} euros", money_spent));
         }
+    }
+
+    pub fn update_profiles(&mut self){
+        for profile in &mut self.profiles{
+            if profile.not_hired_since_months != 6{
+                profile.not_hired_since_months +=1;
+            }       
+        }
+        // now removing profiles that are not hired since 6 months
+        self.profiles.retain(|profile| {
+            if profile.not_hired_since_months >= 6 {
+                red_error(&format!("A {} profile was not hired since 6 months; therefore it has been lost", profile.potential_job));
+                false
+            } else {
+                true
+            }
+        });
     }
 
     pub fn update_customers(&mut self){
@@ -686,16 +704,16 @@ impl Company {
     }
     pub fn get_profile(&self, string: String) -> Option<(&Profile, usize)>{
         let worker_wanted = match string.as_str(){
-            "teammanager" | "tm" => Profile{potential_job:Job::TeamManager},
-            "servicedirector" | "sd" => Profile{potential_job:Job::ServiceDirector},
-            "purchasingmanager" | "pm" => Profile{potential_job:Job::PurchasingManager},
-            "logisticsagent" | "la" => Profile{potential_job:Job::LogisticsAgent},
-            "productionagent" | "pa" => Profile{potential_job:Job::ProductionAgent},
-            "qualitymanager" | "qm" => Profile{potential_job:Job::QualityManager},
-            "humanresources" | "hr" => Profile{potential_job:Job::HumanResources},
-            "officemanager" | "om" => Profile{potential_job:Job::OfficeManager},
-            "commercial" | "c" => Profile{potential_job:Job::Commercial},
-            "marketingmanager" | "mm" => Profile{potential_job:Job::MarketingManager},
+            "teammanager" | "tm" => Profile{potential_job:Job::TeamManager, not_hired_since_months:0},
+            "servicedirector" | "sd" => Profile{potential_job:Job::ServiceDirector, not_hired_since_months:0},
+            "purchasingmanager" | "pm" => Profile{potential_job:Job::PurchasingManager, not_hired_since_months:0},
+            "logisticsagent" | "la" => Profile{potential_job:Job::LogisticsAgent, not_hired_since_months:0},
+            "productionagent" | "pa" => Profile{potential_job:Job::ProductionAgent, not_hired_since_months:0},
+            "qualitymanager" | "qm" => Profile{potential_job:Job::QualityManager, not_hired_since_months:0},
+            "humanresources" | "hr" => Profile{potential_job:Job::HumanResources, not_hired_since_months:0},
+            "officemanager" | "om" => Profile{potential_job:Job::OfficeManager, not_hired_since_months:0},
+            "commercial" | "c" => Profile{potential_job:Job::Commercial, not_hired_since_months:0},
+            "marketingmanager" | "mm" => Profile{potential_job:Job::MarketingManager, not_hired_since_months:0},
             _ => {
                 // One of the job provided is invalid :
                 return None;
@@ -1159,9 +1177,9 @@ impl fmt::Display for Company {
             }
         }
 
-        print!("{}", format!("{} profiles : ", self.profiles.len()).yellow());
+        println!("{}", format!("{} profiles : ", self.profiles.len()).yellow());
         for profile in &self.profiles{
-            print!("{}", format!("{}, ", profile.potential_job).yellow());
+            println!("    {}", format!("{} (not hired since {} months)", profile.potential_job, profile.not_hired_since_months).yellow());
         }
         
 

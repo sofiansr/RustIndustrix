@@ -20,6 +20,7 @@ pub enum HumanResourcesStatus{
 #[derive(Debug, Clone)]
 pub struct Profile {
     pub potential_job: Job,
+    pub not_hired_since_months: usize
 }
 
 
@@ -52,7 +53,7 @@ impl HumanResources {
         }
         let mut lst: Vec<Profile> = Vec::new();
         for element in profiles {
-                lst.push(Profile{potential_job: element});        
+                lst.push(Profile{potential_job: element, not_hired_since_months:0});        
         }
         Ok(lst)
     }
