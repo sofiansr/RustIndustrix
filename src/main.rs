@@ -1,3 +1,4 @@
+use std::mem::Discriminant;
 use std::vec;
 use std::{cell::RefCell, rc::Rc}; // smartPointers
 
@@ -634,7 +635,7 @@ fn main() -> Result<()> {
                                                     error = true;
                                                 }
                                                 if !error{
-                                                    print!("{}", "A Human Resources is now prospecting the following Profile(s) :".to_string().green());
+                                                    print!("{}", "A Human Resources is now prospecting the following Profile(s) : ".to_string().green());
                                                     for worker in &workers_wanted{
                                                         print!("{}", format!("{}, ", worker).green());
                                                     }
@@ -659,30 +660,31 @@ fn main() -> Result<()> {
                                 Some(worker) => {
                                     match &string_command{
                                         Some(string) =>{
-                                            let profile: Option<Profile> = match string.to_lowercase().as_str(){
-                                                "teammanager" | "tm" => Some(Profile{potential_job :Job::TeamManager, not_hired_since_months:0}),
-                                                "servicedirector" | "sd" => Some(Profile{potential_job :Job::ServiceDirector, not_hired_since_months:0}),
-                                                "purchasingmanager"| "pm"  => Some(Profile{potential_job :Job::PurchasingManager, not_hired_since_months:0}),
-                                                "logisticsagent" | "la" => Some(Profile{potential_job :Job::LogisticsAgent, not_hired_since_months:0}),
-                                                "productionagent" | "pa" => Some(Profile{potential_job :Job::ProductionAgent, not_hired_since_months:0}),
-                                                "qualitymanager" | "qm" => Some(Profile{potential_job :Job::QualityManager, not_hired_since_months:0}),
-                                                "humanresources" | "hr" => Some(Profile{potential_job :Job::HumanResources, not_hired_since_months:0}),
-                                                "officemanager" | "om" => Some(Profile{potential_job :Job::OfficeManager, not_hired_since_months:0}),
-                                                "commercial" | "c" => Some(Profile{potential_job :Job::Commercial, not_hired_since_months:0}),
-                                                "marketingmanager" | "mm" => Some(Profile{potential_job :Job::MarketingManager, not_hired_since_months:0}),
+                                            let job: Option<Job> = match string.to_lowercase().as_str(){
+                                                "teammanager" | "tm" => Some(Job::TeamManager),
+                                                "servicedirector" | "sd" => Some(Job::ServiceDirector),
+                                                "purchasingmanager"| "pm"  => Some(Job::PurchasingManager),
+                                                "logisticsagent" | "la" => Some(Job::LogisticsAgent),
+                                                "productionagent" | "pa" => Some(Job::ProductionAgent),
+                                                "qualitymanager" | "qm" => Some(Job::QualityManager),
+                                                "humanresources" | "hr" => Some(Job::HumanResources),
+                                                "officemanager" | "om" => Some(Job::OfficeManager),
+                                                "commercial" | "c" => Some(Job::Commercial),
+                                                "marketingmanager" | "mm" => Some(Job::MarketingManager),
                                                 _ => {
                                                     red_error("One of the job provided is invalid");
                                                     None
                                                 }
                                             };
-                                            let check = exail.get_profile(string.clone());
-                                            match profile{
-                                                Some(profile) =>{
-                                                    if exail.can_attribute_profile_to_office(&profile){
+                                            match job{
+                                                Some(job) =>{
+                                                    let check = exail.get_profile(&job);
+                                                    if exail.can_attribute_profile_to_office(job){
                                                         let mut w = worker.borrow_mut();
                                                         if let WorkerEnum::HumanResources(hr) = &mut w.job {
                                                             match check{
                                                                 Some(profile_tuple) =>{
+                                                                    *profile_tuple.0.hired_in_progress.borrow_mut() = true;
                                                                     hr.status = HumanResourcesStatus::HireProfile(profile_tuple.0.potential_job.clone());
                                                                     hr.busy_for = HUMAN_RESOURCES_HIRE_TIME;
                                                                     green_message(&format!("A Human Resources is now hiring a {} for {} months", profile_tuple.0.potential_job, HUMAN_RESOURCES_HIRE_TIME));
@@ -700,6 +702,7 @@ fn main() -> Result<()> {
                                                 }
                                                 None => {}
                                             }
+                                            
                                         }
                                         None => {}
                                     }

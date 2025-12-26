@@ -1,4 +1,5 @@
 use core::fmt;
+use std::cell::RefCell;
 use crate::structs_enums_api::worker::*;
 
 
@@ -20,7 +21,8 @@ pub enum HumanResourcesStatus{
 #[derive(Debug, Clone)]
 pub struct Profile {
     pub potential_job: Job,
-    pub not_hired_since_months: usize
+    pub not_hired_since_months: usize,
+    pub hired_in_progress: RefCell<bool>,
 }
 
 
@@ -53,7 +55,7 @@ impl HumanResources {
         }
         let mut lst: Vec<Profile> = Vec::new();
         for element in profiles {
-                lst.push(Profile{potential_job: element, not_hired_since_months:0});        
+            lst.push(Profile{potential_job: element, not_hired_since_months:0, hired_in_progress:RefCell::new(false)});        
         }
         Ok(lst)
     }

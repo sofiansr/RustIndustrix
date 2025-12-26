@@ -1,4 +1,4 @@
-use std::{cell::RefCell, fmt::{self}, mem::discriminant, rc::Rc};
+use std::{cell::RefCell, fmt::{self}, mem::{Discriminant, discriminant}, rc::Rc};
 use crate::{red_error, structs_enums_api::{
     building::*, commercial::*, customer::*, human_resources::*, logistics_agent::*, marketing_manager::*, office_manager::*, production_agent::*, purchasing_manager::*, quality_manager::*, service_director::*, supplier::*, team_manager::*, worker::*
 }};
@@ -348,14 +348,14 @@ impl Company {
                     // removing that profile from Company list
                     let mut indexx = 0;
                     for (index, profile) in self.profiles.iter().enumerate(){
-                        if profile.potential_job == worker.borrow().job{
+                        if profile.potential_job == worker.borrow().job && *profile.hired_in_progress.borrow(){
                             indexx = index+1;
                             break;
                         }
                     }
                     if indexx != 0{
                         self.profiles.remove(indexx-1);
-                    }                    
+                    }
                 }
                 Err(err) => println!("{}", err)
             }
@@ -374,13 +374,13 @@ impl Company {
 
     pub fn update_profiles(&mut self){
         for profile in &mut self.profiles{
-            if profile.not_hired_since_months != 6{
+            if profile.not_hired_since_months != 6 && *profile.hired_in_progress.borrow() != true{
                 profile.not_hired_since_months +=1;
             }       
         }
         // now removing profiles that are not hired since 6 months
         self.profiles.retain(|profile| {
-            if profile.not_hired_since_months >= 6 {
+            if profile.not_hired_since_months >= 6 && *profile.hired_in_progress.borrow() != true{
                 red_error(&format!("A {} profile was not hired since 6 months; therefore it has been lost", profile.potential_job));
                 false
             } else {
@@ -702,25 +702,9 @@ impl Company {
             }
         }
     }
-    pub fn get_profile(&self, string: String) -> Option<(&Profile, usize)>{
-        let worker_wanted = match string.as_str(){
-            "teammanager" | "tm" => Profile{potential_job:Job::TeamManager, not_hired_since_months:0},
-            "servicedirector" | "sd" => Profile{potential_job:Job::ServiceDirector, not_hired_since_months:0},
-            "purchasingmanager" | "pm" => Profile{potential_job:Job::PurchasingManager, not_hired_since_months:0},
-            "logisticsagent" | "la" => Profile{potential_job:Job::LogisticsAgent, not_hired_since_months:0},
-            "productionagent" | "pa" => Profile{potential_job:Job::ProductionAgent, not_hired_since_months:0},
-            "qualitymanager" | "qm" => Profile{potential_job:Job::QualityManager, not_hired_since_months:0},
-            "humanresources" | "hr" => Profile{potential_job:Job::HumanResources, not_hired_since_months:0},
-            "officemanager" | "om" => Profile{potential_job:Job::OfficeManager, not_hired_since_months:0},
-            "commercial" | "c" => Profile{potential_job:Job::Commercial, not_hired_since_months:0},
-            "marketingmanager" | "mm" => Profile{potential_job:Job::MarketingManager, not_hired_since_months:0},
-            _ => {
-                // One of the job provided is invalid :
-                return None;
-            }
-        };
+    pub fn get_profile(&self, job: &Job) -> Option<(&Profile, usize)>{
         for (index, profile) in self.profiles.iter().enumerate(){
-            if std::mem::discriminant(&profile.potential_job) == std::mem::discriminant(&worker_wanted.potential_job){
+            if std::mem::discriminant(&profile.potential_job) == std::mem::discriminant(&job) && !*profile.hired_in_progress.borrow() {
                 return Some((profile, index));
             }
         }
@@ -822,9 +806,9 @@ impl Company {
         }
         Err("No suitable building available".to_string())
     }
-    pub fn can_attribute_profile_to_office(&self, profile: &Profile) -> bool{
+    pub fn can_attribute_profile_to_office(&self, profile: Job) -> bool{
         for building in &self.buildings {
-            match &profile.potential_job {
+            match &profile {
                 Job::ServiceDirector | Job::TeamManager | Job::PurchasingManager
                 | Job::QualityManager | Job::HumanResources | Job::OfficeManager 
                 | Job::Commercial | Job::MarketingManager => {
@@ -844,7 +828,7 @@ impl Company {
                                     _ => {},
                                 }
                             }
-                            match profile.potential_job{
+                            match profile{
                                 Job::ServiceDirector => {
                                     if total_directors_space+OFFICE_SPACE_PER_WORKER > 120{
                                         continue;
@@ -1179,7 +1163,9 @@ impl fmt::Display for Company {
 
         println!("{}", format!("{} profiles : ", self.profiles.len()).yellow());
         for profile in &self.profiles{
-            println!("    {}", format!("{} (not hired since {} months)", profile.potential_job, profile.not_hired_since_months).yellow());
+            if !*profile.hired_in_progress.borrow(){
+                println!("    {}", format!("{} (not hired since {} months)", profile.potential_job, profile.not_hired_since_months).yellow());
+            }
         }
         
 
