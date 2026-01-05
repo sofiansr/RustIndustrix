@@ -541,7 +541,7 @@ fn main() -> Result<()> {
                                                         Err("Invalid building".to_string())
                                                     }
                                                 };
-                                                #[cfg(feature = "rework")]
+                                                // #[cfg(feature = "rework")]
                                                 if money as isize > exail.money{
                                                     red_error("You don't have enough money to furnish this building");
                                                 }

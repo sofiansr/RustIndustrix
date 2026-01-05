@@ -17,14 +17,14 @@ use std::ops::Add;
 /// Money (global)
 
 #[derive(Debug, Clone)]
-pub struct AffectableResource {
-    available: usize, // resource from which we can affect
-    affected: usize, // resource affected for internal action
-    debt: usize,
+pub struct AffectableResource<T> {
+    available: T,
+    affected: T,
+    debt: T,
 }
 
-impl AffectableResource {
-    pub fn new(initial_value: usize) -> AffectableResource {
+impl AffectableResource<usize> {
+    pub fn new(initial_value: usize) -> AffectableResource<usize> {
         AffectableResource {
             available: initial_value,
             affected: 0,
@@ -92,7 +92,7 @@ impl AffectableResource {
     }
 }
 
-impl Display for AffectableResource {
+impl Display for AffectableResource<usize> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}", self.current())
     }
@@ -100,16 +100,25 @@ impl Display for AffectableResource {
 
 #[derive(Clone)]
 pub struct Company {
-    pub money: AffectableResource,
+    pub money: AffectableResource<usize>,
     pub monthly_costs: usize,
-    pub buildings: Vec<Building>,
+    pub buildings: AffectableResource<Vec<Building>>,
     pub storages: Vec<Rc<RefCell<Storage>>>,
-    pub profiles: Vec<Profile>,     // for HR
+    pub profiles: AffectableResource<Vec<Profile>>,     // for HR
     pub workers: Vec<Rc<RefCell<Worker>>>,
-    pub customers: Vec<Customer>,
+    pub customers: AffectableResource<Vec<Customer>>,
     pub suppliers: RefCell<Vec<Rc<RefCell<Supplier>>>>,
     pub months_passed: usize,
 }
+
+/// Ressources
+/////////////
+/// Components (storage)
+/// Products (storage)
+/// Supplier (global)
+/// Customer (global)
+/// Profile (global)
+/// Money (global)
 
 
 
@@ -272,7 +281,7 @@ impl Company {
                                         let profiles = hr.prospect_new(profiles_wanted.to_vec());
                                         match profiles{
                                             Ok(profiles) =>{
-                                                self.profiles.extend(profiles);
+                                                self.profiles.available.extend(profiles);
                                                 print!("{}", "A Human Resources just finished prospecting the following Profiles : ".to_string().green());
                                                 for worker in profiles_wanted{
                                                     print!("{}", format!("{}, ", worker).green());
@@ -316,7 +325,7 @@ impl Company {
                                                     // note that this storage can't store things because it's not furnished (logical)
                                                 }
                                                 green_message(&format!("A Office Manager just finished renting a {} and is now free", building));
-                                                self.buildings.push(building);
+                                                self.buildings.available.push(building);
                                                 om.status = OfficeManagerStatus::Free;
                                             }
                                             Err(err) =>{
@@ -326,7 +335,7 @@ impl Company {
                                     }
                                     OfficeManagerStatus::FurnishOffice(building_category_wanted) =>{
                                         let mut found = false;
-                                        for building in &mut self.buildings{
+                                        for building in &mut self.buildings.available{
                                             if std::mem::discriminant(&building.category) == std::mem::discriminant(building_category_wanted) && !building.is_furnished{
                                                 let result = om.furnish(building, &mut self.money);
                                                 match result{
@@ -366,7 +375,7 @@ impl Company {
                                                 id+=1;
                                             }
                                         }
-                                        self.customers.push(c.prospect(id));
+                                        self.customers.available.push(c.prospect(id));
                                         green_message("A Commercial just finished prospecting a Customer and is now free");
                                     }
                                     CommercialStatus::SellToCustomer(customer_id) =>{
@@ -441,15 +450,15 @@ impl Company {
                     self.monthly_costs += worker.borrow().salary;
                     // removing that profile from Company list
                     let mut indexx = 0;
-                    for (index, profile) in self.profiles.iter().enumerate(){
+                    for (index, profile) in self.profiles.affected.iter().enumerate(){
                         if profile.potential_job == worker.borrow().job && *profile.hired_in_progress.borrow(){
                             indexx = index+1;
                             break;
                         }
                     }
                     if indexx != 0{
-                        self.profiles.remove(indexx-1);
-                    }
+                        self.profiles.affected.remove(indexx-1);
+                    }                    
                 }
                 Err(err) => println!("{}", err)
             }
@@ -473,7 +482,7 @@ impl Company {
             }       
         }
         // now removing profiles that are not hired since 6 months
-        self.profiles.retain(|profile| {
+        self.profiles.available.retain(|profile| {
             if profile.not_hired_since_months >= 6 && *profile.hired_in_progress.borrow() != true{
                 red_error(&format!("A {} profile was not hired since 6 months; therefore it has been lost", profile.potential_job));
                 false
@@ -631,7 +640,7 @@ impl Company {
     }
 
     pub fn _get_free_customer(&self) -> Option<&Customer> {
-        for customer in &self.customers {
+        for customer in &self.customers.available {
             if customer.get_order_copy().is_none() {
                 return Some(customer);
             }
@@ -641,7 +650,7 @@ impl Company {
 
     pub fn _get_customer(&self) -> Option<&Customer> {
         // get a customer with an awaiting order
-        for customer in &self.customers {
+        for customer in &self.customers.affected {
             if customer.get_order_copy().is_some() {
                 return Some(customer);
             }
@@ -650,7 +659,7 @@ impl Company {
     }
     pub fn get_customer_no_order_by_id(&self, id: usize) -> Result<&Customer, String> {
         // get a customer without order, 
-        for customer in &self.customers {
+        for customer in &self.customers.affected {
             if let None = customer.get_order_copy() && customer.id == id{
                 return Ok(customer);
             }
@@ -659,7 +668,7 @@ impl Company {
     }
     pub fn get_customer_with_order_by_id(&self, id: usize) -> Result<&Customer, String> {
         // get a customer with an awaiting order, 
-        for customer in &self.customers {
+        for customer in &self.customers.affected {
             if let Some(_) = customer.get_order_copy() && customer.id == id{
                 return Ok(customer);
             }
@@ -797,7 +806,7 @@ impl Company {
         }
     }
     pub fn get_profile(&self, job: &Job) -> Option<(&Profile, usize)>{
-        for (index, profile) in self.profiles.iter().enumerate(){
+        for (index, profile) in self.profiles.available.iter().enumerate(){
             if std::mem::discriminant(&profile.potential_job) == std::mem::discriminant(&job) && !*profile.hired_in_progress.borrow() {
                 return Some((profile, index));
             }
@@ -805,7 +814,7 @@ impl Company {
         None
     }
     pub fn attribute_worker_to_office(&mut self, worker: Rc<RefCell<Worker>>) -> Result<(), String>{
-        for building in &mut self.buildings {
+        for building in &mut self.buildings.available {
             match &worker.borrow().job {
                 WorkerEnum::ServiceDirector(_) | WorkerEnum::TeamManager(_) | WorkerEnum::PurchasingManager(_)
                 | WorkerEnum::QualityManager(_) | WorkerEnum::HumanResources(_) | WorkerEnum::OfficeManager(_) 
@@ -901,7 +910,7 @@ impl Company {
         Err("No suitable building available".to_string())
     }
     pub fn can_attribute_profile_to_office(&self, profile: Job) -> bool{
-        for building in &self.buildings {
+        for building in &self.buildings.available {
             match &profile {
                 Job::ServiceDirector | Job::TeamManager | Job::PurchasingManager
                 | Job::QualityManager | Job::HumanResources | Job::OfficeManager 
@@ -993,7 +1002,7 @@ impl Company {
         false
     }
     pub fn check_if_office_unfurnished(&self, building: &BuildingCategory) -> bool{
-        for company_building in &self.buildings{
+        for company_building in &self.buildings.affected{
             if std::mem::discriminant(&company_building.category) == std::mem::discriminant(building) && !company_building.is_furnished{
                 return true;
             }
