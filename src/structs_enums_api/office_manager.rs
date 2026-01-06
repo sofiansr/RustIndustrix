@@ -19,7 +19,7 @@ pub enum OfficeManagerStatus{
 
 // API ------------------------------------------------------
 impl OfficeManager{
-    pub fn rent(&self, office_type : BuildingCategory, money: &mut AffectableResource) -> Result<Building, String>{
+    pub fn rent(&self, office_type : BuildingCategory, money: &mut AffectableResource<usize>) -> Result<Building, String>{
         match office_type{
             BuildingCategory::Office => {
                 if !money.affect(OFFICE_MENSUAL_COST) {
@@ -72,7 +72,7 @@ impl OfficeManager{
         }
     }
 
-    pub fn furnish(&self, building: &mut Building, money: &mut AffectableResource) -> Result<(), String> {
+    pub fn furnish(&self, building: &mut Building, money: &mut AffectableResource<usize>) -> Result<(), String> {
         if !money.affect(building.one_shot_cost) {
             return Err("Not enough money".to_string());
         }

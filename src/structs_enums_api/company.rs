@@ -18,9 +18,9 @@ use std::ops::Add;
 
 #[derive(Debug, Clone)]
 pub struct AffectableResource<T> {
-    available: T,
-    affected: T,
-    debt: T,
+    pub available: T,
+    pub affected: T,
+    pub debt: T,
 }
 
 impl AffectableResource<usize> {
@@ -90,6 +90,74 @@ impl AffectableResource<usize> {
             self.available = 0;
         }
     }
+}
+
+impl<T> AffectableResource<Vec<T>> {
+    pub fn new() -> AffectableResource<Vec<T>> {
+        AffectableResource {
+            available: Vec::new(),
+            affected: Vec::new(),
+            debt: Vec::new()
+        }
+    }
+    pub fn to_affected(&mut self) -> bool {
+        if let Some(building) = self.available.pop() {
+            self.affected.push(building);
+            true
+        } else {
+            false
+        }
+    }
+    pub fn to_available(&mut self) -> bool {
+        if let Some(building) = self.available.pop() {
+            self.available.push(building);
+            true
+        } else {
+            false
+        }
+    }
+}
+
+impl AffectableResource<Vec<Customer>> {
+    pub fn current(&self) -> Vec<Customer>{
+        let mut lst = self.available.clone();
+        lst.extend(self.affected.clone());
+        lst
+    }
+}
+
+impl AffectableResource<Vec<Profile>> {
+    pub fn current(&self) -> Vec<Profile>{
+        let mut lst = self.available.clone();
+        lst.extend(self.affected.clone());
+        lst
+    }
+}
+
+impl AffectableResource<Vec<Building>> {
+    pub fn current(&self) -> Vec<Building>{
+        let mut lst = self.available.clone();
+        lst.extend(self.affected.clone());
+        lst
+    }
+    /*
+    pub fn building_to_affected(&mut self) -> bool {
+        if let Some(building) = self.available.pop() {
+            self.affected.push(building);
+            true
+        } else {
+            false
+        }
+    }
+    pub fn building_to_available(&mut self) -> bool {
+        if let Some(building) = self.available.pop() {
+            self.available.push(building);
+            true
+        } else {
+            false
+        }
+    }
+    */
 }
 
 impl Display for AffectableResource<usize> {
@@ -370,7 +438,8 @@ impl Company {
                                     CommercialStatus::ProspectCustomer =>{
                                         // traitement du main :
                                         let mut id = 1;
-                                        for customer in &self.customers{
+                                        // faire une fonction qui renvoie affected+available done
+                                        for customer in &self.customers.current(){
                                             if customer.id == id{
                                                 id+=1;
                                             }
@@ -476,7 +545,8 @@ impl Company {
     }
 
     pub fn update_profiles(&mut self){
-        for profile in &mut self.profiles{
+        // faire une fonction qui renvoie affected+available ? (pas choquant)
+        for profile in &mut self.profiles.available{
             if profile.not_hired_since_months != 6 && *profile.hired_in_progress.borrow() != true{
                 profile.not_hired_since_months +=1;
             }       
@@ -495,7 +565,8 @@ impl Company {
     pub fn update_customers(&mut self){
         let mut index_to_remove = 0;
         let mut do_remove = false;
-        for (index, customer) in self.customers.iter().enumerate(){
+        // faire une fonction qui renvoie affected+available (pas choquant)
+        for (index, customer) in self.customers.available.iter().enumerate(){
             match customer.order.borrow().clone(){
                 Some(order) => {
                     // *customer.deadline_exceeded_counter is incremented (if needed) in deliver() called by a Commercial in next_month()
@@ -524,7 +595,8 @@ impl Company {
             }
         }
         if do_remove {
-            self.customers.remove(index_to_remove);
+            // faire une fonction qui renvoie affected+available ? (pas choquant)
+            self.customers.available.remove(index_to_remove);
         }
     }
 
@@ -659,7 +731,7 @@ impl Company {
     }
     pub fn get_customer_no_order_by_id(&self, id: usize) -> Result<&Customer, String> {
         // get a customer without order, 
-        for customer in &self.customers.affected {
+        for customer in &self.customers.available {
             if let None = customer.get_order_copy() && customer.id == id{
                 return Ok(customer);
             }
@@ -668,7 +740,7 @@ impl Company {
     }
     pub fn get_customer_with_order_by_id(&self, id: usize) -> Result<&Customer, String> {
         // get a customer with an awaiting order, 
-        for customer in &self.customers.affected {
+        for customer in &self.customers.available {
             if let Some(_) = customer.get_order_copy() && customer.id == id{
                 return Ok(customer);
             }
@@ -1039,7 +1111,8 @@ impl fmt::Display for Company {
         let mut total_storage = 0;
         let mut total_furnished_storage = 0;
         let mut total_assigned_storages = 0;
-        for building in &self.buildings {
+        // faire une fonction qui renvoie affected+available done
+        for building in &self.buildings.current() {
             match &building.category {
                 BuildingCategory::Office => {
                     total_office+=1;
@@ -1248,8 +1321,10 @@ impl fmt::Display for Company {
         }
         println!("{}", format!("{} suppliers, {} with components, {} components available to buy", self.suppliers.borrow().len(), total_suppliers_free, total_components_available).b_blue());
         
-        println!("{}", format!("{} customers :", self.customers.len()).black());
-        for customer in &self.customers{
+        // faire une fonction qui renvoie affected+available done
+        println!("{}", format!("{} customers :", self.customers.current().len()).black());
+        // faire une fonction qui renvoie affected+available done
+        for customer in &self.customers.current(){
             if let Some(order) = customer.order.borrow().clone(){
                 println!("{}", format!("    ID : {} / Products wanted : {} / Date of Order : {} / To deliver within {} months / Price : {} / Deadline exceeded {} times", customer.id, order.quantity, order.start_time, order.deadline, order.price, customer.deadline_exceeded_counter.borrow()).black());
             }
@@ -1264,8 +1339,8 @@ impl fmt::Display for Company {
             }
         }
 
-        println!("{}", format!("{} profiles : ", self.profiles.len()).yellow());
-        for profile in &self.profiles{
+        println!("{}", format!("{} profiles : ", self.profiles.current().len()).yellow());
+        for profile in &self.profiles.current(){
             if !*profile.hired_in_progress.borrow(){
                 println!("    {}", format!("{} (not hired since {} months)", profile.potential_job, profile.not_hired_since_months).yellow());
             }

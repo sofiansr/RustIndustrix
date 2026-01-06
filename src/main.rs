@@ -21,6 +21,7 @@ use structs_enums_api::purchasing_manager::*;
 use structs_enums_api::worker::*;
 mod help;
 use crate::help::*;
+use crate::structs_enums_api::customer::Customer;
 // Rustyline (CLI)
 use colorize::AnsiColor;
 use rustyline::error::ReadlineError;
@@ -229,17 +230,20 @@ fn main() -> Result<()> {
     let mut no_profit_months_counter = 0; // gamerule : game lost if no profit since 36 months
     let mut old_money = INITIAL_MONEY as isize;  // var needed for that gamerule
     let mut exail = Company {
-        money: AffectableResource::new(INITIAL_MONEY),
+        money: AffectableResource::<usize>::new(INITIAL_MONEY),
         monthly_costs: (OFFICE_MENSUAL_COST+WORKSHOP_MENSUAL_COST+STORAGE_MENSUAL_COST
                         + PURCHASING_MANAGER_SALARY+LOGISTICS_AGENT_SALARY+PRODUCTION_AGENT_SALARY+HUMAN_RESOURCES_SALARY+COMMERCIAL_SALARY),
         buildings: {
+            AffectableResource::<Vec<Building>>::new()
+            /*
             vec![
                 // Office::new(office, is_furnished, workers, space_per_worker, material_per_worker, mensual_space_cost, mensual_cost, one_shot_cost)
                 Building::new(BuildingCategory::Office, true, Vec::new(), OFFICE_SPACE_PER_WORKER+OPENSPACE_SPACE_PER_WORKER, OFFICE_MATERIAL_PER_WORKER+OPENSPACE_MATERIAL_PER_WORKER, 1, OFFICE_MENSUAL_COST, OFFICE_ONESHOT_COST),
                 Building::new(BuildingCategory::Workshop, true, Vec::new(), WORKSHOP_SPACE_PER_WORKER, WORKSHOP_MATERIAL_PER_WORKER, 1, WORKSHOP_MENSUAL_COST, WORKSHOP_ONESHOT_COST),
                 Building::new(BuildingCategory::Storage(None), true, Vec::new(), 200, 100, 1, STORAGE_MENSUAL_COST, STORAGE_ONESHOT_COST)
-            ]},
-        profiles: Vec::new(),
+            ]*/
+        },
+        profiles: AffectableResource::<Vec<Profile>>::new(),
         workers: {
             vec![
                 Rc::new(RefCell::new(Worker::new(1, WorkerEnum::PurchasingManager(PurchasingManager{status: PurchasingManagerStatus::Free, busy_for: 0})))),
@@ -249,23 +253,27 @@ fn main() -> Result<()> {
                 Rc::new(RefCell::new(Worker::new(5, WorkerEnum::Commercial(Commercial{status: CommercialStatus::Free, busy_for: 0}))))
             ]},
         storages:Vec::new(),
-        customers: Vec::new(),
+        customers: AffectableResource::<Vec<Customer>>::new(),
         suppliers: RefCell::new(Vec::new()),
         months_passed: 0,
     };
-    exail.buildings[0].workers.push(exail.workers[0].clone());
-    exail.buildings[2].workers.push(exail.workers[1].clone());
-    exail.buildings[1].workers.push(exail.workers[2].clone());
-    exail.buildings[0].workers.push(exail.workers[3].clone());
-    exail.buildings[0].workers.push(exail.workers[4].clone());
+    exail.buildings.available.push(Building::new(BuildingCategory::Office, true, Vec::new(), OFFICE_SPACE_PER_WORKER+OPENSPACE_SPACE_PER_WORKER, OFFICE_MATERIAL_PER_WORKER+OPENSPACE_MATERIAL_PER_WORKER, 1, OFFICE_MENSUAL_COST, OFFICE_ONESHOT_COST));
+    exail.buildings.available.push(Building::new(BuildingCategory::Workshop, true, Vec::new(), WORKSHOP_SPACE_PER_WORKER, WORKSHOP_MATERIAL_PER_WORKER, 1, WORKSHOP_MENSUAL_COST, WORKSHOP_ONESHOT_COST));
+    exail.buildings.available.push(Building::new(BuildingCategory::Storage(None), true, Vec::new(), 200, 100, 1, STORAGE_MENSUAL_COST, STORAGE_ONESHOT_COST));
+    // --
+    exail.buildings.available[0].workers.push(exail.workers[0].clone());
+    exail.buildings.available[2].workers.push(exail.workers[1].clone());
+    exail.buildings.available[1].workers.push(exail.workers[2].clone());
+    exail.buildings.available[0].workers.push(exail.workers[3].clone());
+    exail.buildings.available[0].workers.push(exail.workers[4].clone());
     //--
     // we connect the same storage to the Company's Building list, then to the Company's Storage list, then to the LogisticsAgent
     let storage = Rc::new(RefCell::new(Storage{storage_left: STORAGE_MAXIMUM_SPACE, products: 0, components: 0, is_assigned: false}));
     let bc = BuildingCategory::Storage(Some(storage.clone()));
     let al = LogisticsAgent{status: LogisticsAgentStatus::Free, busy_for:0, storage: Some(storage.clone())};
     let worker_al = Rc::new(RefCell::new(Worker::new(465, WorkerEnum::LogisticsAgent(al))));
-    exail.buildings[2].workers.push(worker_al.clone());
-    exail.buildings[2].category = bc;
+    exail.buildings.available[2].workers.push(worker_al.clone());
+    exail.buildings.available[2].category = bc;
     exail.storages.push(storage.clone());
     exail.workers[1] = worker_al;
     storage.borrow_mut().is_assigned = true;
@@ -275,6 +283,8 @@ fn main() -> Result<()> {
     print!("\x1B[2J\x1B[1;1H"); // "clear" screen
     println!("{}", exail);
 
+
+    
     // RUSTYLINE & GAME LOOP ---------------------------------------------------------------------------------------
     let mut rl = DefaultEditor::new()?;
 
@@ -542,7 +552,7 @@ fn main() -> Result<()> {
                                                     }
                                                 };
                                                 // #[cfg(feature = "rework")]
-                                                if money as isize > exail.money{
+                                                if money as isize > exail.money.current(){
                                                     red_error("You don't have enough money to furnish this building");
                                                 }
                                                 else if let Ok(build) = building_category_wanted{
@@ -550,13 +560,13 @@ fn main() -> Result<()> {
                                                         // operation success
                                                         match &build{
                                                             BuildingCategory::Office =>{
-                                                                exail.money -= OFFICE_ONESHOT_COST as isize
+                                                                exail.money.lose(OFFICE_ONESHOT_COST);
                                                             }
                                                             BuildingCategory::Workshop => {
-                                                                exail.money -= WORKSHOP_ONESHOT_COST as isize
+                                                                exail.money.lose(WORKSHOP_ONESHOT_COST);
                                                             }
                                                             BuildingCategory::Storage(_) => {
-                                                                exail.money -= STORAGE_ONESHOT_COST as isize
+                                                                exail.money.lose(STORAGE_ONESHOT_COST);
                                                             }
                                                         }
                                                         green_message(&format!("A Office Manager is now furnishing a {} for {} month", build, OFFICE_MANAGER_FURNISH_TIME));
