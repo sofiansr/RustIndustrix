@@ -170,11 +170,11 @@ impl Display for AffectableResource<usize> {
 pub struct Company {
     pub money: AffectableResource<usize>,
     pub monthly_costs: usize,
-    pub buildings: AffectableResource<Vec<Building>>,
+    pub buildings: Vec<Building>,
     pub storages: Vec<Rc<RefCell<Storage>>>,
-    pub profiles: AffectableResource<Vec<Profile>>,     // for HR
+    pub profiles: Vec<Profile>,     // for HR
     pub workers: Vec<Rc<RefCell<Worker>>>,
-    pub customers: AffectableResource<Vec<Customer>>,
+    pub customers: Vec<Customer>,
     pub suppliers: RefCell<Vec<Rc<RefCell<Supplier>>>>,
     pub months_passed: usize,
 }
@@ -249,6 +249,7 @@ impl Company {
                                     PurchasingManagerStatus::BuyComponents(quantity_wanted) => {
                                         // same issue than ProductionAgent
                                         // removing Components from Supplier from here avoids having mutliple PM buy the same components
+                                        /*
                                         if let Err(err) = self.store_components(quantity_wanted){
                                             println!("{}", err);
                                         }
@@ -256,8 +257,8 @@ impl Company {
                                             green_message(&format!("A Purchasing Manager just finished buying {} Components and is now free", quantity_wanted));
                                             money_spent += quantity_wanted*COMPONENT_PRICE as usize;
                                         }
-                                        /*
-                                        let eligible_supplier = self.get_supplier(quantity_wanted);
+                                        */
+                                        let eligible_supplier = self.get_affected_supplier(quantity_wanted);
                                         let check_storage = self.can_store_components(quantity_wanted);
                                         if check_storage{
                                             match eligible_supplier{
@@ -270,6 +271,7 @@ impl Company {
                                                                 Ok(_) => {
                                                                     // buy and store opperation sucess
                                                                     // money already debited from main.rs
+                                                                    *supplier.borrow_mut().affected.borrow_mut() = false;
                                                                     green_message(&format!("A Purchasing Manager just finished buying {} Components and is now free", components));
                                                                     money_spent += components*COMPONENT_PRICE as usize;
                                                                 }
@@ -284,7 +286,6 @@ impl Company {
                                                 }
                                             }
                                         }
-                                        */
                                     }
                                     _ => {}
                                 }
@@ -349,7 +350,7 @@ impl Company {
                                         let profiles = hr.prospect_new(profiles_wanted.to_vec());
                                         match profiles{
                                             Ok(profiles) =>{
-                                                self.profiles.available.extend(profiles);
+                                                self.profiles.extend(profiles);
                                                 print!("{}", "A Human Resources just finished prospecting the following Profiles : ".to_string().green());
                                                 for worker in profiles_wanted{
                                                     print!("{}", format!("{}, ", worker).green());
@@ -392,8 +393,8 @@ impl Company {
                                                     self.storages.push(storage.clone().unwrap());
                                                     // note that this storage can't store things because it's not furnished (logical)
                                                 }
-                                                green_message(&format!("A Office Manager just finished renting a {} and is now free", building));
-                                                self.buildings.available.push(building);
+                                                green_message(&format!("A Office Manager just finished renting a {} and is now free", building.category));
+                                                self.buildings.push(building);
                                                 om.status = OfficeManagerStatus::Free;
                                             }
                                             Err(err) =>{
@@ -403,15 +404,16 @@ impl Company {
                                     }
                                     OfficeManagerStatus::FurnishOffice(building_category_wanted) =>{
                                         let mut found = false;
-                                        for building in &mut self.buildings.available{
-                                            if std::mem::discriminant(&building.category) == std::mem::discriminant(building_category_wanted) && !building.is_furnished{
+                                        for building in &mut self.buildings{
+                                            if std::mem::discriminant(&building.category) == std::mem::discriminant(building_category_wanted) && !building.is_furnished && *building.affected.borrow(){
                                                 let result = om.furnish(building, &mut self.money);
                                                 match result{
                                                     Ok(_) => {
                                                         found = true;
                                                         om.status = OfficeManagerStatus::Free;
-                                                        green_message(&format!("A Office Manager just finished furnishing a {} and is now free", building));
+                                                        green_message(&format!("A Office Manager just finished furnishing a {} and is now free", building.category));
                                                         money_spent += building.one_shot_cost;
+                                                        *building.affected.borrow_mut() = false;
                                                         break
                                                     },
                                                     Err(err) => {
@@ -439,20 +441,21 @@ impl Company {
                                         // traitement du main :
                                         let mut id = 1;
                                         // faire une fonction qui renvoie affected+available done
-                                        for customer in &self.customers.current(){
+                                        for customer in &self.customers{
                                             if customer.id == id{
                                                 id+=1;
                                             }
                                         }
-                                        self.customers.available.push(c.prospect(id));
+                                        self.customers.push(c.prospect(id));
                                         green_message("A Commercial just finished prospecting a Customer and is now free");
                                     }
                                     CommercialStatus::SellToCustomer(customer_id) =>{
-                                        let customer = self.get_customer_no_order_by_id(customer_id);
+                                        let customer = self.get_affected_customer_no_order_by_id(customer_id);
                                         match customer {
                                             Ok(customer) => {
                                                 c.sell(customer, self.months_passed);
                                                 *customer.is_first_order.borrow_mut() = false;
+                                                *customer.affected.borrow_mut() = false;
                                                 green_message("A Commercial just finished selling an Order to a Customer and is now free");
                                             }
                                             Err(err) => {
@@ -462,7 +465,7 @@ impl Company {
                                         }
                                     }
                                     CommercialStatus::DeliverToCustomer(customer_id) => {
-                                        let customer = self.get_customer_with_order_by_id(customer_id);
+                                        let customer = self.get_affected_customer_with_order_by_id(customer_id);
                                         match customer{
                                             Ok(customer) =>{
                                                 // destock products
@@ -477,6 +480,7 @@ impl Company {
                                                                     let delivery = c.deliver(customer, products, self.months_passed);
                                                                     match delivery {
                                                                         Ok(money) => {
+                                                                            *customer.affected.borrow_mut() = false;
                                                                             self.money.gain(money as usize);
                                                                             green_message(&format!("A Commercial just finished delivering {} products to Customer n°{} and is now free", products, customer_id))
                                                                         },
@@ -519,14 +523,14 @@ impl Company {
                     self.monthly_costs += worker.borrow().salary;
                     // removing that profile from Company list
                     let mut indexx = 0;
-                    for (index, profile) in self.profiles.affected.iter().enumerate(){
+                    for (index, profile) in self.profiles.iter().enumerate(){
                         if profile.potential_job == worker.borrow().job && *profile.hired_in_progress.borrow(){
                             indexx = index+1;
                             break;
                         }
                     }
                     if indexx != 0{
-                        self.profiles.affected.remove(indexx-1);
+                        self.profiles.remove(indexx-1);
                     }                    
                 }
                 Err(err) => println!("{}", err)
@@ -545,14 +549,13 @@ impl Company {
     }
 
     pub fn update_profiles(&mut self){
-        // faire une fonction qui renvoie affected+available ? (pas choquant)
-        for profile in &mut self.profiles.available{
+        for profile in &mut self.profiles{
             if profile.not_hired_since_months != 6 && *profile.hired_in_progress.borrow() != true{
                 profile.not_hired_since_months +=1;
             }       
         }
         // now removing profiles that are not hired since 6 months
-        self.profiles.available.retain(|profile| {
+        self.profiles.retain(|profile| {
             if profile.not_hired_since_months >= 6 && *profile.hired_in_progress.borrow() != true{
                 red_error(&format!("A {} profile was not hired since 6 months; therefore it has been lost", profile.potential_job));
                 false
@@ -566,7 +569,7 @@ impl Company {
         let mut index_to_remove = 0;
         let mut do_remove = false;
         // faire une fonction qui renvoie affected+available (pas choquant)
-        for (index, customer) in self.customers.available.iter().enumerate(){
+        for (index, customer) in self.customers.iter().enumerate(){
             match customer.order.borrow().clone(){
                 Some(order) => {
                     // *customer.deadline_exceeded_counter is incremented (if needed) in deliver() called by a Commercial in next_month()
@@ -596,7 +599,7 @@ impl Company {
         }
         if do_remove {
             // faire une fonction qui renvoie affected+available ? (pas choquant)
-            self.customers.available.remove(index_to_remove);
+            self.customers.remove(index_to_remove);
         }
     }
 
@@ -712,7 +715,7 @@ impl Company {
     }
 
     pub fn _get_free_customer(&self) -> Option<&Customer> {
-        for customer in &self.customers.available {
+        for customer in &self.customers {
             if customer.get_order_copy().is_none() {
                 return Some(customer);
             }
@@ -722,26 +725,44 @@ impl Company {
 
     pub fn _get_customer(&self) -> Option<&Customer> {
         // get a customer with an awaiting order
-        for customer in &self.customers.affected {
+        for customer in &self.customers {
             if customer.get_order_copy().is_some() {
                 return Some(customer);
             }
         }
         None
     }
-    pub fn get_customer_no_order_by_id(&self, id: usize) -> Result<&Customer, String> {
+    pub fn get_unaffected_customer_no_order_by_id(&self, id: usize) -> Result<&Customer, String> {
         // get a customer without order, 
-        for customer in &self.customers.available {
-            if let None = customer.get_order_copy() && customer.id == id{
+        for customer in &self.customers {
+            if let None = customer.get_order_copy() && customer.id == id && !*customer.affected.borrow_mut(){
                 return Ok(customer);
             }
         }
         Err("Client ID not found".to_string())
     }
-    pub fn get_customer_with_order_by_id(&self, id: usize) -> Result<&Customer, String> {
+    pub fn get_affected_customer_no_order_by_id(&self, id: usize) -> Result<&Customer, String> {
+        // get a customer without order, 
+        for customer in &self.customers {
+            if let None = customer.get_order_copy() && customer.id == id && *customer.affected.borrow_mut(){
+                return Ok(customer);
+            }
+        }
+        Err("Client ID not found".to_string())
+    }
+    pub fn get_unaffected_customer_with_order_by_id(&self, id: usize) -> Result<&Customer, String> {
         // get a customer with an awaiting order, 
-        for customer in &self.customers.available {
-            if let Some(_) = customer.get_order_copy() && customer.id == id{
+        for customer in &self.customers {
+            if let Some(_) = customer.get_order_copy() && customer.id == id && !*customer.affected.borrow_mut(){
+                return Ok(customer);
+            }
+        }
+        Err("Client ID not found".to_string())
+    }
+    pub fn get_affected_customer_with_order_by_id(&self, id: usize) -> Result<&Customer, String> {
+        // get a customer with an awaiting order, 
+        for customer in &self.customers {
+            if let Some(_) = customer.get_order_copy() && customer.id == id && *customer.affected.borrow_mut(){
                 return Ok(customer);
             }
         }
@@ -854,12 +875,19 @@ impl Company {
         }
         false
     }
-    pub fn get_supplier(&self, quantity_wanted: usize) -> Option<Rc<RefCell<Supplier>>> {
+    pub fn get_unaffected_supplier(&self, quantity_wanted: usize) -> Option<Rc<RefCell<Supplier>>> {
         for supplier in &*self.suppliers.borrow() {
-            if supplier.borrow().quantity_available < quantity_wanted || discriminant(&supplier.borrow().status) == discriminant(&SupplierStatus::OutOfStock(0)) {
-                continue;
+            if supplier.borrow().quantity_available >= quantity_wanted && discriminant(&supplier.borrow().status) != discriminant(&SupplierStatus::OutOfStock(0)) && !*supplier.borrow().affected.borrow() {
+                return Some(supplier.clone());
             }
-            return Some(supplier.clone());
+        }
+        None
+    }
+    pub fn get_affected_supplier(&self, quantity_wanted: usize) -> Option<Rc<RefCell<Supplier>>> {
+        for supplier in &*self.suppliers.borrow() {
+            if discriminant(&supplier.borrow().status) != discriminant(&SupplierStatus::OutOfStock(0)) && *supplier.borrow().affected.borrow() {
+                return Some(supplier.clone());
+            }
         }
         None
     }
@@ -878,7 +906,7 @@ impl Company {
         }
     }
     pub fn get_profile(&self, job: &Job) -> Option<(&Profile, usize)>{
-        for (index, profile) in self.profiles.available.iter().enumerate(){
+        for (index, profile) in self.profiles.iter().enumerate(){
             if std::mem::discriminant(&profile.potential_job) == std::mem::discriminant(&job) && !*profile.hired_in_progress.borrow() {
                 return Some((profile, index));
             }
@@ -886,7 +914,7 @@ impl Company {
         None
     }
     pub fn attribute_worker_to_office(&mut self, worker: Rc<RefCell<Worker>>) -> Result<(), String>{
-        for building in &mut self.buildings.available {
+        for building in &mut self.buildings {
             match &worker.borrow().job {
                 WorkerEnum::ServiceDirector(_) | WorkerEnum::TeamManager(_) | WorkerEnum::PurchasingManager(_)
                 | WorkerEnum::QualityManager(_) | WorkerEnum::HumanResources(_) | WorkerEnum::OfficeManager(_) 
@@ -982,7 +1010,7 @@ impl Company {
         Err("No suitable building available".to_string())
     }
     pub fn can_attribute_profile_to_office(&self, profile: Job) -> bool{
-        for building in &self.buildings.available {
+        for building in &self.buildings {
             match &profile {
                 Job::ServiceDirector | Job::TeamManager | Job::PurchasingManager
                 | Job::QualityManager | Job::HumanResources | Job::OfficeManager 
@@ -1073,13 +1101,13 @@ impl Company {
         }
         false
     }
-    pub fn check_if_office_unfurnished(&self, building: &BuildingCategory) -> bool{
-        for company_building in &self.buildings.affected{
-            if std::mem::discriminant(&company_building.category) == std::mem::discriminant(building) && !company_building.is_furnished{
-                return true;
+    pub fn check_if_office_unfurnished(&self, building: &BuildingCategory) -> Result<&Building, String>{
+        for company_building in &self.buildings{
+            if std::mem::discriminant(&company_building.category) == std::mem::discriminant(building) && !company_building.is_furnished && !*company_building.affected.borrow(){
+                return Ok(company_building);
             }
         }
-        false
+        Err("All buildings of the type you specified are already furnished".to_string())
     }
 }
 
@@ -1112,7 +1140,7 @@ impl fmt::Display for Company {
         let mut total_furnished_storage = 0;
         let mut total_assigned_storages = 0;
         // faire une fonction qui renvoie affected+available done
-        for building in &self.buildings.current() {
+        for building in &self.buildings {
             match &building.category {
                 BuildingCategory::Office => {
                     total_office+=1;
@@ -1322,9 +1350,9 @@ impl fmt::Display for Company {
         println!("{}", format!("{} suppliers, {} with components, {} components available to buy", self.suppliers.borrow().len(), total_suppliers_free, total_components_available).b_blue());
         
         // faire une fonction qui renvoie affected+available done
-        println!("{}", format!("{} customers :", self.customers.current().len()).black());
+        println!("{}", format!("{} customers :", self.customers.len()).black());
         // faire une fonction qui renvoie affected+available done
-        for customer in &self.customers.current(){
+        for customer in &self.customers{
             if let Some(order) = customer.order.borrow().clone(){
                 println!("{}", format!("    ID : {} / Products wanted : {} / Date of Order : {} / To deliver within {} months / Price : {} / Deadline exceeded {} times", customer.id, order.quantity, order.start_time, order.deadline, order.price, customer.deadline_exceeded_counter.borrow()).black());
             }
@@ -1339,8 +1367,8 @@ impl fmt::Display for Company {
             }
         }
 
-        println!("{}", format!("{} profiles : ", self.profiles.current().len()).yellow());
-        for profile in &self.profiles.current(){
+        println!("{}", format!("{} profiles : ", self.profiles.len()).yellow());
+        for profile in &self.profiles{
             if !*profile.hired_in_progress.borrow(){
                 println!("    {}", format!("{} (not hired since {} months)", profile.potential_job, profile.not_hired_since_months).yellow());
             }

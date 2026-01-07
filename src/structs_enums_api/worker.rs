@@ -21,7 +21,7 @@ pub struct Worker {
     pub category: JobCategory,
     pub id: usize,
     pub salary: usize,
-    pub affected: bool,
+    // pub affected: bool, // ?
 }
 
 #[derive(Debug, Clone)]
@@ -124,7 +124,7 @@ impl Worker {
             category: categorry,
             id,
             salary: salalary,
-            affected: false,
+            //affected: false,
         }
     }
     pub fn new_new(id: usize, metier: Job) -> Worker {
@@ -163,7 +163,7 @@ impl Worker {
             category: categorry,
             id,
             salary: salalary,
-            affected: false,
+            //affected: false,
         }
     }
     pub fn _new_director(id: usize, services: Vec<JobService>) -> Worker {
@@ -178,7 +178,7 @@ impl Worker {
             category: JobCategory::Director,
             id,
             salary: SERVICE_DIRECTOR_SALARY,
-            affected: false,
+            //affected: false,
         }
     }
     pub fn _new_manager(id:usize, services:Vec<JobService>, under_team:Vec<WorkerEnum>) -> Worker{
@@ -189,7 +189,7 @@ impl Worker {
             category: JobCategory::Executive,
             id,
             salary: TEAM_MANAGER_SALARY,
-            affected: false,
+            //affected: false,
         }
     }
     pub fn _show(self) {

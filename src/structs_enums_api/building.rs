@@ -13,6 +13,7 @@ pub struct Building {
     pub mensual_space_cost: usize, // ?
     pub mensual_cost: usize,
     pub one_shot_cost: usize,
+    pub affected: RefCell<bool>
 }
 
 #[derive(Debug, Clone)]
@@ -86,6 +87,7 @@ impl Building{
                     mensual_space_cost,
                     mensual_cost,
                     one_shot_cost,
+                    affected: RefCell::new(false)
                 }
             }
             // if he wants a office, etc... :
@@ -99,6 +101,7 @@ impl Building{
                     mensual_space_cost,
                     mensual_cost,
                     one_shot_cost,
+                    affected: RefCell::new(false)
                 }
             }
         }
