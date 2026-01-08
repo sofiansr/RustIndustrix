@@ -1,4 +1,3 @@
-use std::mem::Discriminant;
 use std::vec;
 use std::{cell::RefCell, rc::Rc}; // smartPointers
 
@@ -230,7 +229,7 @@ fn main() -> Result<()> {
     let mut no_profit_months_counter = 0; // gamerule : game lost if no profit since 36 months
     let mut old_money = INITIAL_MONEY as isize;  // var needed for that gamerule
     let mut exail = Company {
-        money: AffectableResource::<usize>::new(INITIAL_MONEY),
+        money: INITIAL_MONEY as isize,
         monthly_costs: (OFFICE_MENSUAL_COST+WORKSHOP_MENSUAL_COST+STORAGE_MENSUAL_COST
                         + PURCHASING_MANAGER_SALARY+LOGISTICS_AGENT_SALARY+PRODUCTION_AGENT_SALARY+HUMAN_RESOURCES_SALARY+COMMERCIAL_SALARY),
         buildings: {
@@ -287,13 +286,13 @@ fn main() -> Result<()> {
     }
 
     loop {
-        if old_money as isize > exail.money.current(){
+        if old_money as isize > exail.money{
             no_profit_months_counter+=1;
         }
         else{
             no_profit_months_counter = 0;
         }
-        old_money = exail.money.current();
+        old_money = exail.money;
         let readline = rl.readline(">> ");
         match readline {
             Ok(line) => {
@@ -425,7 +424,7 @@ fn main() -> Result<()> {
                                         let eligible_supplier = exail.get_unaffected_supplier(quantity_wanted);
                                         match eligible_supplier {
                                             Some(supplier) => {
-                                                if quantity_wanted * COMPONENT_PRICE > exail.money.available()  {
+                                                if (quantity_wanted*COMPONENT_PRICE) as isize > exail.money {
                                                     red_error("Not enough money to buy the amount of Components you specified");
                                                 }
                                                 else if exail.can_store_components(quantity_wanted) {
@@ -433,7 +432,7 @@ fn main() -> Result<()> {
                                                     *supplier.borrow_mut().affected.borrow_mut() = true;
                                                     pm.status = PurchasingManagerStatus::BuyComponents(quantity_wanted);
                                                     pm.busy_for = PURCHASING_MANAGER_BUY_TIME;
-                                                    exail.money.lose(COMPONENT_PRICE * quantity_wanted);
+                                                    exail.money -= (COMPONENT_PRICE*quantity_wanted) as isize;
                                                     green_message(&format!("A Purchasing Manager is now buying {} Components for {} euros, for {} months", quantity_wanted, COMPONENT_PRICE*quantity_wanted, PURCHASING_MANAGER_BUY_TIME));
                                                     let _ = rl.add_history_entry(line.as_str());                                                    
                                                 } else {
@@ -502,7 +501,7 @@ fn main() -> Result<()> {
                                                         Err("Invalid building".to_string())
                                                     }
                                                 };
-                                                if money > exail.money.available() {
+                                                if money as isize > exail.money {
                                                     red_error("You don't have enough money to rent this building");
                                                 }
                                                 else if let Ok(build) = building_category_wanted{
@@ -551,7 +550,7 @@ fn main() -> Result<()> {
                                                     }
                                                 };
                                                 // #[cfg(feature = "rework")]
-                                                if money as isize > exail.money.current(){
+                                                if money as isize > exail.money{
                                                     red_error("You don't have enough money to furnish this building");
                                                 }
                                                 else if let Ok(build_cate) = building_category_wanted{
@@ -561,13 +560,13 @@ fn main() -> Result<()> {
                                                             *build.affected.borrow_mut() = true;
                                                             match &build.category{
                                                                 BuildingCategory::Office =>{
-                                                                    exail.money.lose(OFFICE_ONESHOT_COST);
+                                                                    exail.money -= OFFICE_ONESHOT_COST as isize;
                                                                 }
                                                                 BuildingCategory::Workshop => {
-                                                                    exail.money.lose(WORKSHOP_ONESHOT_COST);
+                                                                    exail.money -= WORKSHOP_ONESHOT_COST as isize;
                                                                 }
                                                                 BuildingCategory::Storage(_) => {
-                                                                    exail.money.lose(STORAGE_ONESHOT_COST);
+                                                                    exail.money -= STORAGE_ONESHOT_COST as isize;
                                                                 }
                                                             }
                                                             om.status = OfficeManagerStatus::FurnishOffice(build_cate);
@@ -724,14 +723,14 @@ fn main() -> Result<()> {
                             print!("\x1B[2J\x1B[1;1H"); // "clear" screen
                             exail.next_month();
                             let mut lose_text_bankrupt = "";
-                            if exail.money.current() < 0 {
+                            if exail.money < 0 {
                                 lose_text_bankrupt = "Your monthly expenses were higher than your balance, so you are now bankrupt\n";
                             }
                             let mut lose_text_no_profit = "";
                             if no_profit_months_counter == 36{
                                 lose_text_no_profit = "You made no profit since 36 months\n";
                             }
-                            if exail.money.debt() > 0 || no_profit_months_counter == 36{
+                            if exail.money < 0 || no_profit_months_counter == 36{
                                 println!();
                                 println!("{}","You lost !".to_string().red());
                                 print!("{}", lose_text_bankrupt.to_string().red());

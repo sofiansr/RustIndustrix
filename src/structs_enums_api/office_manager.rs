@@ -1,5 +1,5 @@
 use crate::structs_enums_api::building::*;
-use crate::structs_enums_api::company::AffectableResource;
+
 
 
 #[derive(Debug, Clone)]
@@ -19,10 +19,10 @@ pub enum OfficeManagerStatus{
 
 // API ------------------------------------------------------
 impl OfficeManager{
-    pub fn rent(&self, office_type : BuildingCategory, money: &mut AffectableResource<usize>) -> Result<Building, String>{
+    pub fn rent(&self, office_type : BuildingCategory, money: &mut isize) -> Result<Building, String>{
         match office_type{
             BuildingCategory::Office => {
-                if !money.affect(OFFICE_MENSUAL_COST) {
+                if *money < OFFICE_MENSUAL_COST as isize {
                     return Err("Not enough money".to_string());
                 }
                 Ok(Building::new(
@@ -40,7 +40,7 @@ impl OfficeManager{
                 // mensual_space_cost <=> space_per_worker (obviously)
             }
             BuildingCategory::Workshop => {
-                if !money.affect(WORKSHOP_MENSUAL_COST) {
+                if *money < WORKSHOP_MENSUAL_COST as isize {
                     return Err("Not enough money".to_string());
                 }
                 Ok(Building::new(
@@ -55,7 +55,7 @@ impl OfficeManager{
                 ))
             }
             BuildingCategory::Storage(_) => {
-                if !money.affect(STORAGE_MENSUAL_COST) {
+                if *money < STORAGE_MENSUAL_COST as isize {
                     return Err("Not enough money".to_string());
                 }
                 Ok(Building::new(
@@ -72,8 +72,8 @@ impl OfficeManager{
         }
     }
 
-    pub fn furnish(&self, building: &mut Building, money: &mut AffectableResource<usize>) -> Result<(), String> {
-        if !money.affect(building.one_shot_cost) {
+    pub fn furnish(&self, building: &mut Building, money: &mut isize) -> Result<(), String> {
+        if *money < building.one_shot_cost as isize {
             return Err("Not enough money".to_string());
         }
         building.is_furnished = true;

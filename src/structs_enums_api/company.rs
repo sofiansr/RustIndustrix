@@ -1,174 +1,13 @@
-use std::{cell::RefCell, fmt::{self}, mem::{Discriminant, discriminant}, rc::Rc};
+use std::{cell::RefCell, fmt::{self}, mem::discriminant, rc::Rc};
 use crate::{red_error, structs_enums_api::{
     building::*, commercial::*, customer::*, human_resources::*, logistics_agent::*, marketing_manager::*, office_manager::*, production_agent::*, purchasing_manager::*, quality_manager::*, service_director::*, supplier::*, team_manager::*, worker::*
 }};
-use std::fmt::Display;
-
-use std::ops::Add;
 
 
-/// Ressources
-/////////////
-/// Components (storage)
-/// Products (storage)
-/// Supplier (global)
-/// Customer (global)
-/// Profile (global)
-/// Money (global)
-
-#[derive(Debug, Clone)]
-pub struct AffectableResource<T> {
-    pub available: T,
-    pub affected: T,
-    pub debt: T,
-}
-
-impl AffectableResource<usize> {
-    pub fn new(initial_value: usize) -> AffectableResource<usize> {
-        AffectableResource {
-            available: initial_value,
-            affected: 0,
-            debt: 0
-        }
-    }
-
-    pub fn current(&self) -> isize {
-        (self.available + self.affected - self.debt).try_into().unwrap()
-    }
-
-    pub fn available(&self) -> usize {
-        self.available
-    }
-
-    pub fn affected(&self) -> usize {
-        self.affected
-    }
-
-    pub fn debt(&self) -> usize {
-        self.debt
-    }
-
-    pub fn positive(&self) -> usize {
-        self.available + self.affected
-    }
-
-    pub fn affect(&mut self, amount: usize) -> bool {
-        if self.available >= amount {
-            self.affected += amount;
-            self.available -= amount;
-            true
-        } else {
-            false
-        }
-    }
-
-    pub fn consume(&mut self, amount: usize) {
-        if self.affected >= amount {
-            self.affected -= amount;
-        } else {
-            unreachable!("AffectableResource::consume() should not fail")
-        }
-    }
-
-    pub fn gain(&mut self, mut amount: usize) {
-        if self.debt >= amount {
-            self.debt -= amount;
-        } else if self.debt > 0 {
-            amount -= self.debt;
-            self.debt = 0;
-            self.available += amount;
-        } else {
-            self.available += amount;
-        }
-    }
-
-    pub fn lose(&mut self, amount: usize) {
-        if self.available >= amount {
-            self.available -= amount;
-        } else {
-            self.debt += amount - self.available;
-            self.available = 0;
-        }
-    }
-}
-
-impl<T> AffectableResource<Vec<T>> {
-    pub fn new() -> AffectableResource<Vec<T>> {
-        AffectableResource {
-            available: Vec::new(),
-            affected: Vec::new(),
-            debt: Vec::new()
-        }
-    }
-    pub fn to_affected(&mut self) -> bool {
-        if let Some(building) = self.available.pop() {
-            self.affected.push(building);
-            true
-        } else {
-            false
-        }
-    }
-    pub fn to_available(&mut self) -> bool {
-        if let Some(building) = self.available.pop() {
-            self.available.push(building);
-            true
-        } else {
-            false
-        }
-    }
-}
-
-impl AffectableResource<Vec<Customer>> {
-    pub fn current(&self) -> Vec<Customer>{
-        let mut lst = self.available.clone();
-        lst.extend(self.affected.clone());
-        lst
-    }
-}
-
-impl AffectableResource<Vec<Profile>> {
-    pub fn current(&self) -> Vec<Profile>{
-        let mut lst = self.available.clone();
-        lst.extend(self.affected.clone());
-        lst
-    }
-}
-
-impl AffectableResource<Vec<Building>> {
-    pub fn current(&self) -> Vec<Building>{
-        let mut lst = self.available.clone();
-        lst.extend(self.affected.clone());
-        lst
-    }
-    /*
-    pub fn building_to_affected(&mut self) -> bool {
-        if let Some(building) = self.available.pop() {
-            self.affected.push(building);
-            true
-        } else {
-            false
-        }
-    }
-    pub fn building_to_available(&mut self) -> bool {
-        if let Some(building) = self.available.pop() {
-            self.available.push(building);
-            true
-        } else {
-            false
-        }
-    }
-    */
-}
-
-impl Display for AffectableResource<usize> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", self.current())
-    }
-}
 
 #[derive(Clone)]
 pub struct Company {
-    pub money: AffectableResource<usize>,
+    pub money: isize,
     pub monthly_costs: usize,
     pub buildings: Vec<Building>,
     pub storages: Vec<Rc<RefCell<Storage>>>,
@@ -178,15 +17,6 @@ pub struct Company {
     pub suppliers: RefCell<Vec<Rc<RefCell<Supplier>>>>,
     pub months_passed: usize,
 }
-
-/// Ressources
-/////////////
-/// Components (storage)
-/// Products (storage)
-/// Supplier (global)
-/// Customer (global)
-/// Profile (global)
-/// Money (global)
 
 
 
@@ -209,12 +39,11 @@ impl Company {
         None
     }
     pub fn buy(&mut self, money: isize) {
-        self.money.lose(money.try_into().unwrap()); // change to affect / consume pattern?!
+        self.money -= money;
     }
     pub fn next_month(&mut self) {
         self.months_passed += 1;
-        // self.money -= self.monthly_costs as isize;
-        self.money.lose(self.monthly_costs);
+        self.money -= self.monthly_costs as isize;
         let mut components_used = 0;
         let mut money_spent = 0;
         let mut to_hire_lst: Vec<Rc<RefCell<Worker>>> = Vec::new(); // Rc::new(RefCell::new(worker))
@@ -258,7 +87,7 @@ impl Company {
                                             money_spent += quantity_wanted*COMPONENT_PRICE as usize;
                                         }
                                         */
-                                        let eligible_supplier = self.get_affected_supplier(quantity_wanted);
+                                        let eligible_supplier = self.get_affected_supplier();
                                         let check_storage = self.can_store_components(quantity_wanted);
                                         if check_storage{
                                             match eligible_supplier{
@@ -481,7 +310,7 @@ impl Company {
                                                                     match delivery {
                                                                         Ok(money) => {
                                                                             *customer.affected.borrow_mut() = false;
-                                                                            self.money.gain(money as usize);
+                                                                            self.money += money;
                                                                             green_message(&format!("A Commercial just finished delivering {} products to Customer n°{} and is now free", products, customer_id))
                                                                         },
                                                                         Err(err) => println!("{}", err),
@@ -883,7 +712,7 @@ impl Company {
         }
         None
     }
-    pub fn get_affected_supplier(&self, quantity_wanted: usize) -> Option<Rc<RefCell<Supplier>>> {
+    pub fn get_affected_supplier(&self) -> Option<Rc<RefCell<Supplier>>> {
         for supplier in &*self.suppliers.borrow() {
             if discriminant(&supplier.borrow().status) != discriminant(&SupplierStatus::OutOfStock(0)) && *supplier.borrow().affected.borrow() {
                 return Some(supplier.clone());
