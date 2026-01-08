@@ -25,7 +25,6 @@ impl OfficeManager{
                 if *money < OFFICE_MENSUAL_COST as isize {
                     return Err("Not enough money".to_string());
                 }
-                *money -= OFFICE_MENSUAL_COST as isize;
                 Ok(Building::new(
                     BuildingCategory::Office,
                     false,
@@ -44,7 +43,6 @@ impl OfficeManager{
                 if *money < WORKSHOP_MENSUAL_COST as isize {
                     return Err("Not enough money".to_string());
                 }
-                *money -= WORKSHOP_MENSUAL_COST as isize;
                 Ok(Building::new(
                     BuildingCategory::Workshop,
                     false,
@@ -60,7 +58,6 @@ impl OfficeManager{
                 if *money < STORAGE_MENSUAL_COST as isize {
                     return Err("Not enough money".to_string());
                 }
-                *money -= STORAGE_MENSUAL_COST as isize;
                 Ok(Building::new(
                     BuildingCategory::Storage(None),
                     false,
@@ -74,6 +71,7 @@ impl OfficeManager{
             }
         }
     }
+
     pub fn furnish(&self, building: &mut Building, money: &mut isize) -> Result<(), String> {
         if *money < building.one_shot_cost as isize {
             return Err("Not enough money".to_string());

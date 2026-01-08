@@ -1,4 +1,3 @@
-use std::mem::Discriminant;
 use std::vec;
 use std::{cell::RefCell, rc::Rc}; // smartPointers
 
@@ -21,6 +20,7 @@ use structs_enums_api::purchasing_manager::*;
 use structs_enums_api::worker::*;
 mod help;
 use crate::help::*;
+use crate::structs_enums_api::customer::Customer;
 // Rustyline (CLI)
 use colorize::AnsiColor;
 use rustyline::error::ReadlineError;
@@ -227,9 +227,9 @@ fn main() -> Result<()> {
     // ---------------------------------------------------------------------------------------
     // GAME START CONDITIONS
     let mut no_profit_months_counter = 0; // gamerule : game lost if no profit since 36 months
-    let mut old_money = INITIAL_MONEY;  // var needed for that gamerule
+    let mut old_money = INITIAL_MONEY as isize;  // var needed for that gamerule
     let mut exail = Company {
-        money: INITIAL_MONEY,
+        money: INITIAL_MONEY as isize,
         monthly_costs: (OFFICE_MENSUAL_COST+WORKSHOP_MENSUAL_COST+STORAGE_MENSUAL_COST
                         + PURCHASING_MANAGER_SALARY+LOGISTICS_AGENT_SALARY+PRODUCTION_AGENT_SALARY+HUMAN_RESOURCES_SALARY+COMMERCIAL_SALARY),
         buildings: {
@@ -238,8 +238,9 @@ fn main() -> Result<()> {
                 Building::new(BuildingCategory::Office, true, Vec::new(), OFFICE_SPACE_PER_WORKER+OPENSPACE_SPACE_PER_WORKER, OFFICE_MATERIAL_PER_WORKER+OPENSPACE_MATERIAL_PER_WORKER, 1, OFFICE_MENSUAL_COST, OFFICE_ONESHOT_COST),
                 Building::new(BuildingCategory::Workshop, true, Vec::new(), WORKSHOP_SPACE_PER_WORKER, WORKSHOP_MATERIAL_PER_WORKER, 1, WORKSHOP_MENSUAL_COST, WORKSHOP_ONESHOT_COST),
                 Building::new(BuildingCategory::Storage(None), true, Vec::new(), 200, 100, 1, STORAGE_MENSUAL_COST, STORAGE_ONESHOT_COST)
-            ]},
-        profiles: Vec::new(),
+            ]
+        },
+        profiles: <Vec<Profile>>::new(),
         workers: {
             vec![
                 Rc::new(RefCell::new(Worker::new(1, WorkerEnum::PurchasingManager(PurchasingManager{status: PurchasingManagerStatus::Free, busy_for: 0})))),
@@ -249,10 +250,11 @@ fn main() -> Result<()> {
                 Rc::new(RefCell::new(Worker::new(5, WorkerEnum::Commercial(Commercial{status: CommercialStatus::Free, busy_for: 0}))))
             ]},
         storages:Vec::new(),
-        customers: Vec::new(),
+        customers: <Vec<Customer>>::new(),
         suppliers: RefCell::new(Vec::new()),
         months_passed: 0,
     };
+    // --
     exail.buildings[0].workers.push(exail.workers[0].clone());
     exail.buildings[2].workers.push(exail.workers[1].clone());
     exail.buildings[1].workers.push(exail.workers[2].clone());
@@ -275,15 +277,16 @@ fn main() -> Result<()> {
     print!("\x1B[2J\x1B[1;1H"); // "clear" screen
     println!("{}", exail);
 
+
+
     // RUSTYLINE & GAME LOOP ---------------------------------------------------------------------------------------
     let mut rl = DefaultEditor::new()?;
-
     if rl.load_history("history.txt").is_err() {
         println!("No previous history.");
     }
 
     loop {
-        if old_money > exail.money{
+        if old_money as isize > exail.money{
             no_profit_months_counter+=1;
         }
         else{
@@ -334,14 +337,17 @@ fn main() -> Result<()> {
                                             None => {}
                                         }
                                         // now checking if the Customer specified doesn't have an Order :
-                                        if exail.get_customer_no_order_by_id(client_id).is_ok(){
-                                            c.status = CommercialStatus::SellToCustomer(client_id);
-                                            c.busy_for = COMMERCIAL_SELL_TIME;
-                                            green_message(&format!("A Commercial is now selling an Order to Customer n°{} for {} month", client_id, COMMERCIAL_SELL_TIME));
-                                            let _ = rl.add_history_entry(line.as_str());
-                                        }
-                                        else{
-                                            red_error("No Customer with that ID")
+                                        match exail.get_unaffected_customer_no_order_by_id(client_id){
+                                            Ok(customer) =>{
+                                                c.status = CommercialStatus::SellToCustomer(client_id);
+                                                c.busy_for = COMMERCIAL_SELL_TIME;
+                                                *customer.affected.borrow_mut() = true;
+                                                green_message(&format!("A Commercial is now selling an Order to Customer n°{} for {} month", client_id, COMMERCIAL_SELL_TIME));
+                                                let _ = rl.add_history_entry(line.as_str());
+                                            }
+                                            Err(_) =>{
+                                                red_error("No Customer with that ID")
+                                            }
                                         }
                                     }
                                 }
@@ -361,11 +367,12 @@ fn main() -> Result<()> {
                                             }
                                             None => {}
                                         }
-                                        if let Ok(customer) = exail.get_customer_with_order_by_id(client_id) {
+                                        if let Ok(customer) = exail.get_unaffected_customer_with_order_by_id(client_id) {
                                             match customer.order.borrow().clone(){
                                                 Some(order) =>{
                                                     if exail.can_get_products(order.quantity){
                                                         // checked that we have the products for exail.customers[client_id-1].order
+                                                        *customer.affected.borrow_mut() = true;
                                                         commercial.status = CommercialStatus::DeliverToCustomer(client_id);
                                                         commercial.busy_for = COMMERCIAL_DELIVER_TIME;
                                                         green_message(&format!("A Commercial is now delivering a Customer for {} month", COMMERCIAL_DELIVER_TIME));
@@ -414,18 +421,19 @@ fn main() -> Result<()> {
                                 Some(worker) => {
                                     let mut w = worker.borrow_mut();
                                     if let WorkerEnum::PurchasingManager(pm) = &mut w.job {
-                                        let eligible_supplier = exail.get_supplier(quantity_wanted);
+                                        let eligible_supplier = exail.get_unaffected_supplier(quantity_wanted);
                                         match eligible_supplier {
                                             Some(supplier) => {
-                                                if quantity_wanted as isize *COMPONENT_PRICE > exail.money {
+                                                if (quantity_wanted*COMPONENT_PRICE) as isize > exail.money {
                                                     red_error("Not enough money to buy the amount of Components you specified");
                                                 }
                                                 else if exail.can_store_components(quantity_wanted) {
                                                     supplier.borrow_mut().quantity_available = 0;
+                                                    *supplier.borrow_mut().affected.borrow_mut() = true;
                                                     pm.status = PurchasingManagerStatus::BuyComponents(quantity_wanted);
                                                     pm.busy_for = PURCHASING_MANAGER_BUY_TIME;
-                                                    exail.money -= COMPONENT_PRICE*quantity_wanted as isize;
-                                                    green_message(&format!("A Purchasing Manager is now buying {} Components for {} euros, for {} months", quantity_wanted, COMPONENT_PRICE*quantity_wanted as isize, PURCHASING_MANAGER_BUY_TIME));
+                                                    exail.money -= (COMPONENT_PRICE*quantity_wanted) as isize;
+                                                    green_message(&format!("A Purchasing Manager is now buying {} Components for {} euros, for {} months", quantity_wanted, COMPONENT_PRICE*quantity_wanted, PURCHASING_MANAGER_BUY_TIME));
                                                     let _ = rl.add_history_entry(line.as_str());                                                    
                                                 } else {
                                                     red_error("Not enough Storage to store the amount of components you specified");
@@ -493,7 +501,7 @@ fn main() -> Result<()> {
                                                         Err("Invalid building".to_string())
                                                     }
                                                 };
-                                                if money as isize > exail.money{
+                                                if money as isize > exail.money {
                                                     red_error("You don't have enough money to rent this building");
                                                 }
                                                 else if let Ok(build) = building_category_wanted{
@@ -541,30 +549,31 @@ fn main() -> Result<()> {
                                                         Err("Invalid building".to_string())
                                                     }
                                                 };
+                                                // #[cfg(feature = "rework")]
                                                 if money as isize > exail.money{
                                                     red_error("You don't have enough money to furnish this building");
                                                 }
-                                                else if let Ok(build) = building_category_wanted{
-                                                    if exail.check_if_office_unfurnished(&build){
-                                                        // operation success
-                                                        match &build{
-                                                            BuildingCategory::Office =>{
-                                                                exail.money -= OFFICE_ONESHOT_COST as isize
+                                                else if let Ok(build_cate) = building_category_wanted{
+                                                    match exail.check_if_office_unfurnished(&build_cate){
+                                                        Ok(build) =>{
+                                                            green_message(&format!("A Office Manager is now furnishing a {} for {} month", build.category, OFFICE_MANAGER_FURNISH_TIME));
+                                                            *build.affected.borrow_mut() = true;
+                                                            match &build.category{
+                                                                BuildingCategory::Office =>{
+                                                                    exail.money -= OFFICE_ONESHOT_COST as isize;
+                                                                }
+                                                                BuildingCategory::Workshop => {
+                                                                    exail.money -= WORKSHOP_ONESHOT_COST as isize;
+                                                                }
+                                                                BuildingCategory::Storage(_) => {
+                                                                    exail.money -= STORAGE_ONESHOT_COST as isize;
+                                                                }
                                                             }
-                                                            BuildingCategory::Workshop => {
-                                                                exail.money -= WORKSHOP_ONESHOT_COST as isize
-                                                            }
-                                                            BuildingCategory::Storage(_) => {
-                                                                exail.money -= STORAGE_ONESHOT_COST as isize
-                                                            }
+                                                            om.status = OfficeManagerStatus::FurnishOffice(build_cate);
+                                                            om.busy_for = OFFICE_MANAGER_FURNISH_TIME;
+                                                            let _ = rl.add_history_entry(line.as_str());
                                                         }
-                                                        green_message(&format!("A Office Manager is now furnishing a {} for {} month", build, OFFICE_MANAGER_FURNISH_TIME));
-                                                        om.status = OfficeManagerStatus::FurnishOffice(build);
-                                                        om.busy_for = OFFICE_MANAGER_FURNISH_TIME;
-                                                        let _ = rl.add_history_entry(line.as_str());
-                                                    }
-                                                    else{
-                                                        red_error("All buildings of the type you specified are already furnished");
+                                                        Err(err) => println!("{}", err)
                                                     }
                                                 }
                                                 else if let Err(err) = building_category_wanted{

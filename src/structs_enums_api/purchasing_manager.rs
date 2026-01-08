@@ -19,7 +19,7 @@ pub enum PurchasingManagerStatus{
 
 // PurchasingManager CONSTS ------------------------------------------------------
 // COMPONENT/PRODUCT PRICES
-pub const COMPONENT_PRICE: isize = 70;
+pub const COMPONENT_PRICE: usize = 70;
 
 
 
@@ -33,6 +33,7 @@ impl PurchasingManager {
     }
     pub fn buy(&self, quantity_wanted : usize, supplier: &mut Supplier) -> Result<usize, String>{ //Component
         // buy ONLY what we need (max 10)
+        /*
         let mut quantity = quantity_wanted;
         if quantity_wanted > SUPPLIER_MAX_COMPONENT {
             quantity = SUPPLIER_MAX_COMPONENT;
@@ -40,10 +41,11 @@ impl PurchasingManager {
         if supplier.quantity_available < quantity {
             return Err("No enough components for this supplier".to_string());
         }
+        */
         if std::mem::discriminant(&supplier.status) != std::mem::discriminant(&SupplierStatus::OutOfStock(0)){
             supplier.quantity_available = 0;
             supplier.status = SupplierStatus::OutOfStock(2);
-            return Ok(quantity);
+            return Ok(quantity_wanted);
         }
         Err("Supplier is out of stock".to_string())
     }

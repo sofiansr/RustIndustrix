@@ -45,7 +45,7 @@ impl HumanResources {
         }
         let mut lst: Vec<Profile> = Vec::new();
         for element in profiles {
-              lst.push(Profile{potential_job: element});        
+              lst.push(Profile{potential_job: element, affected: false});
         }
         Ok(lst)
     }
