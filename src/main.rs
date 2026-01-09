@@ -178,12 +178,14 @@ fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
                         let option_three = get(3);      // 3, if not then ""
                         let option_four = get(4);       // quick check to see if user provided more than 3
                         if option_four != ""{
+                            log::warn!("User provided more than 3 Profiles or no Profile at all");
                             return Err("Please give 3 profiles".to_string());
                         }
                         let full_str = format!("{} {} {}", option_one, option_two, option_three); // "Commercial Commercial Commercial"
                         full_str
                     }))),
                     None =>{
+                        log::warn!("User provided more than 3 Profiles or no Profile at all");
                         Err("Please give 3 profiles".to_string())
                     }
                 }
@@ -209,6 +211,7 @@ fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
             }
             "exit" => Ok(MyCommand::Exit),
             _ => {
+                log::warn!("{} is an unknown Command", cmd);
                 Err("Not a command".to_string()) // reached
             }
         }
@@ -225,16 +228,21 @@ fn red_error(message: &str){
 fn green_message(message: &str){
     println!("{}", message.to_string().green());
 }
+fn red_error_log(message: &str){
+    println!("{}", message.to_string().red());
+    log::warn!("{}", message);
+}
+fn green_message_log(message: &str){
+    println!("{}", message.to_string().green());
+    log::info!("{}", message);
+}
 
 
 
 fn main() -> Result<()> {
     init_logger("game.log");
-    log::info!("info example");
-    log::warn!("warning example");
-    log::error!("error example");
-
     log::info!("RustIndustrix started");
+
     // ---------------------------------------------------------------------------------------
     // GAME START CONDITIONS
     let mut no_profit_months_counter = 0; // gamerule : game lost if no profit since 36 months
@@ -283,6 +291,7 @@ fn main() -> Result<()> {
     exail.workers[1] = worker_al;
     storage.borrow_mut().is_assigned = true;
 
+    log::info!("Game initialized");
 
 
     print!("\x1B[2J\x1B[1;1H"); // "clear" screen
@@ -294,7 +303,9 @@ fn main() -> Result<()> {
     let mut rl = DefaultEditor::new()?;
     if rl.load_history("history.txt").is_err() {
         println!("No previous history.");
+        log::warn!("No previous history");
     }
+    log::info!("Rustyline initialized");
 
     loop {
         if old_money as isize > exail.money{
@@ -312,14 +323,18 @@ fn main() -> Result<()> {
                 if let Ok(command) = result {
                     match command {
                         MyCommand::Help => {
+                            log::info!("User ran Help Command");
                             println!("{}", help());
                             let _ = rl.add_history_entry(line.as_str());
+                            // todo: fonction qui save la ligne et rajoute dans les logs si ça fail
                         }
                         MyCommand::Display => {
+                            log::info!("User ran Display Command");
                             println!("{}", exail);
                             let _ = rl.add_history_entry(line.as_str());
                         }
                         MyCommand::ProspectCustomer => {
+                            log::info!("User ran ProspectCustomer Command");
                             let worker = exail.get_commercial();
                             match worker {
                                 Some(worker) => {
@@ -331,80 +346,95 @@ fn main() -> Result<()> {
                                         let _ = rl.add_history_entry(line.as_str());
                                     }
                                 }
-                                None => red_error("No commercial available"),
+                                None => {
+                                    red_error("No commercial available");
+                                    log::warn!("No commercial found for ProspectCustomer Command");
+                                }
                             }
                         }
                         MyCommand::SellToCustomer(string) => {
                             let mut client_id = 0;
-                            let worker = exail.get_commercial();
-                            match worker {
-                                Some(worker) => {
-                                    let mut w = worker.borrow_mut();
-                                    if let WorkerEnum::Commercial(c) = &mut w.job{
-                                        match string {
-                                            Some(string) => {
-                                                client_id = string.parse().unwrap_or_default(); // 0
+                            match string {
+                                Some(string) => {
+                                    log::info!("User ran SellToCustomer {} Command", string);
+                                    client_id = string.parse().unwrap_or_default(); // 0
+                                    let worker = exail.get_commercial();
+                                    match worker {
+                                        Some(worker) => {
+                                            let mut w = worker.borrow_mut();
+                                            if let WorkerEnum::Commercial(c) = &mut w.job{
+                                                // now checking if the Customer specified doesn't have an Order :
+                                                match exail.get_unaffected_customer_no_order_by_id(client_id){
+                                                    Ok(customer) =>{
+                                                        c.status = CommercialStatus::SellToCustomer(client_id);
+                                                        c.busy_for = COMMERCIAL_SELL_TIME;
+                                                        *customer.affected.borrow_mut() = true;
+                                                        green_message(&format!("A Commercial is now selling an Order to Customer n°{} for {} month", client_id, COMMERCIAL_SELL_TIME));
+                                                        let _ = rl.add_history_entry(line.as_str());
+                                                    }
+                                                    Err(_) =>{
+                                                        red_error("No Customer with that ID");
+                                                        log::warn!("User tried to SellToCustomer to Customer n°{} but this Customer doesn't exists or already have an order", client_id);
+                                                    }
+                                                }
                                             }
-                                            None => {}
                                         }
-                                        // now checking if the Customer specified doesn't have an Order :
-                                        match exail.get_unaffected_customer_no_order_by_id(client_id){
-                                            Ok(customer) =>{
-                                                c.status = CommercialStatus::SellToCustomer(client_id);
-                                                c.busy_for = COMMERCIAL_SELL_TIME;
-                                                *customer.affected.borrow_mut() = true;
-                                                green_message(&format!("A Commercial is now selling an Order to Customer n°{} for {} month", client_id, COMMERCIAL_SELL_TIME));
-                                                let _ = rl.add_history_entry(line.as_str());
-                                            }
-                                            Err(_) =>{
-                                                red_error("No Customer with that ID")
-                                            }
+                                        None => {
+                                            red_error("No commercial available");
+                                            log::warn!("No commercial found for ProspectCustomer Command");
                                         }
                                     }
                                 }
-                                None => red_error("No commercial available"),
+                                None => {}
                             }
                         }
                         MyCommand::DeliverToCustomer(string) => {
                             let mut client_id = 0;
-                            let worker = exail.get_commercial();
-                            match worker {
-                                Some(worker) => {
-                                    let mut w = worker.borrow_mut();
-                                    if let WorkerEnum::Commercial(commercial) = &mut w.job {
-                                        match string {
-                                            Some(string) => {
-                                                client_id = string.parse().unwrap_or_default(); // 0
-                                            }
-                                            None => {}
-                                        }
-                                        if let Ok(customer) = exail.get_unaffected_customer_with_order_by_id(client_id) {
-                                            match customer.order.borrow().clone(){
-                                                Some(order) =>{
-                                                    if exail.can_get_products(order.quantity){
-                                                        // checked that we have the products for exail.customers[client_id-1].order
-                                                        *customer.affected.borrow_mut() = true;
-                                                        commercial.status = CommercialStatus::DeliverToCustomer(client_id);
-                                                        commercial.busy_for = COMMERCIAL_DELIVER_TIME;
-                                                        green_message(&format!("A Commercial is now delivering a Customer for {} month", COMMERCIAL_DELIVER_TIME));
-                                                        let _ = rl.add_history_entry(line.as_str());
+                            match string {
+                                Some(string) => {
+                                    client_id = string.parse().unwrap_or_default(); // 0
+                                    log::info!("User ran DeliverToCustomer {} Command", string);
+                                    let worker = exail.get_commercial();
+                                    match worker {
+                                        Some(worker) => {
+                                            let mut w = worker.borrow_mut();
+                                            if let WorkerEnum::Commercial(commercial) = &mut w.job {
+                                                if let Ok(customer) = exail.get_unaffected_customer_with_order_by_id(client_id) {
+                                                    match customer.order.borrow().clone(){
+                                                        Some(order) =>{
+                                                            if exail.can_get_products(order.quantity){
+                                                                // checked that we have the products for exail.customers[client_id-1].order
+                                                                *customer.affected.borrow_mut() = true;
+                                                                commercial.status = CommercialStatus::DeliverToCustomer(client_id);
+                                                                commercial.busy_for = COMMERCIAL_DELIVER_TIME;
+                                                                green_message(&format!("A Commercial is now delivering a Customer for {} month", COMMERCIAL_DELIVER_TIME));
+                                                                let _ = rl.add_history_entry(line.as_str());
+                                                            }
+                                                            else{
+                                                                red_error(&format!("You'll need {} Products for that Order", order.quantity));
+                                                                log::warn!("User needs {} Products for the Customer n°{}'s order, but doesn't have enough Products", order.quantity, client_id);
+                                                            }
+                                                        }
+                                                        None => {}
                                                     }
-                                                    else{
-                                                        red_error(&format!("You'll need {} Products for that Order", order.quantity));
-                                                    }
+                                                }                                            
+                                                else {
+                                                    red_error("No Customer with that ID");
+                                                    log::warn!("User tried to DeliverToCustomer to Customer n°{} but this Customer doesn't exists or is already being delivered", client_id);
                                                 }
-                                                None => {}
                                             }
-                                        }                                            
-                                        else {
-                                            red_error("No Customer with that ID");
+                                        }
+                                        None => {
+                                            log::warn!("No commercial found for DeliverToCustomer Command");
+                                            red_error("No commercial available");
                                         }
                                     }
                                 }
-                                None => red_error("No commercial available"),
+                                None => {}
                             }
                         }
                         MyCommand::ProspectSupplier => {
+                            log::info!("User ran ProspectSupplier Command");
                             let worker = exail.get_purchasing_manager();
                             match worker {
                                 Some(worker) => {
@@ -416,7 +446,10 @@ fn main() -> Result<()> {
                                         let _ = rl.add_history_entry(line.as_str());
                                     }
                                 }
-                                None => red_error("No PurchasingManager available")
+                                None => {
+                                    red_error("No PurchasingManager available");
+                                    log::warn!("No PurchasingManager found for ProspectSupplier Command");
+                                }
                             }
                         }
                         MyCommand::BuyComponents(string) => {
@@ -424,6 +457,7 @@ fn main() -> Result<()> {
                             match string {
                                 Some(string) => {
                                     quantity_wanted = string.parse().unwrap_or(11);
+                                    log::info!("User ran BuyComponents {} Command", string);
                                 }
                                 None => {}
                             }
@@ -437,6 +471,7 @@ fn main() -> Result<()> {
                                             Some(supplier) => {
                                                 if (quantity_wanted*COMPONENT_PRICE) as isize > exail.money {
                                                     red_error("Not enough money to buy the amount of Components you specified");
+                                                    log::warn!("Not enough money to buy the amount of Components user specified for BuyComponents {} Command", quantity_wanted);
                                                 }
                                                 else if exail.can_store_components(quantity_wanted) {
                                                     supplier.borrow_mut().quantity_available = 0;
@@ -448,16 +483,24 @@ fn main() -> Result<()> {
                                                     let _ = rl.add_history_entry(line.as_str());                                                    
                                                 } else {
                                                     red_error("Not enough Storage to store the amount of components you specified");
+                                                    log::warn!("Not enough Storage to store the amount of components user specified for BuyComponents {} Command", quantity_wanted);
                                                 }
                                             }
-                                            None => red_error("No suppliers available for the quantity you specified")
+                                            None => {
+                                                red_error("No Suppliers available for the quantity you specified");
+                                                log::warn!("No Suppliers available for the quantity user specified for BuyComponents {} Command", quantity_wanted);
+                                            }
                                         }
                                     }
                                 }
-                                None => red_error("No PurchasingManager available")
+                                None => {
+                                    red_error("No PurchasingManager available");
+                                    log::warn!("No PurchasingManager available for BuyComponents Command");
+                                }
                             }
                         }
                         MyCommand::ProduceProduct =>{
+                            log::info!("User ran ProduceProduct Command");
                             let worker = exail.get_production_agent();
                             match worker {
                                 Some(worker) => {
@@ -473,189 +516,216 @@ fn main() -> Result<()> {
                                                     let _ = rl.add_history_entry(line.as_str());
                                                 }
                                                 Err(_err) => {
-                                                    //println!("{}", err);
+                                                    log::warn!("User doesn't have enough Components for ProduceProduct Command");
                                                     red_error("Not enough Components to produce a Product");
                                                 }
                                             }
                                         }
                                         else{
+                                            log::warn!("User doesn't have enough Storage for ProduceProduct Command");
                                             red_error("Not enough storage to store a Product");
                                         }
                                     }
                                 }
-                                None => red_error("No ProductionAgent available")
+                                None => {
+                                    log::warn!("No ProductionAgent available for ProduceProduct Command");
+                                    red_error("No ProductionAgent available");
+                                }
                             }
                         }
                         MyCommand::RentOffice(string) =>{
-                            let worker = exail.get_office_manager();
-                            match worker {
-                                Some(worker) => {
-                                    let mut w = worker.borrow_mut();
-                                    if let WorkerEnum::OfficeManager(om) = &mut w.job {
-                                        match string{
-                                            Some(string) =>{
-                                                let mut money = 0;
-                                                let building_category_wanted = match string.to_lowercase().as_str(){
-                                                    "office" | "o" =>{
-                                                        money = OFFICE_MENSUAL_COST;
-                                                        Ok(BuildingCategory::Office)
+                            match string{
+                                Some(string) =>{
+                                    log::info!("User ran RentOffice {} Command", string);
+                                    let mut money = 0;
+                                    let building_category_wanted = match string.to_lowercase().as_str(){
+                                        "office" | "o" =>{
+                                            money = OFFICE_MENSUAL_COST;
+                                            Ok(BuildingCategory::Office)
+                                        }
+                                        "workshop" | "w"  =>{
+                                            money = WORKSHOP_MENSUAL_COST;
+                                            Ok(BuildingCategory::Workshop)
+                                        }
+                                        "storage" | "s" =>{
+                                            money = STORAGE_MENSUAL_COST;
+                                            Ok(BuildingCategory::Storage(None))
+                                        }
+                                        _ =>{
+                                            Err("Invalid building".to_string())
+                                        }
+                                    };
+                                    if let Ok(build) = building_category_wanted{
+                                        if money as isize > exail.money {
+                                            red_error("You don't have enough money to rent this building");
+                                            log::warn!("Not enough money to rent an {} for RentOffice Command", build);
+                                        }
+                                        else{
+                                            let worker = exail.get_office_manager();
+                                            match worker {
+                                                Some(worker) => {
+                                                    let mut w = worker.borrow_mut();
+                                                    if let WorkerEnum::OfficeManager(om) = &mut w.job {
+                                                        green_message(&format!("An Office Manager is now renting a {} for {} months", build, OFFICE_MANAGER_RENT_TIME));
+                                                        om.status = OfficeManagerStatus::RentOffice(build);
+                                                        om.busy_for = OFFICE_MANAGER_RENT_TIME;
+                                                        let _ = rl.add_history_entry(line.as_str());
                                                     }
-                                                    "workshop" | "w"  =>{
-                                                        money = WORKSHOP_MENSUAL_COST;
-                                                        Ok(BuildingCategory::Workshop)
-                                                    }
-                                                    "storage" | "s" =>{
-                                                        money = STORAGE_MENSUAL_COST;
-                                                        Ok(BuildingCategory::Storage(None))
-                                                    }
-                                                    _ =>{
-                                                        Err("Invalid building".to_string())
-                                                    }
-                                                };
-                                                if money as isize > exail.money {
-                                                    red_error("You don't have enough money to rent this building");
                                                 }
-                                                else if let Ok(build) = building_category_wanted{
-                                                    green_message(&format!("An Office Manager is now renting a {} for {} months", build, OFFICE_MANAGER_RENT_TIME));
-                                                    om.status = OfficeManagerStatus::RentOffice(build);
-                                                    om.busy_for = OFFICE_MANAGER_RENT_TIME;
-                                                    let _ = rl.add_history_entry(line.as_str());
+                                                None => {
+                                                    red_error("No OfficeManager available");
+                                                    log::warn!("No OfficeManager available for RentOffice Command");
                                                 }
-                                                else if let Err(err) = building_category_wanted{
-                                                    red_error( &err);
-                                                }
-                                            }
-                                            None =>{
-                                                red_error("Please give the building you want (Office/Workshop/Storage)")     // never reached 
                                             }
                                         }
                                     }
+                                    else if let Err(err) = building_category_wanted{
+                                        red_error( &err);
+                                        log::warn!("Invalid Building provided by user Command");
+                                    }
                                 }
-                                None => red_error("No OfficeManager available")
-                            }
+                                None =>{
+                                    red_error("Please give the building you want (Office/Workshop/Storage)")     // never reached 
+                                }
+                            }    
                         }
                         MyCommand::FurnishOffice(string) =>{
-                            let worker = exail.get_office_manager();
-                            match worker {
-                                Some(worker) => {
-                                    let mut w = worker.borrow_mut();
-                                    if let WorkerEnum::OfficeManager(om) = &mut w.job {
-                                        match string{
-                                            Some(string) =>{
-                                                let mut money = 0;
-                                                let building_category_wanted = match string.to_lowercase().as_str(){
-                                                    "office" | "o" =>{
-                                                        money = OFFICE_ONESHOT_COST;
-                                                        Ok(BuildingCategory::Office)
-                                                    }
-                                                    "workshop" | "w" =>{
-                                                        money = WORKSHOP_ONESHOT_COST;
-                                                        Ok(BuildingCategory::Workshop)
-                                                    }
-                                                    "storage" | "s" =>{
-                                                        money = STORAGE_ONESHOT_COST;
-                                                        Ok(BuildingCategory::Storage(None))
-                                                    }
-                                                    _ =>{
-                                                        Err("Invalid building".to_string())
-                                                    }
-                                                };
-                                                // #[cfg(feature = "rework")]
-                                                if money as isize > exail.money{
-                                                    red_error("You don't have enough money to furnish this building");
-                                                }
-                                                else if let Ok(build_cate) = building_category_wanted{
-                                                    match exail.check_if_office_unfurnished(&build_cate){
-                                                        Ok(build) =>{
-                                                            green_message(&format!("A Office Manager is now furnishing a {} for {} month", build.category, OFFICE_MANAGER_FURNISH_TIME));
-                                                            *build.affected.borrow_mut() = true;
-                                                            match &build.category{
-                                                                BuildingCategory::Office =>{
-                                                                    exail.money -= OFFICE_ONESHOT_COST as isize;
-                                                                }
-                                                                BuildingCategory::Workshop => {
-                                                                    exail.money -= WORKSHOP_ONESHOT_COST as isize;
-                                                                }
-                                                                BuildingCategory::Storage(_) => {
-                                                                    exail.money -= STORAGE_ONESHOT_COST as isize;
-                                                                }
-                                                            }
-                                                            om.status = OfficeManagerStatus::FurnishOffice(build_cate);
-                                                            om.busy_for = OFFICE_MANAGER_FURNISH_TIME;
-                                                            let _ = rl.add_history_entry(line.as_str());
+                            match string{
+                                Some(string) =>{
+                                    log::info!("User ran FurnishOffice {} Command", string);
+                                    let mut money = 0;
+                                    let building_category_wanted = match string.to_lowercase().as_str(){
+                                        "office" | "o" =>{
+                                            money = OFFICE_ONESHOT_COST;
+                                            Ok(BuildingCategory::Office)
+                                        }
+                                        "workshop" | "w" =>{
+                                            money = WORKSHOP_ONESHOT_COST;
+                                            Ok(BuildingCategory::Workshop)
+                                        }
+                                        "storage" | "s" =>{
+                                            money = STORAGE_ONESHOT_COST;
+                                            Ok(BuildingCategory::Storage(None))
+                                        }
+                                        _ =>{
+                                            Err("Invalid building".to_string())
+                                        }
+                                    };
+                                    // #[cfg(feature = "rework")]
+                                    if let Ok(build_cate) = building_category_wanted{
+                                        if money as isize > exail.money{
+                                            red_error("You don't have enough money to furnish this building");
+                                            log::warn!("Not enough money to furnish a {} for FurnishOffice Command", build_cate);
+                                        }
+                                        else{
+                                            match exail.check_if_office_unfurnished(&build_cate){
+                                                Ok(build) =>{
+                                                    green_message(&format!("A Office Manager is now furnishing a {} for {} month", build.category, OFFICE_MANAGER_FURNISH_TIME));
+                                                    *build.affected.borrow_mut() = true;
+                                                    match &build.category{
+                                                        BuildingCategory::Office =>{
+                                                            exail.money -= OFFICE_ONESHOT_COST as isize;
                                                         }
-                                                        Err(err) => println!("{}", err)
+                                                        BuildingCategory::Workshop => {
+                                                            exail.money -= WORKSHOP_ONESHOT_COST as isize;
+                                                        }
+                                                        BuildingCategory::Storage(_) => {
+                                                            exail.money -= STORAGE_ONESHOT_COST as isize;
+                                                        }
+                                                    }
+                                                    let worker = exail.get_office_manager();
+                                                    match worker {
+                                                        Some(worker) => {
+                                                            let mut w = worker.borrow_mut();
+                                                            if let WorkerEnum::OfficeManager(om) = &mut w.job {
+                                                                om.status = OfficeManagerStatus::FurnishOffice(build_cate);
+                                                                om.busy_for = OFFICE_MANAGER_FURNISH_TIME;
+                                                                let _ = rl.add_history_entry(line.as_str());
+                                                            }
+                                                        }
+                                                        None => {
+                                                            red_error("No OfficeManager available");
+                                                            log::warn!("No OfficeManager available for FurnishOffice Command")
+                                                        }
                                                     }
                                                 }
-                                                else if let Err(err) = building_category_wanted{
-                                                    red_error(&err);
+                                                Err(err) => {
+                                                    red_error( &err);
+                                                    log::warn!("User tried to furnish a {} but all {} are already furnished", build_cate, build_cate);
                                                 }
-                                            }
-                                            None =>{
-                                                red_error("Please give the building you want (Office/Workshop/Storage)")     // never reached 
                                             }
                                         }
+                                        
+                                    }
+                                    else if let Err(err) = building_category_wanted{
+                                        red_error(&err);
+                                        log::warn!("Invalid Building provided by user Command");
                                     }
                                 }
-                                None => red_error("No OfficeManager available")
+                                None =>{
+                                    red_error("Please give the building you want (Office/Workshop/Storage)")     // never reached 
+                                }
                             }
                         }
                         MyCommand::ProspectProfiles(string) =>{
-                            let worker = exail.get_human_resources();
-                            match worker {
-                                Some(worker) => {
-                                    let mut w = worker.borrow_mut();
-                                    if let WorkerEnum::HumanResources(hr) = &mut w.job {
-                                        match string{
-                                            Some(string) =>{
-                                                let mut workers_wanted: Vec<Job> = Vec::new();
-                                                let str_lst:Vec<_> = string.split_whitespace().map(|s| s.to_string()).collect(); // ["Commercial", "Commercial", "Commercial"]
-                                                let mut error = false;
-                                                for str in str_lst{
-                                                    match str.to_lowercase().as_str(){
-                                                        "teammanager" | "tm" =>{
-                                                            workers_wanted.push(Job::TeamManager);
-                                                        }
-                                                        "servicedirector" | "sd" =>{
-                                                            workers_wanted.push(Job::ServiceDirector);
-                                                        }
-                                                        "purchasingmanager" | "pm" =>{
-                                                            workers_wanted.push(Job::PurchasingManager);
-                                                        }
-                                                        "logisticsagent" | "la" =>{
-                                                            workers_wanted.push(Job::LogisticsAgent);
-                                                        }
-                                                        "productionagent" | "pa" =>{
-                                                            workers_wanted.push(Job::ProductionAgent);
-                                                        }
-                                                        "qualitymanager" | "qm" =>{
-                                                            workers_wanted.push(Job::QualityManager);
-                                                        }
-                                                        "humanresources" | "hr" =>{
-                                                            workers_wanted.push(Job::HumanResources);
-                                                        }
-                                                        "officemanager" | "om" =>{
-                                                            workers_wanted.push(Job::OfficeManager);
-                                                        }
-                                                        "commercial" | "c" =>{
-                                                            workers_wanted.push(Job::Commercial);
-                                                        }
-                                                        "marketingmanager" | "mm" =>{
-                                                            workers_wanted.push(Job::MarketingManager);
-                                                        }
-                                                        _ => {
-                                                            red_error("One of the job provided is invalid");
-                                                            error = true;
-                                                            break
-                                                        }
-                                                    }
-                                                }
-                                                if workers_wanted.len() > HUMAN_RESOURCES_MAX_PROFILES || workers_wanted.is_empty() {
-                                                    red_error("Too much or not enough profiles");
-                                                    error = true;
-                                                }
-                                                if !error{
-                                                    print!("{}", "A Human Resources is now prospecting the following Profile(s) : ".to_string().green());
+                            match string{
+                                Some(string) =>{
+                                    log::info!("User ran ProspectProfiles {} Command", string);
+                                    let mut workers_wanted: Vec<Job> = Vec::new();
+                                    let str_lst:Vec<_> = string.split_whitespace().map(|s| s.to_string()).collect(); // ["Commercial", "Commercial", "Commercial"]
+                                    let mut error = false;
+                                    for str in str_lst{
+                                        match str.to_lowercase().as_str(){
+                                            "teammanager" | "tm" =>{
+                                                workers_wanted.push(Job::TeamManager);
+                                            }
+                                            "servicedirector" | "sd" =>{
+                                                workers_wanted.push(Job::ServiceDirector);
+                                            }
+                                            "purchasingmanager" | "pm" =>{
+                                                workers_wanted.push(Job::PurchasingManager);
+                                            }
+                                            "logisticsagent" | "la" =>{
+                                                workers_wanted.push(Job::LogisticsAgent);
+                                            }
+                                            "productionagent" | "pa" =>{
+                                                workers_wanted.push(Job::ProductionAgent);
+                                            }
+                                            "qualitymanager" | "qm" =>{
+                                                workers_wanted.push(Job::QualityManager);
+                                            }
+                                            "humanresources" | "hr" =>{
+                                                workers_wanted.push(Job::HumanResources);
+                                            }
+                                            "officemanager" | "om" =>{
+                                                workers_wanted.push(Job::OfficeManager);
+                                            }
+                                            "commercial" | "c" =>{
+                                                workers_wanted.push(Job::Commercial);
+                                            }
+                                            "marketingmanager" | "mm" =>{
+                                                workers_wanted.push(Job::MarketingManager);
+                                            }
+                                            _ => {
+                                                red_error("One of the job provided is invalid");
+                                                log::warn!("Invalid Job provided by user for ProspectProfiles Command");
+                                                error = true;
+                                                break
+                                            }
+                                        }
+                                    }
+                                    if workers_wanted.len() > HUMAN_RESOURCES_MAX_PROFILES || workers_wanted.is_empty() {
+                                        red_error("Too much or not enough profiles");
+                                        log::warn!("User provided too much or not enough profiles for ProspectProfiles Command");
+                                        error = true;
+                                    }
+                                    if !error{
+                                        let worker = exail.get_human_resources();
+                                        match worker {
+                                            Some(worker) => {
+                                                let mut w = worker.borrow_mut();
+                                                if let WorkerEnum::HumanResources(hr) = &mut w.job {
+                                                    print!("{}", "A Human Resources is now prospecting the following Profile(s) : ".to_string().green()); // todo
                                                     for worker in &workers_wanted{
                                                         print!("{}", format!("{}, ", worker).green());
                                                     }
@@ -665,41 +735,46 @@ fn main() -> Result<()> {
                                                     let _ = rl.add_history_entry(line.as_str());
                                                 }
                                             }
-                                            None =>{
-                                                red_error("Please provide between 1 and 3 jobs to hire")
+                                            None => {
+                                                red_error("No HumanResources available");
+                                                log::warn!("No HumanResources available for ProspectProfiles Command");
                                             }
                                         }
                                     }
                                 }
-                                None => red_error("No HumanResources available")
+                                None =>{
+                                    red_error("Please provide between 1 and 3 jobs to hire") // never reached
+                                }
                             }
                         }
                         MyCommand::HireProfile(string_command) =>{
-                            let worker = exail.get_human_resources();
-                            match worker {
-                                Some(worker) => {
-                                    match &string_command{
-                                        Some(string) =>{
-                                            let job: Option<Job> = match string.to_lowercase().as_str(){
-                                                "teammanager" | "tm" => Some(Job::TeamManager),
-                                                "servicedirector" | "sd" => Some(Job::ServiceDirector),
-                                                "purchasingmanager"| "pm"  => Some(Job::PurchasingManager),
-                                                "logisticsagent" | "la" => Some(Job::LogisticsAgent),
-                                                "productionagent" | "pa" => Some(Job::ProductionAgent),
-                                                "qualitymanager" | "qm" => Some(Job::QualityManager),
-                                                "humanresources" | "hr" => Some(Job::HumanResources),
-                                                "officemanager" | "om" => Some(Job::OfficeManager),
-                                                "commercial" | "c" => Some(Job::Commercial),
-                                                "marketingmanager" | "mm" => Some(Job::MarketingManager),
-                                                _ => {
-                                                    red_error("One of the job provided is invalid");
-                                                    None
-                                                }
-                                            };
-                                            match job{
-                                                Some(job) =>{
-                                                    let check = exail.get_profile(&job);
-                                                    if exail.can_attribute_profile_to_office(job){
+                            match &string_command{
+                                Some(string) =>{
+                                    log::info!("User ran HireProfile {} Command", string);
+                                    let job: Option<Job> = match string.to_lowercase().as_str(){
+                                        "teammanager" | "tm" => Some(Job::TeamManager),
+                                        "servicedirector" | "sd" => Some(Job::ServiceDirector),
+                                        "purchasingmanager"| "pm"  => Some(Job::PurchasingManager),
+                                        "logisticsagent" | "la" => Some(Job::LogisticsAgent),
+                                        "productionagent" | "pa" => Some(Job::ProductionAgent),
+                                        "qualitymanager" | "qm" => Some(Job::QualityManager),
+                                        "humanresources" | "hr" => Some(Job::HumanResources),
+                                        "officemanager" | "om" => Some(Job::OfficeManager),
+                                        "commercial" | "c" => Some(Job::Commercial),
+                                        "marketingmanager" | "mm" => Some(Job::MarketingManager),
+                                        _ => {
+                                            red_error("One of the job provided is invalid");
+                                            log::warn!("User provided an invalid Job for HireProfile Command");
+                                            None
+                                        }
+                                    };
+                                    match job{
+                                        Some(job) =>{
+                                            let check = exail.get_profile(&job);
+                                            if exail.can_attribute_profile_to_office(job){
+                                                let worker = exail.get_human_resources();
+                                                match worker {
+                                                    Some(worker) => {
                                                         let mut w = worker.borrow_mut();
                                                         if let WorkerEnum::HumanResources(hr) = &mut w.job {
                                                             match check{
@@ -711,37 +786,45 @@ fn main() -> Result<()> {
                                                                     let _ = rl.add_history_entry(line.as_str());
                                                                 }
                                                                 None => {
-                                                                    red_error("This profile's Job is not in the Company's Profile list")
+                                                                    red_error("This profile's Job is not in the Company's Profile list");
+                                                                    log::warn!("User provided a Job that is not in the Company's Profile list for HireProfile Command");
                                                                 }
                                                             }
                                                         }
                                                     }
-                                                    else{
-                                                        red_error("Can't hire this Profile as there is no adequate Office available");
+                                                    None => {
+                                                        red_error("No HumanResources available");
+                                                        log::warn!("No HumanResources available for HireProfile Command");
                                                     }
                                                 }
-                                                None => {}
                                             }
-                                            
+                                            else{
+                                                red_error("Can't hire this Profile as there is no adequate Office available");
+                                                log::warn!("Can't hire the Profile as there is no adequate Office available");
+                                            }
                                         }
                                         None => {}
                                     }
                                 }
-                                None => red_error("No HumanResources available")
+                                None => {}
                             }
                         }
                         MyCommand::NextMonth =>{
+                            log::info!("User ran NextMonth Command");
                             print!("\x1B[2J\x1B[1;1H"); // "clear" screen
                             exail.next_month();
                             let mut lose_text_bankrupt = "";
                             if exail.money < 0 {
+                                log::info!("Monthly expenses higher than balance = bankrupt = lose");
                                 lose_text_bankrupt = "Your monthly expenses were higher than your balance, so you are now bankrupt\n";
                             }
                             let mut lose_text_no_profit = "";
                             if no_profit_months_counter == 36{
+                                log::info!("Monthly expenses higher than balance = lose");
                                 lose_text_no_profit = "You made no profit since 36 months\n";
                             }
                             if exail.money < 0 || no_profit_months_counter == 36{
+                                log::info!("User lose the game");
                                 println!();
                                 println!("{}","You lost !".to_string().red());
                                 print!("{}", lose_text_bankrupt.to_string().red());
@@ -758,6 +841,7 @@ fn main() -> Result<()> {
                             }
                             if exail.months_passed == 30*12{
                                 // gamerule : win if the business alive since 30 years
+                                log::info!("User won the game");
                                 println!();
                                 println!("{}", "You win !".to_string().green());
                                 println!("{}", "Here is a recap of the progress made so far by your business :".to_string().red());
@@ -772,26 +856,35 @@ fn main() -> Result<()> {
                             }
                             println!("{}", exail);
                             let _ = rl.add_history_entry(line.as_str());
+                            log::info!("Month {} started", exail.months_passed);
                         }
                         MyCommand::Exit =>{
+                            log::info!("User ran Exit Command");
                             break
                         }
                     }
                 }
                 else if let Err(err) = result {
-                    println!("{}", err.to_string().red());
+                    red_error(&err)
                 }
             }
             Err(err) => {
                 red_error(&("ReadlineError: ".to_owned() + &err.to_string())); // reached in case of ReadlineError
                 if let ReadlineError::Interrupted = err {
                     // CTRL + C
-                    let _ = rl.save_history("history.txt");
+                    log::error!("ReadlineError: User used CTRL+C keyboard command");
+                    log::warn!("Force aborting RustIndustrix");
                     break;
                 }
             }
         }
     }
-    let _ = rl.save_history("history.txt");
+    if rl.save_history("history.txt").is_err(){
+        log::error!("Failed to save Commands history");
+    }
+    else {
+        log::info!("Command history saved");
+    }
+    log::info!("Closing RustIndustrix\n");
     Ok(())
 }

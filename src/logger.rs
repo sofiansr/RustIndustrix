@@ -39,7 +39,7 @@ pub fn init_logger(file_path: &str) {
 
 /*
 fn main() {
-    init_logger("src/game.log");
+    init_logger("game.log");
     log::info!("info example");
     log::warn!("warning example");
     log::error!("error example");
