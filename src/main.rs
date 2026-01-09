@@ -1,7 +1,7 @@
 use std::vec;
 use std::{cell::RefCell, rc::Rc}; // smartPointers
 
-// files import (src/structs_enum_api)
+// Files import (src/structs_enum_api) :
 mod structs_enums_api;
 use structs_enums_api::building::*;
 use structs_enums_api::commercial::*;
@@ -21,10 +21,15 @@ use structs_enums_api::worker::*;
 mod help;
 use crate::help::*;
 use crate::structs_enums_api::customer::Customer;
-// Rustyline (CLI)
+// Rustyline (CLI) :
 use colorize::AnsiColor;
 use rustyline::error::ReadlineError;
 use rustyline::{DefaultEditor, Result};
+// Logger :
+mod logger;
+use crate::logger::*;
+
+
 
 enum MyCommand {
     Help,
@@ -224,6 +229,12 @@ fn green_message(message: &str){
 
 
 fn main() -> Result<()> {
+    init_logger("game.log");
+    log::info!("info example");
+    log::warn!("warning example");
+    log::error!("error example");
+
+    log::info!("RustIndustrix started");
     // ---------------------------------------------------------------------------------------
     // GAME START CONDITIONS
     let mut no_profit_months_counter = 0; // gamerule : game lost if no profit since 36 months
