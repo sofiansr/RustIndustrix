@@ -69,6 +69,7 @@ impl LogisticsAgent {
             Some(storage) => {
                 let mut st_borrow = storage.borrow_mut();
                 if quantity > st_borrow.products {
+                    log::warn!("{}", "Not enough products in storage");
                     Err("Not enough products in storage".to_string())
                 }
                 else{
@@ -78,6 +79,7 @@ impl LogisticsAgent {
                 }
             }
             None => {
+                log::warn!("{}", "No storage");
                 Err("No storage".to_string())
             }
         }

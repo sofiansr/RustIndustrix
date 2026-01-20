@@ -1,5 +1,5 @@
 use std::{cell::RefCell, fmt::{self}, mem::discriminant, rc::Rc};
-use crate::{red_error, structs_enums_api::{
+use crate::{red_error, red_error_log, green_message, green_message_log, structs_enums_api::{
     building::*, commercial::*, customer::*, human_resources::*, logistics_agent::*, marketing_manager::*, office_manager::*, production_agent::*, purchasing_manager::*, quality_manager::*, service_director::*, supplier::*, team_manager::*, worker::*
 }};
 
@@ -73,7 +73,7 @@ impl Company {
                                     PurchasingManagerStatus::ProspectSupplier => {
                                         let supplier = pm.prospect();
                                         self.suppliers.borrow_mut().push(Rc::new(RefCell::new(supplier)));
-                                        green_message("A Purchasing Manager just finished prospecting a Supplier and is now free");
+                                        green_message_log("A Purchasing Manager just finished prospecting a Supplier and is now free");
                                     }
                                     PurchasingManagerStatus::BuyComponents(quantity_wanted) => {
                                         // same issue than ProductionAgent
@@ -101,19 +101,27 @@ impl Company {
                                                                     // buy and store opperation sucess
                                                                     // money already debited from main.rs
                                                                     *supplier.borrow_mut().affected.borrow_mut() = false;
-                                                                    green_message(&format!("A Purchasing Manager just finished buying {} Components and is now free", components));
+                                                                    green_message_log(&format!("A Purchasing Manager just finished buying {} Components and is now free", components));
                                                                     money_spent += components*COMPONENT_PRICE as usize;
                                                                 }
-                                                                Err(err) => println!("{}", err),
+                                                                Err(err) => {
+                                                                    println!("{}", err);
+                                                                    log::warn!("{}", &format!("User tried to BuyComponents {} but not enough storage is available", quantity_wanted));
+                                                                }
                                                             }
                                                         }
                                                         Err(err) => println!("{}", err)
                                                     }
                                                 }
                                                 None =>{
-                                                    println!("No suppliers available");
+                                                    log::warn!("{}", &format!("User tried to BuyComponents {} but all Suppliers are out of stock", quantity_wanted));
+                                                    println!("No Suppliers available");
                                                 }
                                             }
+                                        }
+                                        else{
+                                            // unreachable
+                                            log::warn!("Not enough Storage to store the amount of components user specified for BuyComponents {} Command", quantity_wanted);
                                         }
                                     }
                                     _ => {}
@@ -150,7 +158,7 @@ impl Company {
                                             match storage_try{
                                                 Ok(_) => {
                                                     pa.status = ProductionAgentStatus::Free;
-                                                    green_message("A Production Agent just finished producing a Product and is now free");
+                                                    green_message_log("A Production Agent just finished producing a Product and is now free");
                                                 }
                                                 Err(err) => println!("{}", err),
                                             }
@@ -179,6 +187,7 @@ impl Company {
                                         let profiles = hr.prospect_new(profiles_wanted.to_vec());
                                         match profiles{
                                             Ok(profiles) =>{
+                                                // TODO oneline log
                                                 self.profiles.extend(profiles);
                                                 print!("{}", "A Human Resources just finished prospecting the following Profiles : ".to_string().green());
                                                 for worker in profiles_wanted{
@@ -194,7 +203,7 @@ impl Company {
                                         let worker = hr.hire_new(profile);
                                         match worker{
                                             Ok(worker) =>{
-                                                green_message(&format!("A Human Resources just finished hiring a {} Profile and is now free", profile));
+                                                green_message_log(&format!("A Human Resources just finished hiring a {} Profile and is now free", profile));
                                                 hr.status = HumanResourcesStatus::Free;
                                                 to_hire_lst.push(Rc::new(RefCell::new(worker)))
                                             }
@@ -222,12 +231,13 @@ impl Company {
                                                     self.storages.push(storage.clone().unwrap());
                                                     // note that this storage can't store things because it's not furnished (logical)
                                                 }
-                                                green_message(&format!("A Office Manager just finished renting a {} and is now free", building.category));
+                                                green_message_log(&format!("A Office Manager just finished renting a {} and is now free", building.category));
                                                 self.buildings.push(building);
                                                 om.status = OfficeManagerStatus::Free;
                                             }
                                             Err(err) =>{
-                                                println!("{}", err)
+                                                println!("{}", err);
+                                                log::warn!("{}", &format!("User tried to RentOffice a {} but doesn't have enough money", office_wanted));
                                             }
                                         }
                                     }
@@ -239,14 +249,14 @@ impl Company {
                                                 match result{
                                                     Ok(_) => {
                                                         found = true;
-                                                        om.status = OfficeManagerStatus::Free;
-                                                        green_message(&format!("A Office Manager just finished furnishing a {} and is now free", building.category));
+                                                        green_message_log(&format!("A Office Manager just finished furnishing a {} and is now free", building.category));
                                                         money_spent += building.one_shot_cost;
                                                         *building.affected.borrow_mut() = false;
                                                         break
                                                     },
                                                     Err(err) => {
                                                         println!("{}", err);
+                                                        log::warn!("{}", &format!("User tried to FurnishOffice a {} but doesn't have enough money", building_category_wanted));
                                                         break
                                                     }
                                                 }
@@ -254,6 +264,10 @@ impl Company {
                                         }
                                         if !found{
                                             println!("No unfurnished Building for your input");
+                                            log::warn!("{}", &format!("User tried to FurnishOffice a {} but either all {} are already furnished or no {} exists", building_category_wanted, building_category_wanted, building_category_wanted));
+                                        }
+                                        else{
+                                            om.status = OfficeManagerStatus::Free;
                                         }
                                     }
                                     _ =>{}
@@ -275,7 +289,7 @@ impl Company {
                                             }
                                         }
                                         self.customers.push(c.prospect(id));
-                                        green_message("A Commercial just finished prospecting a Customer and is now free");
+                                        green_message_log("A Commercial just finished prospecting a Customer and is now free");
                                     }
                                     CommercialStatus::SellToCustomer(customer_id) =>{
                                         let customer = self.get_affected_customer_no_order_by_id(customer_id);
@@ -284,10 +298,11 @@ impl Company {
                                                 c.sell(customer, self.months_passed);
                                                 *customer.is_first_order.borrow_mut() = false;
                                                 *customer.affected.borrow_mut() = false;
-                                                green_message("A Commercial just finished selling an Order to a Customer and is now free");
+                                                green_message_log("A Commercial just finished selling an Order to a Customer and is now free");
                                             }
                                             Err(err) => {
                                                 println!("No customer without order");
+                                                red_error_log(&format!("Customer ID n°{} not found for SellToCustomer Command", customer_id));
                                                 println!("{}", err)
                                             }
                                         }
@@ -310,22 +325,27 @@ impl Company {
                                                                         Ok(money) => {
                                                                             *customer.affected.borrow_mut() = false;
                                                                             self.money += money;
-                                                                            green_message(&format!("A Commercial just finished delivering {} products to Customer n°{} and is now free", products, customer_id))
+                                                                            green_message_log(&format!("A Commercial just finished delivering {} products to Customer n°{} and is now free", products, customer_id))
                                                                         },
-                                                                        Err(err) => println!("{}", err),
+                                                                        Err(err) => {
+                                                                            // log in commercial.rs
+                                                                            println!("{}", err);
+                                                                        }
                                                                     }
                                                                 }
-                                                                Err(err) => println!("{}", err)
+                                                                Err(err) => println!("{}", err) // log in logistics_agent.rs
                                                             }
                                                         }
                                                     }
                                                     None =>{
-                                                        println!("Can't deliver because no LogisticsAgent available")
+                                                        println!("Can't deliver because no LogisticsAgent available");
+                                                        log::warn!("{}", "User tried DeliverToCustomer but no LogisticsAgent is available");
                                                     }
                                                 }
                                             }
                                             Err(err) => {
-                                                println!("{}", err)
+                                                println!("{}", err);
+                                                log::warn!("{}", &format!("User tried DeliverToCustomer but Customer n°{} does not exist or is already being delivered", customer_id));
                                             }
                                         }
                                     }
@@ -361,7 +381,10 @@ impl Company {
                         self.profiles.remove(indexx-1);
                     }                    
                 }
-                Err(err) => println!("{}", err)
+                Err(err) => {
+                    println!("{}", err);
+                    log::warn!("{}", &format!("User tried to HireProfile {} but no adequate Office is available", worker.borrow().job));
+                }
             }
         }
         self.workers.extend(to_hire_lst);
@@ -369,10 +392,11 @@ impl Company {
         self.restock_supplier();
         self.update_profiles();
         if components_used != 0 {
-            green_message(&format!("{} components has been used", components_used));
+            green_message_log(&format!("{} components has been used", components_used));
         }
         if money_spent != 0 {
             green_message(&format!("You spent {} euros", money_spent));
+            log::info!("{}", &format!("User spent {} euros this month", money_spent));
         }
     }
 
@@ -402,6 +426,7 @@ impl Company {
                     // *customer.deadline_exceeded_counter is incremented (if needed) in deliver() called by a Commercial in next_month()
                     if self.months_passed >= order.start_time + 24 {
                         println!("The deadline for Customer n°{} has been exceeded by 2 years. Therefore this Customer has been lost.", customer.id);
+                        log::warn!("{}", &format!("The deadline for Customer n°{} has been exceeded by 2 years. Therefore this Customer has been lost.", customer.id));
                         *customer.deadline_exceeded_counter.borrow_mut() += 1;
                         index_to_remove = index;
                         do_remove = true;
@@ -410,6 +435,7 @@ impl Company {
                 None => {
                     if *customer.no_order_since.borrow() == 24{
                         println!("You did not signed an Order with Customer n°{} since 2 years. Therefore this Customer has been lost.", customer.id);
+                        log::warn!("{}", &format!("User did not sign an Order with Customer n°{} since 2 years. Therefore this Customer has been lost", customer.id));
                         index_to_remove = index;
                         do_remove = true;
                     }
@@ -940,10 +966,6 @@ impl Company {
 
 
 // Display ------------------------------------------------------
-fn green_message(message: &str){
-    println!("{}", message.to_string().green());
-}
-
 use colorize::AnsiColor;
 
 #[allow(clippy::print_in_format_impl)]

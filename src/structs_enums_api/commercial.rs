@@ -70,6 +70,7 @@ impl Commercial {
                 *customer.deadline_exceeded_counter.borrow_mut() += 1;
             }
             if products < order.quantity{
+                log::warn!("{}", &format!("Not enough products (expected {}, found {})", order.quantity, products).to_string());
                 return Err(format!("Not enough products (expected {}, found {})", order.quantity, products).to_string());
             }
             let money = order.price;

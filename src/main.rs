@@ -342,7 +342,7 @@ fn main() -> Result<()> {
                                     if let WorkerEnum::Commercial(commercial) = &mut w.job {
                                         commercial.status = CommercialStatus::ProspectCustomer;
                                         commercial.busy_for = COMMERCIAL_PROSPECT_TIME;
-                                        green_message(&format!("A Commercial is now prospecting Customers for {} month", COMMERCIAL_PROSPECT_TIME));
+                                        green_message_log(&format!("A Commercial is now prospecting Customers for {} month", COMMERCIAL_PROSPECT_TIME));
                                         let _ = rl.add_history_entry(line.as_str());
                                     }
                                 }
@@ -353,11 +353,10 @@ fn main() -> Result<()> {
                             }
                         }
                         MyCommand::SellToCustomer(string) => {
-                            let mut client_id = 0;
                             match string {
                                 Some(string) => {
                                     log::info!("User ran SellToCustomer {} Command", string);
-                                    client_id = string.parse().unwrap_or_default(); // 0
+                                    let client_id = string.parse().unwrap_or_default(); // 0
                                     let worker = exail.get_commercial();
                                     match worker {
                                         Some(worker) => {
@@ -369,7 +368,7 @@ fn main() -> Result<()> {
                                                         c.status = CommercialStatus::SellToCustomer(client_id);
                                                         c.busy_for = COMMERCIAL_SELL_TIME;
                                                         *customer.affected.borrow_mut() = true;
-                                                        green_message(&format!("A Commercial is now selling an Order to Customer n°{} for {} month", client_id, COMMERCIAL_SELL_TIME));
+                                                        green_message_log(&format!("A Commercial is now selling an Order to Customer n°{} for {} month", client_id, COMMERCIAL_SELL_TIME));
                                                         let _ = rl.add_history_entry(line.as_str());
                                                     }
                                                     Err(_) =>{
@@ -389,10 +388,9 @@ fn main() -> Result<()> {
                             }
                         }
                         MyCommand::DeliverToCustomer(string) => {
-                            let mut client_id = 0;
                             match string {
                                 Some(string) => {
-                                    client_id = string.parse().unwrap_or_default(); // 0
+                                    let client_id = string.parse().unwrap_or_default(); // 0
                                     log::info!("User ran DeliverToCustomer {} Command", string);
                                     let worker = exail.get_commercial();
                                     match worker {
@@ -407,7 +405,7 @@ fn main() -> Result<()> {
                                                                 *customer.affected.borrow_mut() = true;
                                                                 commercial.status = CommercialStatus::DeliverToCustomer(client_id);
                                                                 commercial.busy_for = COMMERCIAL_DELIVER_TIME;
-                                                                green_message(&format!("A Commercial is now delivering a Customer for {} month", COMMERCIAL_DELIVER_TIME));
+                                                                green_message_log(&format!("A Commercial is now delivering a Customer for {} month", COMMERCIAL_DELIVER_TIME));
                                                                 let _ = rl.add_history_entry(line.as_str());
                                                             }
                                                             else{
@@ -442,7 +440,7 @@ fn main() -> Result<()> {
                                     if let WorkerEnum::PurchasingManager(pm) = &mut w.job {
                                         pm.status = PurchasingManagerStatus::ProspectSupplier;
                                         pm.busy_for = PURCHASING_MANAGER_PROSPECT_TIME;
-                                        green_message(&format!("A Purchasing Manager is now prospecting a Supplier for {} month", PURCHASING_MANAGER_PROSPECT_TIME));
+                                        green_message_log(&format!("A Purchasing Manager is now prospecting a Supplier for {} month", PURCHASING_MANAGER_PROSPECT_TIME));
                                         let _ = rl.add_history_entry(line.as_str());
                                     }
                                 }
@@ -479,7 +477,7 @@ fn main() -> Result<()> {
                                                     pm.status = PurchasingManagerStatus::BuyComponents(quantity_wanted);
                                                     pm.busy_for = PURCHASING_MANAGER_BUY_TIME;
                                                     exail.money -= (COMPONENT_PRICE*quantity_wanted) as isize;
-                                                    green_message(&format!("A Purchasing Manager is now buying {} Components for {} euros, for {} months", quantity_wanted, COMPONENT_PRICE*quantity_wanted, PURCHASING_MANAGER_BUY_TIME));
+                                                    green_message_log(&format!("A Purchasing Manager is now buying {} Components for {} euros, for {} months", quantity_wanted, COMPONENT_PRICE*quantity_wanted, PURCHASING_MANAGER_BUY_TIME));
                                                     let _ = rl.add_history_entry(line.as_str());                                                    
                                                 } else {
                                                     red_error("Not enough Storage to store the amount of components you specified");
@@ -512,7 +510,7 @@ fn main() -> Result<()> {
                                                 Ok(_) => {
                                                     pa.status = ProductionAgentStatus::ProduceProduct;
                                                     pa.busy_for = PRODUCTION_AGENT_PRODUCE_TIME;
-                                                    green_message(&format!("A Production Agent is now producing a Product for {} months", PRODUCTION_AGENT_PRODUCE_TIME));
+                                                    green_message_log(&format!("A Production Agent is now producing a Product for {} months", PRODUCTION_AGENT_PRODUCE_TIME));
                                                     let _ = rl.add_history_entry(line.as_str());
                                                 }
                                                 Err(_err) => {
@@ -566,7 +564,7 @@ fn main() -> Result<()> {
                                                 Some(worker) => {
                                                     let mut w = worker.borrow_mut();
                                                     if let WorkerEnum::OfficeManager(om) = &mut w.job {
-                                                        green_message(&format!("An Office Manager is now renting a {} for {} months", build, OFFICE_MANAGER_RENT_TIME));
+                                                        green_message_log(&format!("An Office Manager is now renting a {} for {} months", build, OFFICE_MANAGER_RENT_TIME));
                                                         om.status = OfficeManagerStatus::RentOffice(build);
                                                         om.busy_for = OFFICE_MANAGER_RENT_TIME;
                                                         let _ = rl.add_history_entry(line.as_str());
@@ -620,7 +618,7 @@ fn main() -> Result<()> {
                                         else{
                                             match exail.check_if_office_unfurnished(&build_cate){
                                                 Ok(build) =>{
-                                                    green_message(&format!("A Office Manager is now furnishing a {} for {} month", build.category, OFFICE_MANAGER_FURNISH_TIME));
+                                                    green_message_log(&format!("A Office Manager is now furnishing a {} for {} month", build.category, OFFICE_MANAGER_FURNISH_TIME));
                                                     *build.affected.borrow_mut() = true;
                                                     match &build.category{
                                                         BuildingCategory::Office =>{
@@ -782,7 +780,7 @@ fn main() -> Result<()> {
                                                                     *profile_tuple.0.hired_in_progress.borrow_mut() = true;
                                                                     hr.status = HumanResourcesStatus::HireProfile(profile_tuple.0.potential_job.clone());
                                                                     hr.busy_for = HUMAN_RESOURCES_HIRE_TIME;
-                                                                    green_message(&format!("A Human Resources is now hiring a {} for {} months", profile_tuple.0.potential_job, HUMAN_RESOURCES_HIRE_TIME));
+                                                                    green_message_log(&format!("A Human Resources is now hiring a {} for {} months", profile_tuple.0.potential_job, HUMAN_RESOURCES_HIRE_TIME));
                                                                     let _ = rl.add_history_entry(line.as_str());
                                                                 }
                                                                 None => {
