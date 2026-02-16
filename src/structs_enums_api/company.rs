@@ -890,21 +890,20 @@ impl Company {
                             }
                             match profile{
                                 Job::ServiceDirector => {
-                                    if total_directors_space+OFFICE_SPACE_PER_WORKER > 120{
-                                        continue;
+                                    if total_directors_space+OFFICE_SPACE_PER_WORKER <= 120{
+                                        return true;
                                     }
                                 }
                                 _ => {
-                                    if total_executive_space + OPENSPACE_SPACE_PER_WORKER > 200 {
-                                        continue;
+                                    if total_executive_space + OPENSPACE_SPACE_PER_WORKER <= 200 {
+                                        return true;
                                     }
                                 }
                             }
-                            // if still no errors once arrived here, it's a adeaquate office
-                            return true;
+                            continue;
                         }
                         _ => {
-                            // not ok (no adequate office available)
+                            // not ok (no adequate office available for this loop iteration)
                             continue;
                         }
                     }
@@ -923,14 +922,13 @@ impl Company {
                                     total += WORKSHOP_SPACE_PER_WORKER
                                 }
                             }
-                            if total + WORKSHOP_SPACE_PER_WORKER > 200 {
-                                // no space
-                                continue;
+                            if total + WORKSHOP_SPACE_PER_WORKER <= 200 {
+                                return true;
                             }
-                            return true;
+                            continue;
                         }
                         _ => {
-                            // not ok (no adequate workshop available)
+                            // not ok (no adequate Workshop available for this loop iteration)
                             continue;
                         }
                     }
@@ -942,11 +940,11 @@ impl Company {
                                 // err
                                 continue;
                             }
-                            if !building.workers.is_empty() {
+                            if building.workers.is_empty() {
                                 // 1 LogisticsAgent per Storage
-                                continue;
+                                return true;
                             }
-                            return true;
+                            continue;
                         }
                         _ => {
                             // not ok (no adequate Storage available)
@@ -956,6 +954,7 @@ impl Company {
                 }
             }
         }
+        // at this point, we iterated over all the buildings, but found no one that can host the Profile
         false
     }
     pub fn check_if_office_unfurnished(&self, building: &BuildingCategory) -> Result<&Building, String>{
