@@ -94,7 +94,8 @@ impl Company {
                                                 Some(supplier) => {
                                                     let result = pm.buy(quantity_wanted, &mut supplier.borrow_mut()); // -10 components
                                                     match result{
-                                                        Ok(components) =>{
+                                                        Ok(_components) =>{
+                                                            /*
                                                             let storage_try = self.store_components(components);
                                                             match storage_try{
                                                                 Ok(_) => {
@@ -109,6 +110,10 @@ impl Company {
                                                                     log::warn!("{}", &format!("User tried to BuyComponents {} but not enough storage is available", quantity_wanted));
                                                                 }
                                                             }
+                                                            */
+                                                            // money AND storage already debited and checked (from main.rs), and Components already given from main.rs
+                                                            // avoids having 2 PM buying Components at Storage edge cases
+                                                            green_message_log(&format!("A Purchasing Manager just finished buying {} Components and is now free", quantity_wanted));
                                                         }
                                                         Err(err) => println!("{}", err)
                                                     }

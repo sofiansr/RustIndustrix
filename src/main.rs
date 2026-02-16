@@ -471,7 +471,7 @@ fn main() -> Result<()> {
                                                     red_error("Not enough money to buy the amount of Components you specified");
                                                     log::warn!("Not enough money to buy the amount of Components user specified for BuyComponents {} Command", quantity_wanted);
                                                 }
-                                                else if exail.can_store_components(quantity_wanted) {
+                                                else if exail.can_store_components(quantity_wanted) && exail.store_components(quantity_wanted).is_ok() {
                                                     supplier.borrow_mut().quantity_available = 0;
                                                     *supplier.borrow_mut().affected.borrow_mut() = true;
                                                     pm.status = PurchasingManagerStatus::BuyComponents(quantity_wanted);
