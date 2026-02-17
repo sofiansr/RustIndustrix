@@ -78,15 +78,6 @@ impl Company {
                                     PurchasingManagerStatus::BuyComponents(quantity_wanted) => {
                                         // same issue than ProductionAgent
                                         // removing Components from Supplier from here avoids having mutliple PM buy the same components
-                                        /*
-                                        if let Err(err) = self.store_components(quantity_wanted){
-                                            println!("{}", err);
-                                        }
-                                        else{
-                                            green_message(&format!("A Purchasing Manager just finished buying {} Components and is now free", quantity_wanted));
-                                            money_spent += quantity_wanted*COMPONENT_PRICE as usize;
-                                        }
-                                        */
                                         let eligible_supplier = self.get_affected_supplier();
                                         let check_storage = self.can_store_components(quantity_wanted);
                                         if check_storage{
@@ -94,26 +85,23 @@ impl Company {
                                                 Some(supplier) => {
                                                     let result = pm.buy(quantity_wanted, &mut supplier.borrow_mut()); // -10 components
                                                     match result{
-                                                        Ok(_components) =>{
-                                                            /*
+                                                        Ok(components) =>{
                                                             let storage_try = self.store_components(components);
                                                             match storage_try{
                                                                 Ok(_) => {
                                                                     // buy and store opperation sucess
-                                                                    // money already debited from main.rs
+                                                                    // money AND storage already debited and checked (from main.rs), and Components already given from main.rs
+                                                                    // avoids having 2 PM buying Components at Storage edge cases
                                                                     *supplier.borrow_mut().affected.borrow_mut() = false;
                                                                     green_message_log(&format!("A Purchasing Manager just finished buying {} Components and is now free", components));
                                                                     money_spent += components*COMPONENT_PRICE as usize;
                                                                 }
                                                                 Err(err) => {
+                                                                    // not reachable
                                                                     println!("{}", err);
-                                                                    log::warn!("{}", &format!("User tried to BuyComponents {} but not enough storage is available", quantity_wanted));
+                                                                    log::error!("{}", &format!("/!\' User tried to BuyComponents {} but not enough storage is available", quantity_wanted));
                                                                 }
                                                             }
-                                                            */
-                                                            // money AND storage already debited and checked (from main.rs), and Components already given from main.rs
-                                                            // avoids having 2 PM buying Components at Storage edge cases
-                                                            green_message_log(&format!("A Purchasing Manager just finished buying {} Components and is now free", quantity_wanted));
                                                         }
                                                         Err(err) => println!("{}", err)
                                                     }
@@ -688,36 +676,31 @@ impl Company {
     }
     pub fn store_components(&self, quantity: usize) -> Result<(), String> {
         for storage in &self.storages {
-            if storage.borrow().storage_left<quantity 
-                || storage.borrow().components + quantity > STORAGE_MAXIMUM_SPACE
-                || storage.borrow().products + quantity > STORAGE_MAXIMUM_SPACE{
-                    continue;
-                }
-                storage.borrow_mut().components += quantity;
-                storage.borrow_mut().storage_left -= quantity;
-                return Ok(());
+            if storage.borrow().components*COMPONENT_SIZE + storage.borrow().products*PRODUCT_SIZE + quantity*COMPONENT_SIZE > STORAGE_MAXIMUM_SPACE {
+                continue;
+            }
+            storage.borrow_mut().components += quantity;
+            //storage.borrow_mut().storage_left -= quantity; // obselete because we reserve storage slots when buying Components (ie that operation was already done)
+            return Ok(());
         }
         Err("Not enough space in all storages".to_string())
     }
     pub fn store_products(&self, quantity: usize) -> Result<(), String> {
-        for worker in &self.workers {
-            let worker_borrow = worker.borrow_mut();
-            match &worker_borrow.job{
-                WorkerEnum::LogisticsAgent(la) =>{
-                    match la.store(0, quantity){
-                    Ok(_) => return Ok(()),
-                    Err(err) => return Err(err),
-                    }
-                }
-                _ => continue
+        for storage in &self.storages {
+            if storage.borrow().components*COMPONENT_SIZE + storage.borrow().products*PRODUCT_SIZE + quantity*PRODUCT_SIZE > STORAGE_MAXIMUM_SPACE{
+                continue;
             }
+            storage.borrow_mut().products += quantity;
+            //storage.borrow_mut().storage_left -= quantity; // obselete because we reserve storage slots when buying Products (ie that operation was already done)
+            return Ok(());
         }
-        Err("Not enough space in storages".to_string())
+        Err("Not enough space in all storages".to_string())
     }
     pub fn can_store_components(&self, quantity: usize) -> bool {
         for storage in &self.storages {
             let st = storage.borrow();
-            if st.storage_left >= COMPONENT_SIZE*quantity && st.components + COMPONENT_SIZE*quantity <= STORAGE_MAXIMUM_SPACE {
+            // if st.storage_left >= COMPONENT_SIZE*quantity && st.storage_left.checked_sub(quantity*COMPONENT_SIZE).is_some() {
+            if st.components*COMPONENT_SIZE + st.products*PRODUCT_SIZE + quantity*COMPONENT_SIZE <= STORAGE_MAXIMUM_SPACE {
                 return true;
             }
         }
@@ -726,11 +709,33 @@ impl Company {
     pub fn can_store_products(&self, quantity: usize) -> bool {
         for storage in &self.storages {
             let st = storage.borrow();
-            if st.storage_left >= PRODUCT_SIZE*quantity && st.products + PRODUCT_SIZE*quantity <= STORAGE_MAXIMUM_SPACE {
+            // if st.storage_left >= PRODUCT_SIZE*quantity && st.storage_left.checked_sub(quantity*PRODUCT_SIZE).is_some() {
+            if st.components*COMPONENT_SIZE + st.products*PRODUCT_SIZE + quantity*PRODUCT_SIZE <= STORAGE_MAXIMUM_SPACE {
                 return true;
             }
         }
         false
+    }
+    pub fn reserve_storage_slots(&self, quantity: usize) -> Result<(), String>{
+        if self.can_store_components(quantity){
+            for storage in &self.storages{
+                if storage.borrow_mut().storage_left.checked_sub(quantity).is_some() {
+                    storage.borrow_mut().storage_left -= quantity;
+                    return Ok(());
+                }
+            }
+        }
+        return Err("Can't reserve the storage slots needed to store those Components".to_string());
+    }
+    /// this function is for debug only and forces the storage of Components/Products for debug purposes
+    pub fn _debug_store(&self, components: usize, products: usize){
+        for storage in &self.storages {
+            storage.borrow_mut().components += components;
+            storage.borrow_mut().products += products;
+            storage.borrow_mut().storage_left -= components + PRODUCT_SIZE*products;
+            log::debug!("DEBUG: debug_store({}, {}) used", components, products);
+            break;
+        }
     }
     pub fn get_unaffected_supplier(&self, quantity_wanted: usize) -> Option<Rc<RefCell<Supplier>>> {
         for supplier in &*self.suppliers.borrow() {

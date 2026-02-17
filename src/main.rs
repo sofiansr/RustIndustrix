@@ -471,14 +471,14 @@ fn main() -> Result<()> {
                                                     red_error("Not enough money to buy the amount of Components you specified");
                                                     log::warn!("Not enough money to buy the amount of Components user specified for BuyComponents {} Command", quantity_wanted);
                                                 }
-                                                else if exail.can_store_components(quantity_wanted) && exail.store_components(quantity_wanted).is_ok() {
+                                                else if exail.can_store_components(quantity_wanted) && exail.reserve_storage_slots(quantity_wanted).is_ok() {
                                                     supplier.borrow_mut().quantity_available = 0;
                                                     *supplier.borrow_mut().affected.borrow_mut() = true;
                                                     pm.status = PurchasingManagerStatus::BuyComponents(quantity_wanted);
                                                     pm.busy_for = PURCHASING_MANAGER_BUY_TIME;
                                                     exail.money -= (COMPONENT_PRICE*quantity_wanted) as isize;
                                                     green_message_log(&format!("A Purchasing Manager is now buying {} Components for {} euros, for {} months", quantity_wanted, COMPONENT_PRICE*quantity_wanted, PURCHASING_MANAGER_BUY_TIME));
-                                                    let _ = rl.add_history_entry(line.as_str());                                                    
+                                                    let _ = rl.add_history_entry(line.as_str());
                                                 } else {
                                                     red_error("Not enough Storage to store the amount of components you specified");
                                                     log::warn!("Not enough Storage to store the amount of components user specified for BuyComponents {} Command", quantity_wanted);
@@ -504,7 +504,7 @@ fn main() -> Result<()> {
                                 Some(worker) => {
                                     let mut w = worker.borrow_mut();
                                     if let WorkerEnum::ProductionAgent(pa) = &mut w.job {
-                                        if exail.can_store_products(PRODUCT_SIZE) {
+                                        if exail.can_store_products(PRODUCT_SIZE) && exail.reserve_storage_slots(PRODUCT_SIZE).is_ok() {
                                             match exail.get_components(PRODUCTION_AGENT_COMPONENTS_NEEDED){ // little sneaky fix here
                                                 // removed the Components needed from Storages
                                                 Ok(_) => {
