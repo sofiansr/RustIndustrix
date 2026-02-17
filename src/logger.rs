@@ -1,4 +1,4 @@
-use log::{Record, Level, Metadata, LevelFilter};    // log
+use log::{Record, Metadata, LevelFilter};    // log
 use std::fs::{OpenOptions, File};   // file management
 use std::io::Write;     // writeln! for File
 use chrono::Local;      // datetime
@@ -8,7 +8,7 @@ pub struct Logger {
 }
 
 impl log::Log for Logger {
-    fn enabled(&self, metadata: &Metadata) -> bool {
+    fn enabled(&self, _metadata: &Metadata) -> bool {
         // metadata.level() <= Level::Info
         true // all logs type are accepted
     }

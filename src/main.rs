@@ -177,7 +177,7 @@ fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
                         let option_two   = get(2);      // 2 jobs, if not then ""
                         let option_three = get(3);      // 3, if not then ""
                         let option_four = get(4);       // quick check to see if user provided more than 3
-                        if option_four != ""{
+                        if !option_four.is_empty() {                 // ""
                             log::warn!("User provided more than 3 Profiles or no Profile at all");
                             return Err("Please give 3 profiles".to_string());
                         }
@@ -308,7 +308,7 @@ fn main() -> Result<()> {
     log::info!("Rustyline initialized");
 
     loop {
-        if old_money as isize > exail.money{
+        if old_money > exail.money {
             no_profit_months_counter+=1;
         }
         else{
@@ -353,82 +353,73 @@ fn main() -> Result<()> {
                             }
                         }
                         MyCommand::SellToCustomer(string) => {
-                            match string {
-                                Some(string) => {
-                                    log::info!("User ran SellToCustomer {} Command", string);
-                                    let client_id = string.parse().unwrap_or_default(); // 0
-                                    let worker = exail.get_commercial();
-                                    match worker {
-                                        Some(worker) => {
-                                            let mut w = worker.borrow_mut();
-                                            if let WorkerEnum::Commercial(c) = &mut w.job{
-                                                // now checking if the Customer specified doesn't have an Order :
-                                                match exail.get_unaffected_customer_no_order_by_id(client_id){
-                                                    Ok(customer) =>{
-                                                        c.status = CommercialStatus::SellToCustomer(client_id);
-                                                        c.busy_for = COMMERCIAL_SELL_TIME;
-                                                        *customer.affected.borrow_mut() = true;
-                                                        green_message_log(&format!("A Commercial is now selling an Order to Customer n°{} for {} month", client_id, COMMERCIAL_SELL_TIME));
-                                                        let _ = rl.add_history_entry(line.as_str());
-                                                    }
-                                                    Err(_) =>{
-                                                        red_error("No Customer with that ID");
-                                                        log::warn!("User tried to SellToCustomer to Customer n°{} but this Customer doesn't exists or already have an order", client_id);
-                                                    }
+                            if let Some(string) = string {
+                                log::info!("User ran SellToCustomer {} Command", string);
+                                let client_id = string.parse().unwrap_or_default(); // 0
+                                let worker = exail.get_commercial();
+                                match worker {
+                                    Some(worker) => {
+                                        let mut w = worker.borrow_mut();
+                                        if let WorkerEnum::Commercial(c) = &mut w.job{
+                                            // now checking if the Customer specified doesn't have an Order :
+                                            match exail.get_unaffected_customer_no_order_by_id(client_id){
+                                                Ok(customer) =>{
+                                                    c.status = CommercialStatus::SellToCustomer(client_id);
+                                                    c.busy_for = COMMERCIAL_SELL_TIME;
+                                                    *customer.affected.borrow_mut() = true;
+                                                    green_message_log(&format!("A Commercial is now selling an Order to Customer n°{} for {} month", client_id, COMMERCIAL_SELL_TIME));
+                                                    let _ = rl.add_history_entry(line.as_str());
+                                                }
+                                                Err(_) =>{
+                                                    red_error("No Customer with that ID");
+                                                    log::warn!("User tried to SellToCustomer to Customer n°{} but this Customer doesn't exists or already have an order", client_id);
                                                 }
                                             }
                                         }
-                                        None => {
-                                            red_error("No commercial available");
-                                            log::warn!("No commercial found for ProspectCustomer Command");
-                                        }
+                                    }
+                                    None => {
+                                        red_error("No commercial available");
+                                        log::warn!("No commercial found for ProspectCustomer Command");
                                     }
                                 }
-                                None => {}
                             }
                         }
                         MyCommand::DeliverToCustomer(string) => {
-                            match string {
-                                Some(string) => {
-                                    let client_id = string.parse().unwrap_or_default(); // 0
-                                    log::info!("User ran DeliverToCustomer {} Command", string);
-                                    let worker = exail.get_commercial();
-                                    match worker {
-                                        Some(worker) => {
-                                            let mut w = worker.borrow_mut();
-                                            if let WorkerEnum::Commercial(commercial) = &mut w.job {
-                                                if let Ok(customer) = exail.get_unaffected_customer_with_order_by_id(client_id) {
-                                                    match customer.order.borrow().clone(){
-                                                        Some(order) =>{
-                                                            if exail.can_get_products(order.quantity){
-                                                                // checked that we have the products for exail.customers[client_id-1].order
-                                                                *customer.affected.borrow_mut() = true;
-                                                                commercial.status = CommercialStatus::DeliverToCustomer(client_id);
-                                                                commercial.busy_for = COMMERCIAL_DELIVER_TIME;
-                                                                green_message_log(&format!("A Commercial is now delivering a Customer for {} month", COMMERCIAL_DELIVER_TIME));
-                                                                let _ = rl.add_history_entry(line.as_str());
-                                                            }
-                                                            else{
-                                                                red_error(&format!("You'll need {} Products for that Order", order.quantity));
-                                                                log::warn!("User needs {} Products for the Customer n°{}'s order, but doesn't have enough Products", order.quantity, client_id);
-                                                            }
-                                                        }
-                                                        None => {}
+                            if let Some(string) = string {
+                                let client_id = string.parse().unwrap_or_default(); // 0
+                                log::info!("User ran DeliverToCustomer {} Command", string);
+                                let worker = exail.get_commercial();
+                                match worker {
+                                    Some(worker) => {
+                                        let mut w = worker.borrow_mut();
+                                        if let WorkerEnum::Commercial(commercial) = &mut w.job {
+                                            if let Ok(customer) = exail.get_unaffected_customer_with_order_by_id(client_id) {
+                                                if let Some(order) = customer.order.borrow().clone(){
+                                                    if exail.can_get_products(order.quantity){
+                                                        // checked that we have the products for exail.customers[client_id-1].order
+                                                        *customer.affected.borrow_mut() = true;
+                                                        commercial.status = CommercialStatus::DeliverToCustomer(client_id);
+                                                        commercial.busy_for = COMMERCIAL_DELIVER_TIME;
+                                                        green_message_log(&format!("A Commercial is now delivering a Customer for {} month", COMMERCIAL_DELIVER_TIME));
+                                                        let _ = rl.add_history_entry(line.as_str());
                                                     }
-                                                }                                            
-                                                else {
-                                                    red_error("No Customer with that ID");
-                                                    log::warn!("User tried to DeliverToCustomer to Customer n°{} but this Customer doesn't exists or is already being delivered", client_id);
+                                                    else{
+                                                        red_error(&format!("You'll need {} Products for that Order", order.quantity));
+                                                        log::warn!("User needs {} Products for the Customer n°{}'s order, but doesn't have enough Products", order.quantity, client_id);
+                                                    }
                                                 }
+                                            }                                            
+                                            else {
+                                                red_error("No Customer with that ID");
+                                                log::warn!("User tried to DeliverToCustomer to Customer n°{} but this Customer doesn't exists or is already being delivered", client_id);
                                             }
                                         }
-                                        None => {
-                                            log::warn!("No commercial found for DeliverToCustomer Command");
-                                            red_error("No commercial available");
-                                        }
+                                    }
+                                    None => {
+                                        log::warn!("No commercial found for DeliverToCustomer Command");
+                                        red_error("No commercial available");
                                     }
                                 }
-                                None => {}
                             }
                         }
                         MyCommand::ProspectSupplier => {
@@ -452,12 +443,9 @@ fn main() -> Result<()> {
                         }
                         MyCommand::BuyComponents(string) => {
                             let mut quantity_wanted = 0;
-                            match string {
-                                Some(string) => {
-                                    quantity_wanted = string.parse().unwrap_or(11);
-                                    log::info!("User ran BuyComponents {} Command", string);
-                                }
-                                None => {}
+                            if let Some(string) = string {
+                                quantity_wanted = string.parse().unwrap_or(11);
+                                log::info!("User ran BuyComponents {} Command", string);
                             }
                             let worker = exail.get_purchasing_manager();
                             match worker {
@@ -746,65 +734,59 @@ fn main() -> Result<()> {
                             }
                         }
                         MyCommand::HireProfile(string_command) =>{
-                            match &string_command{
-                                Some(string) =>{
-                                    log::info!("User ran HireProfile {} Command", string);
-                                    let job: Option<Job> = match string.to_lowercase().as_str(){
-                                        "teammanager" | "tm" => Some(Job::TeamManager),
-                                        "servicedirector" | "sd" => Some(Job::ServiceDirector),
-                                        "purchasingmanager"| "pm"  => Some(Job::PurchasingManager),
-                                        "logisticsagent" | "la" => Some(Job::LogisticsAgent),
-                                        "productionagent" | "pa" => Some(Job::ProductionAgent),
-                                        "qualitymanager" | "qm" => Some(Job::QualityManager),
-                                        "humanresources" | "hr" => Some(Job::HumanResources),
-                                        "officemanager" | "om" => Some(Job::OfficeManager),
-                                        "commercial" | "c" => Some(Job::Commercial),
-                                        "marketingmanager" | "mm" => Some(Job::MarketingManager),
-                                        _ => {
-                                            red_error("One of the job provided is invalid");
-                                            log::warn!("User provided an invalid Job for HireProfile Command");
-                                            None
-                                        }
-                                    };
-                                    match job{
-                                        Some(job) =>{
-                                            let check = exail.get_profile(&job);
-                                            if exail.can_attribute_profile_to_office(job){
-                                                let worker = exail.get_human_resources();
-                                                match worker {
-                                                    Some(worker) => {
-                                                        let mut w = worker.borrow_mut();
-                                                        if let WorkerEnum::HumanResources(hr) = &mut w.job {
-                                                            match check{
-                                                                Some(profile_tuple) =>{
-                                                                    *profile_tuple.0.hired_in_progress.borrow_mut() = true;
-                                                                    hr.status = HumanResourcesStatus::HireProfile(profile_tuple.0.potential_job.clone());
-                                                                    hr.busy_for = HUMAN_RESOURCES_HIRE_TIME;
-                                                                    green_message_log(&format!("A Human Resources is now hiring a {} for {} months", profile_tuple.0.potential_job, HUMAN_RESOURCES_HIRE_TIME));
-                                                                    let _ = rl.add_history_entry(line.as_str());
-                                                                }
-                                                                None => {
-                                                                    red_error("This profile's Job is not in the Company's Profile list");
-                                                                    log::warn!("User provided a Job that is not in the Company's Profile list for HireProfile Command");
-                                                                }
-                                                            }
+                            if let Some(string) = string_command {
+                                log::info!("User ran HireProfile {} Command", string);
+                                let job: Option<Job> = match string.to_lowercase().as_str(){
+                                    "teammanager" | "tm" => Some(Job::TeamManager),
+                                    "servicedirector" | "sd" => Some(Job::ServiceDirector),
+                                    "purchasingmanager"| "pm"  => Some(Job::PurchasingManager),
+                                    "logisticsagent" | "la" => Some(Job::LogisticsAgent),
+                                    "productionagent" | "pa" => Some(Job::ProductionAgent),
+                                    "qualitymanager" | "qm" => Some(Job::QualityManager),
+                                    "humanresources" | "hr" => Some(Job::HumanResources),
+                                    "officemanager" | "om" => Some(Job::OfficeManager),
+                                    "commercial" | "c" => Some(Job::Commercial),
+                                    "marketingmanager" | "mm" => Some(Job::MarketingManager),
+                                    _ => {
+                                        red_error("One of the job provided is invalid");
+                                        log::warn!("User provided an invalid Job for HireProfile Command");
+                                        None
+                                    }
+                                };
+                                if let Some(job) = job{
+                                    let check = exail.get_profile(&job);
+                                    if exail.can_attribute_profile_to_office(job){
+                                        let worker = exail.get_human_resources();
+                                        match worker {
+                                            Some(worker) => {
+                                                let mut w = worker.borrow_mut();
+                                                if let WorkerEnum::HumanResources(hr) = &mut w.job {
+                                                    match check{
+                                                        Some(profile_tuple) =>{
+                                                            *profile_tuple.0.hired_in_progress.borrow_mut() = true;
+                                                            hr.status = HumanResourcesStatus::HireProfile(profile_tuple.0.potential_job.clone());
+                                                            hr.busy_for = HUMAN_RESOURCES_HIRE_TIME;
+                                                            green_message_log(&format!("A Human Resources is now hiring a {} for {} months", profile_tuple.0.potential_job, HUMAN_RESOURCES_HIRE_TIME));
+                                                            let _ = rl.add_history_entry(line.as_str());
                                                         }
-                                                    }
-                                                    None => {
-                                                        red_error("No HumanResources available");
-                                                        log::warn!("No HumanResources available for HireProfile Command");
+                                                        None => {
+                                                            red_error("This profile's Job is not in the Company's Profile list");
+                                                            log::warn!("User provided a Job that is not in the Company's Profile list for HireProfile Command");
+                                                        }
                                                     }
                                                 }
                                             }
-                                            else{
-                                                red_error("Can't hire this Profile as there is no adequate Office available");
-                                                log::warn!("Can't hire the Profile as there is no adequate Office available");
+                                            None => {
+                                                red_error("No HumanResources available");
+                                                log::warn!("No HumanResources available for HireProfile Command");
                                             }
                                         }
-                                        None => {}
+                                    }
+                                    else{
+                                        red_error("Can't hire this Profile as there is no adequate Office available");
+                                        log::warn!("Can't hire the Profile as there is no adequate Office available");
                                     }
                                 }
-                                None => {}
                             }
                         }
                         MyCommand::NextMonth =>{

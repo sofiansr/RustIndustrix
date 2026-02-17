@@ -27,7 +27,7 @@ pub const PRODUCT_SIZE: usize = 2;
 
 // API ------------------------------------------------------
 impl LogisticsAgent {
-    pub fn store(&self, components: usize, products: usize) -> Result<(), String> {
+    pub fn _store(&self, components: usize, products: usize) -> Result<(), String> {
         let total = components + PRODUCT_SIZE*products;
         match &self.storage {
             Some(storage) => {

@@ -38,7 +38,7 @@ impl HumanResources {
     // not none but a jobtype (commercial, etc...)
     // not necessarily the same jobtypes (3 different jobtype for example)
     
-    #[cfg(FALSE)]
+    #[cfg(false)]
     pub fn prospect(&self, profiles: Vec<WorkerEnum>) -> Result<Vec<Profile>, String> {
         if profiles.len() > HUMAN_RESOURCES_MAX_PROFILES || profiles.len() == 0 {
             return Err("too much or not enough profiles".to_string());
@@ -60,7 +60,7 @@ impl HumanResources {
         Ok(lst)
     }
 
-    #[cfg(FALSE)]
+    #[cfg(false)]
     pub fn hire(&self, profile: &Profile, buildings: &Vec<Building>) -> Result<Worker, String> {
         for building in buildings {
             match profile.potential_job {

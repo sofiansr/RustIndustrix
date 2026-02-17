@@ -195,7 +195,7 @@ impl Worker {
     pub fn _show(self) {
         println!("{}", self);
     }
-    #[cfg(FALSE)]
+    #[cfg(false)]
     pub fn prospect(&self) -> Customer {
         //1
         self.job.prospect().unwrap()
@@ -203,7 +203,7 @@ impl Worker {
 }
 
 impl WorkerEnum {
-    #[cfg(FALSE)]
+    #[cfg(false)]
     pub fn prospect(&self) -> Result<Customer, ()> {
         // 2
         match self {

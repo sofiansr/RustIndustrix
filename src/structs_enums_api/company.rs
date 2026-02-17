@@ -94,7 +94,7 @@ impl Company {
                                                                     // avoids having 2 PM buying Components at Storage edge cases
                                                                     *supplier.borrow_mut().affected.borrow_mut() = false;
                                                                     green_message_log(&format!("A Purchasing Manager just finished buying {} Components and is now free", components));
-                                                                    money_spent += components*COMPONENT_PRICE as usize;
+                                                                    money_spent += components*COMPONENT_PRICE;
                                                                 }
                                                                 Err(err) => {
                                                                     // not reachable
@@ -395,13 +395,13 @@ impl Company {
 
     pub fn update_profiles(&mut self){
         for profile in &mut self.profiles{
-            if profile.not_hired_since_months != 6 && *profile.hired_in_progress.borrow() != true{
+            if profile.not_hired_since_months != 6 && !*profile.hired_in_progress.borrow() {
                 profile.not_hired_since_months +=1;
             }       
         }
         // now removing profiles that are not hired since 6 months
         self.profiles.retain(|profile| {
-            if profile.not_hired_since_months >= 6 && *profile.hired_in_progress.borrow() != true{
+            if profile.not_hired_since_months >= 6 && !*profile.hired_in_progress.borrow() {
                 red_error(&format!("A {} profile was not hired since 6 months; therefore it has been lost", profile.potential_job));
                 false
             } else {
@@ -560,22 +560,28 @@ impl Company {
     }
 
     pub fn _get_free_customer(&self) -> Option<&Customer> {
+        /*
         for customer in &self.customers {
             if customer.get_order_copy().is_none() {
                 return Some(customer);
             }
         }
         None
+        */
+        self.customers.iter().find(|&customer| customer.get_order_copy().is_none()).map(|v| v as _)
     }
 
     pub fn _get_customer(&self) -> Option<&Customer> {
         // get a customer with an awaiting order
+        /*
         for customer in &self.customers {
             if customer.get_order_copy().is_some() {
                 return Some(customer);
             }
         }
         None
+        */
+        self.customers.iter().find(|&customer| customer.get_order_copy().is_some()).map(|v| v as _)
     }
     pub fn get_unaffected_customer_no_order_by_id(&self, id: usize) -> Result<&Customer, String> {
         // get a customer without order, 
@@ -725,16 +731,15 @@ impl Company {
                 }
             }
         }
-        return Err("Can't reserve the storage slots needed to store those Components".to_string());
+        Err("Can't reserve the storage slots needed to store those Components".to_string())
     }
     /// this function is for debug only and forces the storage of Components/Products for debug purposes
     pub fn _debug_store(&self, components: usize, products: usize){
-        for storage in &self.storages {
+        if let Some(storage) = self.storages.iter().next() {
             storage.borrow_mut().components += components;
             storage.borrow_mut().products += products;
             storage.borrow_mut().storage_left -= components + PRODUCT_SIZE*products;
             log::debug!("DEBUG: debug_store({}, {}) used", components, products);
-            break;
         }
     }
     pub fn get_unaffected_supplier(&self, quantity_wanted: usize) -> Option<Rc<RefCell<Supplier>>> {
@@ -769,7 +774,7 @@ impl Company {
     }
     pub fn get_profile(&self, job: &Job) -> Option<(&Profile, usize)>{
         for (index, profile) in self.profiles.iter().enumerate(){
-            if std::mem::discriminant(&profile.potential_job) == std::mem::discriminant(&job) && !*profile.hired_in_progress.borrow() {
+            if std::mem::discriminant(&profile.potential_job) == std::mem::discriminant(job) && !*profile.hired_in_progress.borrow() {
                 return Some((profile, index));
             }
         }

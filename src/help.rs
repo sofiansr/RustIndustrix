@@ -10,6 +10,9 @@ pub fn help() -> String {
     Commands available :
         Help (h)
             Will show this help guide
+        
+        Display (h)
+            Will display all KPIs
 
         ProspectCustomer (pc)
             Will make a free Commercial prospect clients
@@ -86,10 +89,10 @@ pub fn help() -> String {
                           No adequate <BuildingCategory> was available to host that Worker
 
         NextMonth (n | nm)
-            Move the game to the next month
+            Will end the current month and start the next one
 
         Exit
-            Exit the game
+            Will exit the game (all progress will be lost).
     "
     .to_string()
 }
