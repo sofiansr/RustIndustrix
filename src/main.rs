@@ -34,6 +34,9 @@ use crate::logger::*;
 enum MyCommand {
     Help,
     Display,
+    NextMonth,
+    Exit,
+    // MANUAL GAMEMODE :
     ProspectCustomer,
     SellToCustomer(Option<String>),
     DeliverToCustomer(Option<String>),
@@ -44,8 +47,14 @@ enum MyCommand {
     FurnishOffice(Option<String>),
     ProspectProfiles(Option<String>),
     HireProfile(Option<String>),
-    NextMonth,
-    Exit,
+    // AUTOMATIC GAMEMODE
+    ProductionIncreaseComponents(Option<String>),
+    ProductionIncreaseProducts(Option<String>),
+    CommercialIncreaseOrders(Option<String>),
+    CommercialFocusOrders,
+    IncreaseStorageRessources,
+    IncreaseProductionRessources,
+    IncreaseJobRessources(Option<String>)
 }
 
 enum Token {
@@ -212,7 +221,74 @@ fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
                     }
                 }
             },
-            "nextmonth" | "n" | "nm" =>{
+            "ProductionIncreaseComponents" => {
+                match option {
+                    Some(_) => Ok(MyCommand::ProductionIncreaseComponents(Some({
+                        let options = if let Token::Value(val) = &tokens[1] {
+                            val
+                            }
+                            else{
+                            ""
+                        };
+                        options.to_string()
+                    }))),
+                    None => {
+                        Err("Please enter a number".to_string())
+                    }
+                }
+            },
+            "ProductionIncreaseProducts" => {
+                match option {
+                    Some(_) => Ok(MyCommand::ProductionIncreaseProducts(Some({
+                        let options = if let Token::Value(val) = &tokens[1] {
+                            val
+                            }
+                            else{
+                            ""
+                        };
+                        options.to_string()
+                    }))),
+                    None => {
+                        Err("Please enter a number".to_string())
+                    }
+                }
+            },
+            "CommercialIncreaseOrders" => {
+                match option {
+                    Some(_) => Ok(MyCommand::CommercialIncreaseOrders(Some({
+                        let options = if let Token::Value(val) = &tokens[1] {
+                            val
+                            }
+                            else{
+                            ""
+                        };
+                        options.to_string()
+                    }))),
+                    None => {
+                        Err("Please enter a number".to_string())
+                    }
+                }
+            },
+            "CommercialFocusOrders" => Ok(MyCommand::CommercialFocusOrders),
+            "IncreaseStorageRessources" => Ok(MyCommand::IncreaseStorageRessources),
+            "IncreaseProductionRessources" => Ok(MyCommand::IncreaseProductionRessources),
+            "IncreaseJobRessources" => {
+                match option {
+                    Some(_) => Ok(MyCommand::IncreaseJobRessources(Some({
+                        let options = if let Token::Value(val) = &tokens[1] {
+                            val
+                            }
+                            else{
+                            ""
+                        };
+                        options.to_string()
+                    }))),
+                    None => {
+                        Err("Please enter a number".to_string())
+                    }
+                }
+            },
+            "nextmonth" | "n" | "nm" => {
                 Ok(MyCommand::NextMonth)
             }
             "exit" | "q" => Ok(MyCommand::Exit),
@@ -253,6 +329,7 @@ fn main() -> Result<()> {
     // GAME START CONDITIONS
     let mut no_profit_months_counter = 0; // gamerule : game lost if no profit since 36 months
     let mut old_money = INITIAL_MONEY as isize;  // var needed for that gamerule
+    let mut automatic_gamemode = false;
     let mut exail = Company {
         money: INITIAL_MONEY as isize,
         monthly_costs: (OFFICE_MENSUAL_COST+WORKSHOP_MENSUAL_COST+STORAGE_MENSUAL_COST
@@ -324,6 +401,15 @@ fn main() -> Result<()> {
         let readline = rl.readline(">> ");
         match readline {
             Ok(line) => {
+                loop {
+                    println!("Enter 1 for the manual mode");
+                    println!("Enter 2 for the automatic mode");
+                    let x: usize = line.parse().expect("Try again");
+                    if x==2{
+                        automatic_gamemode = true;
+                    }
+                    break;
+                }
                 let tokens_lst = tokenize_input(&line); // [ Token{Command("Help")} ]
                 let result = validate(tokens_lst);
                 if let Ok(command) = result {
@@ -332,7 +418,6 @@ fn main() -> Result<()> {
                             log::info!("User ran Help Command");
                             println!("{}", help());
                             let _ = rl.add_history_entry(line.as_str());
-                            // todo: fonction qui save la ligne et rajoute dans les logs si ça fail
                         }
                         MyCommand::Display => {
                             log::info!("User ran Display Command");
@@ -883,6 +968,27 @@ fn main() -> Result<()> {
                                     }
                                 }
                             }
+                        }
+                        MyCommand::ProductionIncreaseComponents(string_command) => {
+
+                        }
+                        MyCommand::ProductionIncreaseProducts(string_command) => {
+                            
+                        }
+                        MyCommand::CommercialIncreaseOrders(string_command) => {
+                            
+                        }
+                        MyCommand::CommercialFocusOrders => {
+                            
+                        }
+                        MyCommand::IncreaseStorageRessources => {
+                            
+                        }
+                        MyCommand::IncreaseProductionRessources => {
+                            
+                        }
+                        MyCommand::IncreaseJobRessources(string_command) => {
+                            
                         }
                         MyCommand::NextMonth =>{
                             log::info!("User ran NextMonth Command");
