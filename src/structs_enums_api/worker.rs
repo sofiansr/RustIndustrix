@@ -39,12 +39,11 @@ pub enum WorkerEnum {
 }
 
 #[derive(Debug, Clone)]
-#[allow(dead_code)]
 pub enum JobService {
-    Versatile,
-    Operations,
-    General,
-    Commercial,
+    Versatile,      // SD/TM
+    Operations,     // PM/LA/PA
+    General,        // HR/OM
+    Commercial,     // Commercial
 }
 
 #[derive(Debug, Clone)]
@@ -147,9 +146,10 @@ impl Worker {
             Job::LogisticsAgent | Job::ProductionAgent => JobCategory::Technician,
         };
         let new = match metier{
-            Job::ServiceDirector => WorkerEnum::ServiceDirector(ServiceDirector { status: ServiceDirectorStatus::Free, busy_for: 0, services: Vec::new() }),
-            // Job::TeamManager => WorkerEnum::TeamManager(TeamManager { status: TeamManagerStatus::Free, busy_for: 0, services: Vec::new(), under_team: Vec::new()}),
-            Job::TeamManager => return Err("A team manager can't be created with this function".to_string()),
+            //Job::ServiceDirector => WorkerEnum::ServiceDirector(ServiceDirector { status: ServiceDirectorStatus::Free, busy_for: 0, }),
+            //Job::TeamManager => WorkerEnum::TeamManager(TeamManager { status: TeamManagerStatus::Free, busy_for: 0, services: Vec::new(), under_team: Vec::new()}),
+            Job::ServiceDirector => return Err("This function can't be used to create a ServiceDirector".to_string()),
+            Job::TeamManager => return Err("This function can't be used to create a TeamManager".to_string()),
             Job::PurchasingManager => WorkerEnum::PurchasingManager(PurchasingManager { status: PurchasingManagerStatus::Free, busy_for: 0}),
             Job::LogisticsAgent => WorkerEnum::LogisticsAgent(LogisticsAgent { status: LogisticsAgentStatus::Free, busy_for: 0, storage:None}),
             Job::ProductionAgent => WorkerEnum::ProductionAgent(ProductionAgent { status: ProductionAgentStatus::Free, busy_for: 0}),
@@ -167,11 +167,12 @@ impl Worker {
             //affected: false,
         })
     }
-    pub fn _new_director(id: usize, services: Vec<JobService>) -> Worker {
+    pub fn new_director(id: usize, service: JobService) -> Worker {
         let tmp = ServiceDirector {
-            services,
+            service,
             status: ServiceDirectorStatus::Free,
             busy_for: 0,
+            decisions: vec![ServiceDirectorDecision{decision: ServiceDirectorDecisionType::None, priority: 0, time: 0}]
         };
         let tmp2 = WorkerEnum::ServiceDirector(tmp);
         Worker {
@@ -179,7 +180,6 @@ impl Worker {
             category: JobCategory::Director,
             id,
             salary: SERVICE_DIRECTOR_SALARY,
-            //affected: false,
         }
     }
     pub fn new_manager(id:usize, job_managed: Job) -> Worker{
@@ -258,8 +258,8 @@ impl fmt::Display for WorkerEnum {
 impl fmt::Display for Worker {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match &self.job{
-            WorkerEnum::ServiceDirector(_) => {
-                let _ = write!(f, "ServiceDirector : Free");
+            WorkerEnum::ServiceDirector(sd) => {
+                let _ = write!(f, "ServiceDirector of {} : Free", sd.service);
             },
             WorkerEnum::TeamManager(tm) =>  {
                 let _ = write!(f, "TeamManager of {} : Free", tm.job_managed);
@@ -300,6 +300,9 @@ impl fmt::Display for Worker {
                 else if let HumanResourcesStatus::HireProfile(profiles, job_managed, service_managed) = &hm.status{
                     if let Some(job_managed) = job_managed {
                         let _ = write!(f, "HumanResources : Hiring a {} that will manage {}, {} months left", profiles, job_managed, hm.busy_for);
+                    }
+                    else if let Some(service_managed) = service_managed {
+                        let _ = write!(f, "HumanResources : Hiring a {} that will manage {}, {} months left", profiles, service_managed, hm.busy_for);
                     }
                     else{
                         let _ = write!(f, "HumanResources : Hiring {} Profile, {} months left", profiles, hm.busy_for);

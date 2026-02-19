@@ -153,7 +153,7 @@ impl HumanResources {
             return Ok(Worker::new_manager(213, job_managed.clone().unwrap()));
         }
         else if service_managed.is_some() {
-            return Ok(Worker::_new_director(213, Vec::new()));
+            return Ok(Worker::new_director(213, service_managed.clone().unwrap()));
         }
         let result = Worker::new_new(999, profile.clone());
         match result{
