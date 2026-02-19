@@ -21,6 +21,7 @@ pub struct Worker {
     pub category: JobCategory,
     pub id: usize,
     pub salary: usize,
+    pub service: JobService
     // pub affected: bool, // ?
 }
 
@@ -38,7 +39,7 @@ pub enum WorkerEnum {
     MarketingManager(MarketingManager),
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum JobService {
     Versatile,      // SD/TM
     Operations,     // PM/LA/PA
@@ -118,11 +119,18 @@ impl Worker {
             | WorkerEnum::HumanResources(_) | WorkerEnum::OfficeManager(_) | WorkerEnum::Commercial(_) | WorkerEnum::MarketingManager(_) => JobCategory::Executive,
             WorkerEnum::LogisticsAgent(_) | WorkerEnum::ProductionAgent(_) => JobCategory::Technician,
         };
+        let service = match metier {
+            WorkerEnum::ServiceDirector(_) | WorkerEnum::TeamManager(_) => JobService::Versatile, // not accurate for SD/TM but this function is deprecated anyway
+            WorkerEnum::PurchasingManager(_) | WorkerEnum::LogisticsAgent(_) | WorkerEnum::ProductionAgent(_) | WorkerEnum::QualityManager(_) => JobService::Operations,
+            WorkerEnum::HumanResources(_) | WorkerEnum::OfficeManager(_) => JobService::General,
+            WorkerEnum::Commercial(_)  | WorkerEnum::MarketingManager(_) => JobService::Commercial,
+        };
         Worker {
             job: metier,
             category: categorry,
             id,
             salary: salalary,
+            service
             //affected: false,
         }
     }
@@ -145,9 +153,13 @@ impl Worker {
             | Job::HumanResources | Job::OfficeManager | Job::Commercial | Job::MarketingManager => JobCategory::Executive,
             Job::LogisticsAgent | Job::ProductionAgent => JobCategory::Technician,
         };
+        let service = match metier {
+            Job::ServiceDirector | Job::TeamManager => return Err("This function can't be used to create a ServiceDirector/TeamManager".to_string()),
+            Job::PurchasingManager | Job::LogisticsAgent | Job::ProductionAgent | Job::QualityManager => JobService::Operations,
+            Job::HumanResources | Job::OfficeManager => JobService::General,
+            Job::Commercial  | Job::MarketingManager => JobService::Commercial,
+        };
         let new = match metier{
-            //Job::ServiceDirector => WorkerEnum::ServiceDirector(ServiceDirector { status: ServiceDirectorStatus::Free, busy_for: 0, }),
-            //Job::TeamManager => WorkerEnum::TeamManager(TeamManager { status: TeamManagerStatus::Free, busy_for: 0, services: Vec::new(), under_team: Vec::new()}),
             Job::ServiceDirector => return Err("This function can't be used to create a ServiceDirector".to_string()),
             Job::TeamManager => return Err("This function can't be used to create a TeamManager".to_string()),
             Job::PurchasingManager => WorkerEnum::PurchasingManager(PurchasingManager { status: PurchasingManagerStatus::Free, busy_for: 0}),
@@ -164,15 +176,17 @@ impl Worker {
             category: categorry,
             id,
             salary: salalary,
+            service
             //affected: false,
         })
     }
     pub fn new_director(id: usize, service: JobService) -> Worker {
         let tmp = ServiceDirector {
-            service,
+            service: service.clone(),
             status: ServiceDirectorStatus::Free,
             busy_for: 0,
-            decisions: vec![ServiceDirectorDecision{decision: ServiceDirectorDecisionType::None, priority: 0, time: 0}]
+            decisions: vec![ServiceDirectorDecision{decision: ServiceDirectorDecisionType::None, priority: 0, time: 0}],
+            managers: Vec::new()
         };
         let tmp2 = WorkerEnum::ServiceDirector(tmp);
         Worker {
@@ -180,9 +194,16 @@ impl Worker {
             category: JobCategory::Director,
             id,
             salary: SERVICE_DIRECTOR_SALARY,
+            service
         }
     }
     pub fn new_manager(id:usize, job_managed: Job) -> Worker{
+        let service = match job_managed {
+            Job::ServiceDirector | Job::TeamManager => unreachable!(),
+            Job::PurchasingManager | Job::LogisticsAgent | Job::ProductionAgent | Job::QualityManager => JobService::Operations,
+            Job::HumanResources | Job::OfficeManager => JobService::General,
+            Job::Commercial  | Job::MarketingManager => JobService::Commercial,
+        };
         let tmp = TeamManager{job_managed, subteam: Vec::new(), status: TeamManagerStatus::Free, busy_for: 0};
         let tmp2 = WorkerEnum::TeamManager(tmp);
         Worker {
@@ -190,6 +211,7 @@ impl Worker {
             category: JobCategory::Executive,
             id,
             salary: TEAM_MANAGER_SALARY,
+            service
             //affected: false,
         }
     }

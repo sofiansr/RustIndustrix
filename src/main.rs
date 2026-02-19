@@ -268,11 +268,11 @@ fn main() -> Result<()> {
         profiles: <Vec<Profile>>::new(),
         workers: {
             vec![
-                Rc::new(RefCell::new(Worker::new(1, WorkerEnum::PurchasingManager(PurchasingManager{status: PurchasingManagerStatus::Free, busy_for: 0})))),
-                Rc::new(RefCell::new(Worker::new(2, WorkerEnum::LogisticsAgent(LogisticsAgent{status: LogisticsAgentStatus::Free, busy_for:0, storage: None})))),
-                Rc::new(RefCell::new(Worker::new(3, WorkerEnum::ProductionAgent(ProductionAgent{status: ProductionAgentStatus::Free, busy_for: 0})))),
-                Rc::new(RefCell::new(Worker::new(4, WorkerEnum::HumanResources(HumanResources{status: HumanResourcesStatus::Free, busy_for: 0})))),
-                Rc::new(RefCell::new(Worker::new(5, WorkerEnum::Commercial(Commercial{status: CommercialStatus::Free, busy_for: 0}))))
+                Rc::new(RefCell::new(Worker::new_new(1, Job::PurchasingManager).unwrap())),
+                Rc::new(RefCell::new(Worker::new_new(2, Job::LogisticsAgent).unwrap())),
+                Rc::new(RefCell::new(Worker::new_new(3, Job::ProductionAgent).unwrap())),
+                Rc::new(RefCell::new(Worker::new_new(4, Job::HumanResources).unwrap())),
+                Rc::new(RefCell::new(Worker::new_new(5, Job::Commercial).unwrap())),
             ]},
         storages:Vec::new(),
         customers: <Vec<Customer>>::new(),
@@ -745,6 +745,7 @@ fn main() -> Result<()> {
                             let mut failed = false;
                             let mut job_managed: Option<Job> = None;
                             let mut service_managed: Option<JobService> = None;
+                            let mut service_of_manager: Option<JobService> = None;
                             if let Some(string) = string_command {
                                 log::info!("User ran HireProfile {} Command", string);
                                 let str_lst:Vec<_> = string.split_whitespace().map(|s| s.to_string()).collect();
@@ -803,6 +804,13 @@ fn main() -> Result<()> {
                                             None
                                         }
                                     };
+                                    service_of_manager = match job_managed {
+                                        Some(Job::ServiceDirector) | Some(Job::TeamManager) => unreachable!(),
+                                        Some(Job::PurchasingManager) | Some(Job::LogisticsAgent) | Some(Job::ProductionAgent) | Some(Job::QualityManager) => Some(JobService::Operations),
+                                        Some(Job::HumanResources) | Some(Job::OfficeManager) => Some(JobService::General),
+                                        Some(Job::Commercial)  | Some(Job::MarketingManager) => Some(JobService::Commercial),
+                                        None => None,
+                                    };
                                 }
                                 else if is_sd {
                                     service_managed = match str_lst.get(1){
@@ -827,9 +835,17 @@ fn main() -> Result<()> {
                                     };
                                 }
                                 if let Some(job) = job{
-                                    if !is_tm && !is_sd && !exail.can_attribute_profile_to_manager(&job){
+                                    if !is_tm && !is_sd && !exail.can_attribute_profile_to_manager(&job) {
                                         red_error("Can't hire this Profile as there is no manager available");
                                         log::warn!("Can't hire the Profile as there is no manager available");
+                                        failed = true;
+                                    }
+                                    if is_tm && service_of_manager.is_some() && !exail.can_attribute_manager_to_service_director(&service_of_manager.unwrap()) {
+                                        // sneaky fix here : the unwrap will panic if user only asks "hp tm".
+                                        // however as Rust stops evaluating expressions in a "if" statement full of "&&", if one of the statement
+                                        // is false, the panic is avoided
+                                        red_error("Can't hire this Profile as there is no ServiceDirector available for this manager");
+                                        log::warn!("Can't hire the Profile as there is no ServiceDirector available");
                                     }
                                     else if !failed {
                                         let check = exail.get_profile(&job);

@@ -359,26 +359,29 @@ impl Company {
         }
         for worker in &to_hire_lst{
             let test = self.attribute_worker_to_office(worker.clone());
-            match test{
+            match test {
                 Ok(_) => {
-                    if let Err(err) = self.attribute_worker_to_manager(worker.clone()) {
-                        if (Job::TeamManager != worker.borrow().job) && (Job::ServiceDirector != worker.borrow().job){
+                    if Job::TeamManager == worker.borrow().job {
+                        if let Err(err) = self.attribute_manager_to_service_director(worker.clone()) {
                             println!("{}", err);
                         }
                     }
-                    else{
-                        self.monthly_costs += worker.borrow().salary;
-                        // removing that profile from Company list
-                        let mut indexx = 0;
-                        for (index, profile) in self.profiles.iter().enumerate(){
-                            if profile.potential_job == worker.borrow().job && *profile.hired_in_progress.borrow(){
-                                indexx = index+1;
-                                break;
-                            }
+                    else if (Job::TeamManager != worker.borrow().job) && (Job::ServiceDirector != worker.borrow().job){
+                        if let Err(err) = self.attribute_worker_to_manager(worker.clone()) {
+                            println!("{}", err);
                         }
-                        if indexx != 0{
-                            self.profiles.remove(indexx-1);
+                    }
+                    self.monthly_costs += worker.borrow().salary;
+                    // removing that profile from Company list
+                    let mut indexx = 0;
+                    for (index, profile) in self.profiles.iter().enumerate(){
+                        if profile.potential_job == worker.borrow().job && *profile.hired_in_progress.borrow(){
+                            indexx = index+1;
+                            break;
                         }
+                    }
+                    if indexx != 0{
+                        self.profiles.remove(indexx-1);
                     }
                 }
                 Err(err) => {
@@ -791,7 +794,7 @@ impl Company {
         for worker in &self.workers {
             let mut worker_ref = worker.borrow_mut();
             if let WorkerEnum::TeamManager(tm) = &mut worker_ref.job {
-                if tm.job_managed == new_worker.borrow().job && tm.subteam.len() <= 5 {
+                if tm.job_managed == new_worker.borrow().job && tm.subteam.len() < 4 {
                     tm.add_in_subteam(new_worker.clone());
                     return Ok(());
                 }
@@ -803,7 +806,30 @@ impl Company {
         for worker in &self.workers {
             let mut worker_ref = worker.borrow_mut();
             if let WorkerEnum::TeamManager(tm) = &mut worker_ref.job {
-                if tm.job_managed == *job && tm.subteam.len() <= 5 {
+                if tm.job_managed == *job && tm.subteam.len() < 4 {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+    pub fn attribute_manager_to_service_director(&self, new_worker: Rc<RefCell<Worker>>) -> Result<(), String> {
+        for worker in &self.workers {
+            let mut worker_ref = worker.borrow_mut();
+            if let WorkerEnum::ServiceDirector(sd) = &mut worker_ref.job {
+                if new_worker.borrow().service == sd.service && sd.managers.len() <= 5 {
+                    sd.add_in_subteam(new_worker.clone());
+                    return Ok(());
+                }
+            }
+        }
+        Err("All ServiceDirectors subteams are full for this manager, or there is no ServiceDirector of this JobService".to_string())
+    }
+    pub fn can_attribute_manager_to_service_director(&self, service: &JobService) -> bool {
+        for worker in &self.workers {
+            let mut worker_ref = worker.borrow_mut();
+            if let WorkerEnum::ServiceDirector(sd) = &mut worker_ref.job {
+                if sd.service == *service && sd.managers.len() <= 5 {
                     return true;
                 }
             }
