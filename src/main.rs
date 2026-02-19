@@ -48,19 +48,9 @@ fn green_message_log(message: &str){
     log::info!("{}", message);
 }
 
-
-
-fn main() -> Result<()> {
-    init_logger("game.log");
-    log::info!("RustIndustrix started");
-
-    // ---------------------------------------------------------------------------------------
-    // GAME START CONDITIONS
-    let mut no_profit_months_counter = 0; // gamerule : game lost if no profit since 36 months
-    let mut old_money = INITIAL_MONEY as isize;  // var needed for that gamerule
-    let mut automatic_gamemode = false;
+fn manual_gamemode_game_start() -> Company {
     let mut exail = Company {
-        money: INITIAL_MONEY as isize,
+        money: MANUAL_GAMEMODE_INITIAL_MONEY as isize,
         monthly_costs: (OFFICE_MENSUAL_COST+WORKSHOP_MENSUAL_COST+STORAGE_MENSUAL_COST
                         + PURCHASING_MANAGER_SALARY+LOGISTICS_AGENT_SALARY+PRODUCTION_AGENT_SALARY+HUMAN_RESOURCES_SALARY+COMMERCIAL_SALARY),
         buildings: {
@@ -102,6 +92,80 @@ fn main() -> Result<()> {
     exail.storages.push(storage.clone());
     exail.workers[1] = worker_al;
     storage.borrow_mut().is_assigned = true;
+    exail
+}
+fn automatic_gamemode_game_start() -> Company {
+    let mut exail = Company {
+        money: AUTOMATIC_GAMEMODE_INITIAL_MONEY as isize,
+        monthly_costs: (OFFICE_MENSUAL_COST+WORKSHOP_MENSUAL_COST+STORAGE_MENSUAL_COST
+                        + PURCHASING_MANAGER_SALARY+LOGISTICS_AGENT_SALARY+PRODUCTION_AGENT_SALARY+HUMAN_RESOURCES_SALARY+COMMERCIAL_SALARY
+                        + 5*TEAM_MANAGER_SALARY + 3*SERVICE_DIRECTOR_SALARY),
+        buildings: {
+            vec![
+                // Office::new(office, is_furnished, workers, space_per_worker, material_per_worker, mensual_space_cost, mensual_cost, one_shot_cost)
+                Building::new(BuildingCategory::Office, true, Vec::new(), OFFICE_SPACE_PER_WORKER+OPENSPACE_SPACE_PER_WORKER, OFFICE_MATERIAL_PER_WORKER+OPENSPACE_MATERIAL_PER_WORKER, 1, OFFICE_MENSUAL_COST, OFFICE_ONESHOT_COST),
+                Building::new(BuildingCategory::Workshop, true, Vec::new(), WORKSHOP_SPACE_PER_WORKER, WORKSHOP_MATERIAL_PER_WORKER, 1, WORKSHOP_MENSUAL_COST, WORKSHOP_ONESHOT_COST),
+                Building::new(BuildingCategory::Storage(None), true, Vec::new(), 200, 100, 1, STORAGE_MENSUAL_COST, STORAGE_ONESHOT_COST)
+            ]
+        },
+        profiles: <Vec<Profile>>::new(),
+        workers: {
+            vec![
+                Rc::new(RefCell::new(Worker::new_new(1, Job::PurchasingManager).unwrap())),
+                Rc::new(RefCell::new(Worker::new_new(2, Job::LogisticsAgent).unwrap())),
+                Rc::new(RefCell::new(Worker::new_new(3, Job::ProductionAgent).unwrap())),
+                Rc::new(RefCell::new(Worker::new_new(4, Job::HumanResources).unwrap())),
+                Rc::new(RefCell::new(Worker::new_new(5, Job::Commercial).unwrap())),
+                // --
+                Rc::new(RefCell::new(Worker::new_manager(6, Job::PurchasingManager))),
+                Rc::new(RefCell::new(Worker::new_manager(7, Job::LogisticsAgent))),
+                Rc::new(RefCell::new(Worker::new_manager(8, Job::ProductionAgent))),
+                Rc::new(RefCell::new(Worker::new_manager(9, Job::HumanResources))),
+                Rc::new(RefCell::new(Worker::new_manager(10, Job::Commercial))),
+                // --
+                Rc::new(RefCell::new(Worker::new_director(11, JobService::Operations))),
+                Rc::new(RefCell::new(Worker::new_director(12, JobService::Commercial))),
+                Rc::new(RefCell::new(Worker::new_director(13, JobService::General))),
+                
+            ]},
+        storages:Vec::new(),
+        customers: <Vec<Customer>>::new(),
+        suppliers: RefCell::new(Vec::new()),
+        months_passed: 0,
+    };
+    // --
+    exail.buildings[0].workers.push(exail.workers[0].clone());
+    exail.buildings[2].workers.push(exail.workers[1].clone());
+    exail.buildings[1].workers.push(exail.workers[2].clone());
+    for i in 3..13 {
+        exail.buildings[0].workers.push(exail.workers[i].clone());
+    }
+    //--
+    // we connect the same storage to the Company's Building list, then to the Company's Storage list, then to the LogisticsAgent
+    let storage = Rc::new(RefCell::new(Storage{storage_left: STORAGE_MAXIMUM_SPACE, products: 0, components: 0, is_assigned: false}));
+    let bc = BuildingCategory::Storage(Some(storage.clone()));
+    let al = LogisticsAgent{status: LogisticsAgentStatus::Free, busy_for:0, storage: Some(storage.clone())};
+    let worker_al = Rc::new(RefCell::new(Worker::new(465, WorkerEnum::LogisticsAgent(al))));
+    exail.buildings[2].workers.push(worker_al.clone());
+    exail.buildings[2].category = bc;
+    exail.storages.push(storage.clone());
+    exail.workers[1] = worker_al;
+    storage.borrow_mut().is_assigned = true;
+    exail
+}
+
+
+
+fn main() -> Result<()> {
+    init_logger("game.log");
+    log::info!("RustIndustrix started");
+
+    // ---------------------------------------------------------------------------------------
+    // GAME START CONDITIONS
+    let mut no_profit_months_counter = 0; // gamerule : game lost if no profit since 36 months
+    let mut old_money = MANUAL_GAMEMODE_INITIAL_MONEY as isize;  // var needed for that gamerule
+    let mut automatic_gamemode = false;
+    let mut exail = manual_gamemode_game_start();
 
     log::info!("Game initialized");
 
@@ -127,6 +191,8 @@ fn main() -> Result<()> {
             no_profit_months_counter = 0;
         }
         old_money = exail.money;
+        println!("Enter 1 for the manual mode");
+        println!("Enter 2 for the automatic mode");
         let readline = rl.readline(">> ");
         match readline {
             Ok(line) => {
@@ -134,8 +200,9 @@ fn main() -> Result<()> {
                     println!("Enter 1 for the manual mode");
                     println!("Enter 2 for the automatic mode");
                     let x: usize = line.parse().expect("Try again");
-                    if x==2{
+                    if x==2 {
                         automatic_gamemode = true;
+                        old_money = AUTOMATIC_GAMEMODE_INITIAL_MONEY as isize;
                     }
                     break;
                 }

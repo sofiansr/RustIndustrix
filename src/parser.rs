@@ -259,6 +259,7 @@ pub fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
                 Ok(MyCommand::NextMonth)
             }
             "exit" | "q" => Ok(MyCommand::Exit),
+            //"1" | "2" => {Ok(MyCommand)},
             _ => {
                 log::warn!("{} is an unknown Command", cmd);
                 Err("Not a command".to_string()) // reached

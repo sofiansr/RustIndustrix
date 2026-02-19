@@ -22,7 +22,8 @@ pub struct Company {
 
 // Company CONSTS ------------------------------------------------------
 // INITIAL GAME START
-pub const INITIAL_MONEY: usize = 20000;
+pub const MANUAL_GAMEMODE_INITIAL_MONEY: usize = 20000;
+pub const AUTOMATIC_GAMEMODE_INITIAL_MONEY: usize = 50000;
 
 
 
