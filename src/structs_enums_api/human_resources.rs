@@ -15,7 +15,9 @@ pub struct HumanResources {
 pub enum HumanResourcesStatus{
     Free,
     ProspectProfiles(Vec<Job>),
-    HireProfile(Job)
+    HireProfile(Job, Option<Job>, Option<JobService>)
+    // Second arg is used if a TeamManager is hired, to store the Job that they'll manage
+    // Third arg is used if a ServiceDirector is hired, to store the JobService that they'll manage
 }
 
 #[derive(Debug, Clone)]
@@ -34,21 +36,9 @@ pub const HUMAN_RESOURCES_MAX_PROFILES: usize = 3;
 
 // API ------------------------------------------------------
 impl HumanResources {
-    // fn prospect(job)
-    // not none but a jobtype (commercial, etc...)
-    // not necessarily the same jobtypes (3 different jobtype for example)
-    
-    #[cfg(false)]
-    pub fn prospect(&self, profiles: Vec<WorkerEnum>) -> Result<Vec<Profile>, String> {
-        if profiles.len() > HUMAN_RESOURCES_MAX_PROFILES || profiles.len() == 0 {
-            return Err("too much or not enough profiles".to_string());
-        }
-        let mut lst: Vec<Profile> = Vec::new();
-        for element in profiles {
-              lst.push(Profile{potential_job: element, affected: false});
-        }
-        Ok(lst)
-    }
+    /// fn prospect(job)
+    /// not none but a jobtype (commercial, etc...)
+    /// not necessarily the same jobtypes (3 different jobtype for example)
     pub fn prospect_new(&self, profiles: Vec<Job>) -> Result<Vec<Profile>, String> {
         if profiles.len() > HUMAN_RESOURCES_MAX_PROFILES || profiles.is_empty() {
             return Err("too much or not enough profiles".to_string());
@@ -158,8 +148,18 @@ impl HumanResources {
 
 
 
-    pub fn hire_new(&self, profile: &Job) -> Result<Worker, String> {
-        Ok(Worker::new_new(999, profile.clone()))
+    pub fn hire_new(&self, profile: &Job, job_managed: &Option<Job>, service_managed: &Option<JobService>) -> Result<Worker, String> {
+        if job_managed.is_some() {
+            return Ok(Worker::new_manager(213, job_managed.clone().unwrap()));
+        }
+        else if service_managed.is_some() {
+            return Ok(Worker::_new_director(213, Vec::new()));
+        }
+        let result = Worker::new_new(999, profile.clone());
+        match result{
+            Ok(worker) => Ok(worker),
+            Err(err) => Err(err)
+        }
     }
 }
 
@@ -193,6 +193,24 @@ impl PartialEq<WorkerEnum> for Job {
             (Job::OfficeManager, WorkerEnum::OfficeManager(_)) => true,
             (Job::Commercial, WorkerEnum::Commercial(_)) => true,
             (Job::MarketingManager, WorkerEnum::MarketingManager(_)) => true,
+            _ => false,
+        }
+    }
+}
+
+impl PartialEq<Job> for Job {
+    fn eq(&self, other: &Job) -> bool {
+        match (self, other) {
+            (Job::ServiceDirector, Job::ServiceDirector) => true,
+            (Job::TeamManager, Job::TeamManager) => true,
+            (Job::PurchasingManager, Job::PurchasingManager) => true,
+            (Job::LogisticsAgent, Job::LogisticsAgent) => true,
+            (Job::ProductionAgent, Job::ProductionAgent) => true,
+            (Job::QualityManager, Job::QualityManager) => true,
+            (Job::HumanResources, Job::HumanResources) => true,
+            (Job::OfficeManager, Job::OfficeManager) => true,
+            (Job::Commercial, Job::Commercial) => true,
+            (Job::MarketingManager, Job::MarketingManager) => true,
             _ => false,
         }
     }

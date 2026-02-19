@@ -86,6 +86,7 @@ pub fn help() -> String {
             Time : 3 months
             May fail if : The specified <Job> Profile does not exist
                           The specified <Job> Profile is misspelled
+                          You tried to hire a manager that manages a manager
                           No adequate <BuildingCategory> was available to host that Worker
 
         NextMonth (n | nm)

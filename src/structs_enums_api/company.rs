@@ -192,8 +192,8 @@ impl Company {
                                             Err(err) => println!("{}", err)
                                         }
                                     }
-                                    HumanResourcesStatus::HireProfile(profile) =>{
-                                        let worker = hr.hire_new(profile);
+                                    HumanResourcesStatus::HireProfile(profile, job_managed, service_managed) =>{
+                                        let worker = hr.hire_new(profile, job_managed, service_managed);
                                         match worker{
                                             Ok(worker) =>{
                                                 green_message_log(&format!("A Human Resources just finished hiring a {} Profile and is now free", profile));
@@ -361,18 +361,25 @@ impl Company {
             let test = self.attribute_worker_to_office(worker.clone());
             match test{
                 Ok(_) => {
-                    self.monthly_costs += worker.borrow().salary;
-                    // removing that profile from Company list
-                    let mut indexx = 0;
-                    for (index, profile) in self.profiles.iter().enumerate(){
-                        if profile.potential_job == worker.borrow().job && *profile.hired_in_progress.borrow(){
-                            indexx = index+1;
-                            break;
+                    if let Err(err) = self.attribute_worker_to_manager(worker.clone()) {
+                        if (Job::TeamManager != worker.borrow().job) && (Job::ServiceDirector != worker.borrow().job){
+                            println!("{}", err);
                         }
                     }
-                    if indexx != 0{
-                        self.profiles.remove(indexx-1);
-                    }                    
+                    else{
+                        self.monthly_costs += worker.borrow().salary;
+                        // removing that profile from Company list
+                        let mut indexx = 0;
+                        for (index, profile) in self.profiles.iter().enumerate(){
+                            if profile.potential_job == worker.borrow().job && *profile.hired_in_progress.borrow(){
+                                indexx = index+1;
+                                break;
+                            }
+                        }
+                        if indexx != 0{
+                            self.profiles.remove(indexx-1);
+                        }
+                    }
                 }
                 Err(err) => {
                     println!("{}", err);
@@ -780,6 +787,29 @@ impl Company {
         }
         None
     }
+    pub fn attribute_worker_to_manager(&self, new_worker: Rc<RefCell<Worker>>) -> Result<(), String> {
+        for worker in &self.workers {
+            let mut worker_ref = worker.borrow_mut();
+            if let WorkerEnum::TeamManager(tm) = &mut worker_ref.job {
+                if tm.job_managed == new_worker.borrow().job && tm.subteam.len() <= 5 {
+                    tm.add_in_subteam(new_worker.clone());
+                    return Ok(());
+                }
+            }
+        }
+        Err("All managers subteams are full for this worker, or there is no manager of this Job".to_string())
+    }
+    pub fn can_attribute_profile_to_manager(&self, job: &Job) -> bool {
+        for worker in &self.workers {
+            let mut worker_ref = worker.borrow_mut();
+            if let WorkerEnum::TeamManager(tm) = &mut worker_ref.job {
+                if tm.job_managed == *job && tm.subteam.len() <= 5 {
+                    return true;
+                }
+            }
+        }
+        false
+    }
     pub fn attribute_worker_to_office(&mut self, worker: Rc<RefCell<Worker>>) -> Result<(), String>{
         for building in &mut self.buildings {
             match &worker.borrow().job {
@@ -876,7 +906,7 @@ impl Company {
         }
         Err("No suitable building available".to_string())
     }
-    pub fn can_attribute_profile_to_office(&self, profile: Job) -> bool{
+    pub fn can_attribute_profile_to_office(&self, profile: &Job) -> bool{
         for building in &self.buildings {
             match &profile {
                 Job::ServiceDirector | Job::TeamManager | Job::PurchasingManager
@@ -1103,103 +1133,7 @@ impl fmt::Display for Company {
         for worker in all_workers_ordered_lst{
             println!("{}", format!("{}", worker.borrow()).magenta());
         }        
-        /*
-        let mut total_service_directors = 0;
-        let mut total_free_service_directors = 0;
-        let mut total_team_managers = 0;
-        let mut total_free_team_managers = 0;
-        let mut total_purchasing_managers = 0;
-        let mut total_free_purchasing_managers = 0;
-        let mut total_logistics_agents = 0;
-        let mut total_free_logistics_agents = 0;
-        let mut total_production_agents = 0;
-        let mut total_free_production_agents = 0;
-        let mut total_quality_managers = 0;
-        let mut total_free_quality_managers = 0;
-        let mut total_human_resources = 0;
-        let mut total_free_human_resources = 0;
-        let mut total_office_managers = 0;
-        let mut total_free_office_managers = 0;
-        let mut total_commercials = 0;
-        let mut total_free_commercials = 0;
-        let mut total_marketing_managers = 0;
-        let mut total_free_marketing_managers = 0;
-        for worker in &self.workers {
-            match &worker.borrow().job {
-                WorkerEnum::ServiceDirector(sd) => {
-                    total_service_directors += 1;
-                    if std::mem::discriminant(&sd.status) == std::mem::discriminant(&ServiceDirectorStatus::Free) {
-                        total_free_service_directors += 1;
-                    }
-                }
-                WorkerEnum::TeamManager(tm) => {
-                    total_team_managers += 1;
-                    if std::mem::discriminant(&tm.status) == std::mem::discriminant(&TeamManagerStatus::Free) {
-                        total_free_team_managers += 1;
-                    }
-                }
-                WorkerEnum::PurchasingManager(pm) => {
-                    total_purchasing_managers += 1;
-                    if std::mem::discriminant(&pm.status) == std::mem::discriminant(&PurchasingManagerStatus::Free) {
-                        total_free_purchasing_managers += 1;
-                    }
-                }
-                WorkerEnum::LogisticsAgent(la) => {
-                    total_logistics_agents += 1;
-                    if std::mem::discriminant(&la.status) == std::mem::discriminant(&LogisticsAgentStatus::Free) {
-                        total_free_logistics_agents += 1;
-                    }
-                }
-                WorkerEnum::ProductionAgent(pa) => {
-                    total_production_agents += 1;
-                    if std::mem::discriminant(&pa.status) == std::mem::discriminant(&ProductionAgentStatus::Free) {
-                        total_free_production_agents += 1;
-                    }
-                }
-                WorkerEnum::QualityManager(qm) => {
-                    total_quality_managers += 1;
-                    if std::mem::discriminant(&qm.status) == std::mem::discriminant(&QualityManagerStatus::Free) {
-                        total_free_quality_managers += 1;
-                    }
-                }
-                WorkerEnum::HumanResources(hr) => {
-                    total_human_resources += 1;
-                    if std::mem::discriminant(&hr.status) == std::mem::discriminant(&HumanResourcesStatus::Free) {
-                        total_free_human_resources += 1;
-                    }
-                }
-                WorkerEnum::OfficeManager(om) => {
-                    total_office_managers += 1;
-                    if std::mem::discriminant(&om.status) == std::mem::discriminant(&OfficeManagerStatus::Free) {
-                        total_free_office_managers += 1;
-                    }
-                }
-                WorkerEnum::Commercial(c) => {
-                    total_commercials += 1;
-                    if std::mem::discriminant(&c.status) == std::mem::discriminant(&CommercialStatus::Free) {
-                        total_free_commercials += 1;
-                    }
-                }
-                WorkerEnum::MarketingManager(mm) => {
-                    total_marketing_managers += 1;
-                    if std::mem::discriminant(&mm.status) == std::mem::discriminant(&MarketingManagerStatus::Free) {
-                        total_free_marketing_managers += 1;
-                    }
-                }
-            };
-        }
-        println!("{}", format!("{} * ServiceDirector     {} free", total_service_directors, total_free_service_directors).magenta());
-        println!("{}", format!("{} * TeamManager         {} free", total_team_managers, total_free_team_managers).magenta());
-        println!("{}", format!("{} * PurchasingManager   {} free", total_purchasing_managers, total_free_purchasing_managers).magenta());
-        println!("{}", format!("{} * LogisticsAgent      {} free", total_logistics_agents, total_free_logistics_agents).magenta());
-        println!("{}", format!("{} * ProductionAgent     {} free", total_production_agents, total_free_production_agents).magenta());
-        println!("{}", format!("{} * QualityManager      {} free", total_quality_managers, total_free_quality_managers).magenta());
-        println!("{}", format!("{} * HumanResources      {} free", total_human_resources, total_free_human_resources).magenta());
-        println!("{}", format!("{} * OfficeManager       {} free", total_office_managers, total_free_office_managers).magenta());
-        println!("{}", format!("{} * Commercial          {} free", total_commercials, total_free_commercials).magenta());
-        println!("{}", format!("{} * MarketingManager    {} free", total_marketing_managers, total_free_marketing_managers).magenta());
-        */
-
+        
         let mut total_suppliers_free = 0;
         let mut total_components_available = 0;
         for supplier in &*self.suppliers.borrow(){

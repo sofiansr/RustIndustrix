@@ -176,8 +176,8 @@ fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
                         let option_one   = get(1);      // at least one job provided
                         let option_two   = get(2);      // 2 jobs, if not then ""
                         let option_three = get(3);      // 3, if not then ""
-                        let option_four = get(4);       // quick check to see if user provided more than 3
-                        if !option_four.is_empty() {                 // ""
+                        let option_four = get(4);       // quick check to see if user provided more than 3 args
+                        if !option_four.is_empty() {          // ""
                             log::warn!("User provided more than 3 Profiles or no Profile at all");
                             return Err("Please give 3 profiles".to_string());
                         }
@@ -193,13 +193,19 @@ fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
             "hireprofile" | "hp" => {
                 match option{
                     Some(_) => Ok(MyCommand::HireProfile(Some({
-                        let options = if let Token::Value(val) = &tokens[1] {
-                            val
-                        }
-                        else{
-                            ""
+                        let get = |i| match tokens.get(i) {
+                            Some(Token::Value(val)) => val,
+                            _ => "",
                         };
-                        options.to_string()
+                        let option_one   = get(1);      // one Job provided
+                        let option_two   = get(2);      // one TeamManager/ServiceDirector, so another Job/JobService provided
+                        let option_three = get(3);      // quick check to see if user provided more than 3 args
+                        if !option_three.is_empty() {         // ""
+                            log::warn!("User gave more than 2 arguments or no arguments at all in the HireProfile Command call");
+                            return Err("Please give 1 Job".to_string());    // a preciser
+                        }
+                        let full_str = format!("{} {} {}", option_one, option_two, option_three);
+                        full_str
                     }))),
                     None =>{
                         Err("Please give a profile to hire".to_string())
@@ -209,7 +215,7 @@ fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
             "nextmonth" | "n" | "nm" =>{
                 Ok(MyCommand::NextMonth)
             }
-            "exit" => Ok(MyCommand::Exit),
+            "exit" | "q" => Ok(MyCommand::Exit),
             _ => {
                 log::warn!("{} is an unknown Command", cmd);
                 Err("Not a command".to_string()) // reached
@@ -734,11 +740,23 @@ fn main() -> Result<()> {
                             }
                         }
                         MyCommand::HireProfile(string_command) =>{
+                            let mut is_tm = false;
+                            let mut is_sd = false;
+                            let mut failed = false;
+                            let mut job_managed: Option<Job> = None;
+                            let mut service_managed: Option<JobService> = None;
                             if let Some(string) = string_command {
                                 log::info!("User ran HireProfile {} Command", string);
-                                let job: Option<Job> = match string.to_lowercase().as_str(){
-                                    "teammanager" | "tm" => Some(Job::TeamManager),
-                                    "servicedirector" | "sd" => Some(Job::ServiceDirector),
+                                let str_lst:Vec<_> = string.split_whitespace().map(|s| s.to_string()).collect();
+                                let job: Option<Job> = match str_lst[0].to_lowercase().as_str() {
+                                    "teammanager" | "tm" => {
+                                        is_tm = true;
+                                        Some(Job::TeamManager)
+                                    },
+                                    "servicedirector" | "sd" => {
+                                        is_sd = true;
+                                        Some(Job::ServiceDirector)
+                                    },
                                     "purchasingmanager"| "pm"  => Some(Job::PurchasingManager),
                                     "logisticsagent" | "la" => Some(Job::LogisticsAgent),
                                     "productionagent" | "pa" => Some(Job::ProductionAgent),
@@ -750,41 +768,102 @@ fn main() -> Result<()> {
                                     _ => {
                                         red_error("One of the job provided is invalid");
                                         log::warn!("User provided an invalid Job for HireProfile Command");
+                                        failed = true;
                                         None
                                     }
                                 };
+                                if is_tm{
+                                    job_managed = match str_lst.get(1) {
+                                        Some(s) => match s.to_lowercase().as_str() {
+                                            "purchasingmanager"| "pm"  => Some(Job::PurchasingManager),
+                                            "logisticsagent" | "la" => Some(Job::LogisticsAgent),
+                                            "productionagent" | "pa" => Some(Job::ProductionAgent),
+                                            "qualitymanager" | "qm" => Some(Job::QualityManager),
+                                            "humanresources" | "hr" => Some(Job::HumanResources),
+                                            "officemanager" | "om" => Some(Job::OfficeManager),
+                                            "commercial" | "c" => Some(Job::Commercial),
+                                            "marketingmanager" | "mm" => Some(Job::MarketingManager),
+                                            "teammanager" | "tm" => {
+                                                red_error("You can't hire a manager who manages managers");     // ¯\_(ツ)_/¯
+                                                log::warn!("User tried to hire a manager that manages a manager: invalid Job for HireProfile Command");
+                                                failed = true;
+                                                None
+                                            }
+                                            _ => {
+                                                red_error("One of the job provided is invalid");
+                                                log::warn!("User provided an invalid Job for HireProfile Command");
+                                                failed = true;
+                                                None
+                                            }
+                                        },
+                                        None => {
+                                            red_error("Please provide a Job for the TeamManager to manage");
+                                            log::warn!("User didn't provided a Job while hiring a TeamManager for HireProfile Command");
+                                            failed = true;
+                                            None
+                                        }
+                                    };
+                                }
+                                else if is_sd {
+                                    service_managed = match str_lst.get(1){
+                                        Some(s) => match s.to_lowercase().as_str() {
+                                            "versatile" | "v" => Some(JobService::Versatile),
+                                            "operations" | "o" => Some(JobService::Operations),
+                                            "general" | "g" => Some(JobService::General),
+                                            "commercial" | "c" => Some(JobService::Commercial),
+                                            _ => {
+                                                red_error("One of the JobService provided is invalid");
+                                                log::warn!("User provided an invalid JobService for HireProfile Command");
+                                                failed = true;
+                                                None
+                                            }
+                                        }
+                                        None => {
+                                            red_error("Please provide a JobService for the ServiceDirector to manage");
+                                            log::warn!("User didn't provided a JobService while hiring a ServiceDirector for HireProfile Command");
+                                            failed = true;
+                                            None
+                                        }
+                                    };
+                                }
                                 if let Some(job) = job{
-                                    let check = exail.get_profile(&job);
-                                    if exail.can_attribute_profile_to_office(job){
-                                        let worker = exail.get_human_resources();
-                                        match worker {
-                                            Some(worker) => {
-                                                let mut w = worker.borrow_mut();
-                                                if let WorkerEnum::HumanResources(hr) = &mut w.job {
-                                                    match check{
-                                                        Some(profile_tuple) =>{
-                                                            *profile_tuple.0.hired_in_progress.borrow_mut() = true;
-                                                            hr.status = HumanResourcesStatus::HireProfile(profile_tuple.0.potential_job.clone());
-                                                            hr.busy_for = HUMAN_RESOURCES_HIRE_TIME;
-                                                            green_message_log(&format!("A Human Resources is now hiring a {} for {} months", profile_tuple.0.potential_job, HUMAN_RESOURCES_HIRE_TIME));
-                                                            let _ = rl.add_history_entry(line.as_str());
-                                                        }
-                                                        None => {
-                                                            red_error("This profile's Job is not in the Company's Profile list");
-                                                            log::warn!("User provided a Job that is not in the Company's Profile list for HireProfile Command");
+                                    if !is_tm && !is_sd && !exail.can_attribute_profile_to_manager(&job){
+                                        red_error("Can't hire this Profile as there is no manager available");
+                                        log::warn!("Can't hire the Profile as there is no manager available");
+                                    }
+                                    else if !failed {
+                                        let check = exail.get_profile(&job);
+                                        if exail.can_attribute_profile_to_office(&job) {
+                                            let worker = exail.get_human_resources();
+                                            match worker {
+                                                Some(worker) => {
+                                                    let mut w = worker.borrow_mut();
+                                                    if let WorkerEnum::HumanResources(hr) = &mut w.job {
+                                                        match check{
+                                                            Some(profile_tuple) =>{
+                                                                *profile_tuple.0.hired_in_progress.borrow_mut() = true;
+                                                                hr.status = HumanResourcesStatus::HireProfile(profile_tuple.0.potential_job.clone(), job_managed, service_managed);
+                                                                hr.busy_for = HUMAN_RESOURCES_HIRE_TIME;
+                                                                green_message_log(&format!("A Human Resources is now hiring a {} for {} months", profile_tuple.0.potential_job, HUMAN_RESOURCES_HIRE_TIME));
+                                                                let _ = rl.add_history_entry(line.as_str());   
+                                                            }
+                                                            None => {
+                                                                red_error("This profile's Job is not in the Company's Profile list");
+                                                                log::warn!("User provided a Job that is not in the Company's Profile list for HireProfile Command");
+                                                            }
                                                         }
                                                     }
                                                 }
-                                            }
-                                            None => {
-                                                red_error("No HumanResources available");
-                                                log::warn!("No HumanResources available for HireProfile Command");
+                                                None => {
+                                                    red_error("No HumanResources available");
+                                                    log::warn!("No HumanResources available for HireProfile Command");
+                                                }
                                             }
                                         }
-                                    }
-                                    else{
-                                        red_error("Can't hire this Profile as there is no adequate Office available");
-                                        log::warn!("Can't hire the Profile as there is no adequate Office available");
+                                        else{
+                                            red_error("Can't hire this Profile as there is no adequate Office available");
+                                            log::warn!("Can't hire the Profile as there is no adequate Office available");
+                                        }
                                     }
                                 }
                             }

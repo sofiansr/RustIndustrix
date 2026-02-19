@@ -127,7 +127,7 @@ impl Worker {
             //affected: false,
         }
     }
-    pub fn new_new(id: usize, metier: Job) -> Worker {
+    pub fn new_new(id: usize, metier: Job) -> Result<Worker, String> {
         let salalary = match metier {
             Job::ServiceDirector => SERVICE_DIRECTOR_SALARY,
             Job::TeamManager => TEAM_MANAGER_SALARY,
@@ -148,7 +148,8 @@ impl Worker {
         };
         let new = match metier{
             Job::ServiceDirector => WorkerEnum::ServiceDirector(ServiceDirector { status: ServiceDirectorStatus::Free, busy_for: 0, services: Vec::new() }),
-            Job::TeamManager => WorkerEnum::TeamManager(TeamManager { status: TeamManagerStatus::Free, busy_for: 0, services: Vec::new(), under_team: Vec::new()}),
+            // Job::TeamManager => WorkerEnum::TeamManager(TeamManager { status: TeamManagerStatus::Free, busy_for: 0, services: Vec::new(), under_team: Vec::new()}),
+            Job::TeamManager => return Err("A team manager can't be created with this function".to_string()),
             Job::PurchasingManager => WorkerEnum::PurchasingManager(PurchasingManager { status: PurchasingManagerStatus::Free, busy_for: 0}),
             Job::LogisticsAgent => WorkerEnum::LogisticsAgent(LogisticsAgent { status: LogisticsAgentStatus::Free, busy_for: 0, storage:None}),
             Job::ProductionAgent => WorkerEnum::ProductionAgent(ProductionAgent { status: ProductionAgentStatus::Free, busy_for: 0}),
@@ -158,13 +159,13 @@ impl Worker {
             Job::Commercial => WorkerEnum::Commercial(Commercial { status: CommercialStatus::Free, busy_for: 0}),
             Job::MarketingManager => WorkerEnum::MarketingManager(MarketingManager { status: MarketingManagerStatus::Free, busy_for: 0}),
         };
-        Worker {
+        Ok(Worker {
             job: new,
             category: categorry,
             id,
             salary: salalary,
             //affected: false,
-        }
+        })
     }
     pub fn _new_director(id: usize, services: Vec<JobService>) -> Worker {
         let tmp = ServiceDirector {
@@ -181,8 +182,8 @@ impl Worker {
             //affected: false,
         }
     }
-    pub fn _new_manager(id:usize, services:Vec<JobService>, under_team:Vec<WorkerEnum>) -> Worker{
-        let tmp = TeamManager{services, under_team, status: TeamManagerStatus::Free, busy_for: 0};
+    pub fn new_manager(id:usize, job_managed: Job) -> Worker{
+        let tmp = TeamManager{job_managed, subteam: Vec::new(), status: TeamManagerStatus::Free, busy_for: 0};
         let tmp2 = WorkerEnum::TeamManager(tmp);
         Worker {
             job: tmp2,
@@ -260,8 +261,8 @@ impl fmt::Display for Worker {
             WorkerEnum::ServiceDirector(_) => {
                 let _ = write!(f, "ServiceDirector : Free");
             },
-            WorkerEnum::TeamManager(_) =>  {
-                let _ = write!(f, "TeamManager : Free");
+            WorkerEnum::TeamManager(tm) =>  {
+                let _ = write!(f, "TeamManager of {} : Free", tm.job_managed);
             },
             WorkerEnum::PurchasingManager(pm) =>  {
                 if let PurchasingManagerStatus::ProspectSupplier = pm.status{
@@ -296,8 +297,13 @@ impl fmt::Display for Worker {
                     }
                     let _ = write!(f, "{} months left", hm.busy_for);
                 }
-                else if let HumanResourcesStatus::HireProfile(profiles) = &hm.status{
-                    let _ = write!(f, "HumanResources : Hiring {} Profile, {} months left", profiles, hm.busy_for);
+                else if let HumanResourcesStatus::HireProfile(profiles, job_managed, service_managed) = &hm.status{
+                    if let Some(job_managed) = job_managed {
+                        let _ = write!(f, "HumanResources : Hiring a {} that will manage {}, {} months left", profiles, job_managed, hm.busy_for);
+                    }
+                    else{
+                        let _ = write!(f, "HumanResources : Hiring {} Profile, {} months left", profiles, hm.busy_for);
+                    }
                 }
                 else{
                     let _ = write!(f, "HumanResources : Free");
@@ -333,120 +339,23 @@ impl fmt::Display for Worker {
             }
         }
         write!(f, "")
-        /*
-        let (is_busy, busy_for) = match &self.job {
-            // TODO: refactoring ?
-            WorkerEnum::ServiceDirector(data) => {
-                if std::mem::discriminant(&data.status) == std::mem::discriminant(&ServiceDirectorStatus::Free){
-                    (false, 0)
-                }
-                else{
-                    (true, data.busy_for)
-                }
-            },
-            WorkerEnum::TeamManager(data) => {
-                if std::mem::discriminant(&data.status) == std::mem::discriminant(&TeamManagerStatus::Free){
-                    (false, 0)
-                }
-                else{
-                    (true, data.busy_for)
-                }
-            },
-            WorkerEnum::PurchasingManager(data) => {
-                if std::mem::discriminant(&data.status) == std::mem::discriminant(&PurchasingManagerStatus::Free){
-                    (false, 0)
-                }
-                else{
-                    (true, data.busy_for)
-                }
-            },
-            WorkerEnum::LogisticsAgent(data) => {
-                if std::mem::discriminant(&data.status) == std::mem::discriminant(&LogisticsAgentStatus::Free){
-                    (false, 0)
-                }
-                else{
-                    (true, data.busy_for)
-                }
-            },
-            WorkerEnum::ProductionAgent(data) => {
-                if std::mem::discriminant(&data.status) == std::mem::discriminant(&ProductionAgentStatus::Free){
-                    (false, 0)
-                }
-                else{
-                    (true, data.busy_for)
-                }
-            },
-            WorkerEnum::QualityManager(data) => {
-                if std::mem::discriminant(&data.status) == std::mem::discriminant(&QualityManagerStatus::Free){
-                    (false, 0)
-                }
-                else{
-                    (true, data.busy_for)
-                }
-            },
-            WorkerEnum::HumanResources(data) => {
-                if std::mem::discriminant(&data.status) == std::mem::discriminant(&HumanResourcesStatus::Free){
-                    (false, 0)
-                }
-                else{
-                    (true, data.busy_for)
-                }
-            },
-            WorkerEnum::OfficeManager(data) => {
-                if std::mem::discriminant(&data.status) == std::mem::discriminant(&OfficeManagerStatus::Free){
-                    (false, 0)
-                }
-                else{
-                    (true, data.busy_for)
-                }
-            },
-            WorkerEnum::Commercial(data) => {
-                if std::mem::discriminant(&data.status) == std::mem::discriminant(&CommercialStatus::Free){
-                    (false, 0)
-                }
-                else{
-                    (true, data.busy_for)
-                }
-            },
-            WorkerEnum::MarketingManager(data) => {
-                if std::mem::discriminant(&data.status) == std::mem::discriminant(&MarketingManagerStatus::Free){
-                    (false, 0)
-                }
-                else{
-                    (true, data.busy_for)
-                }
-            },
-        };
-        if is_busy {
-            let _ = write!(f, "Busy for {} months; ", busy_for);
+    }
+}
+
+impl PartialEq<WorkerEnum> for WorkerEnum {
+    fn eq(&self, other: &WorkerEnum) -> bool {
+        match (self, other) {
+            (WorkerEnum::ServiceDirector(_), WorkerEnum::ServiceDirector(_)) => true,
+            (WorkerEnum::TeamManager(_), WorkerEnum::TeamManager(_)) => true,
+            (WorkerEnum::PurchasingManager(_), WorkerEnum::PurchasingManager(_)) => true,
+            (WorkerEnum::LogisticsAgent(_), WorkerEnum::LogisticsAgent(_)) => true,
+            (WorkerEnum::ProductionAgent(_), WorkerEnum::ProductionAgent(_)) => true,
+            (WorkerEnum::QualityManager(_), WorkerEnum::QualityManager(_)) => true,
+            (WorkerEnum::HumanResources(_), WorkerEnum::HumanResources(_)) => true,
+            (WorkerEnum::OfficeManager(_), WorkerEnum::OfficeManager(_)) => true,
+            (WorkerEnum::Commercial(_), WorkerEnum::Commercial(_)) => true,
+            (WorkerEnum::MarketingManager(_), WorkerEnum::MarketingManager(_)) => true,
+            _ => false,
         }
-        else {
-            let _ = write!(f, "Available; ");
-        }
-        match &self.job {
-            WorkerEnum::ServiceDirector(sd) => {
-                let _ = write!(f, "This {} employee is a {} #{} and earns {} euros\n", self.category, self.job, self.id, self.salary);
-                let _ = write!(f, "This director leads the following services: ");
-                for element in &sd.services {
-                    let _ = write!(f, "{}, ", element);
-                }
-                write!(f, "\nEnd of list\n")
-            }
-            WorkerEnum::TeamManager(tm) => {
-                let _ = write!(f, "This {} employee is a {} #{} and earns {} euros\n", self.category, self.job, self.id, self.salary);
-                let _ = write!(f, "This manager leads the following services: ");
-                for element in &tm.services {
-                    let _ = write!(f, "{}, ", element);
-                }
-                let _ = write!(f, "\nThis manager manages the following jobs: ");
-                for element in &tm.under_team {
-                    let _ = write!(f, "{}, ", element);
-                }
-                write!(f, "\nEnd of list\n")
-            }
-            _ => {
-                write!(f, "This {} employee is a {} #{} and earns {} euros", self.category, self.job, self.id, self.salary)
-            }
-        }*/
     }
 }
