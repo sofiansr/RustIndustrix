@@ -6,7 +6,6 @@ mod structs_enums_api;
 use structs_enums_api::*;
 mod help;
 use crate::help::*;
-use crate::structs_enums_api::customer::Customer;
 // Rustyline (CLI) :
 use colorize::AnsiColor;
 use rustyline::error::ReadlineError;
