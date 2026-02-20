@@ -1,6 +1,10 @@
+use std::sync::RwLock;
 use std::vec;
 use std::{cell::RefCell, rc::Rc}; // smartPointers
 use crate::structs_enums_api::*;
+use std::sync::Arc;
+
+
 
 pub fn manual_gamemode_game_start() -> Company {
     let mut exail = Company {
@@ -37,7 +41,7 @@ pub fn manual_gamemode_game_start() -> Company {
     exail.buildings[0].workers.push(exail.workers[4].clone());
     //--
     // we connect the same storage to the Company's Building list, then to the Company's Storage list, then to the LogisticsAgent
-    let storage = Rc::new(RefCell::new(Storage{storage_left: STORAGE_MAXIMUM_SPACE, products: 0, components: 0, is_assigned: false}));
+    let storage = Arc::new(RwLock::new(Storage{storage_left: STORAGE_MAXIMUM_SPACE, products: 0, components: 0, is_assigned: false}));
     let bc = BuildingCategory::Storage(Some(storage.clone()));
     let al = LogisticsAgent{status: LogisticsAgentStatus::Free, busy_for:0, storage: Some(storage.clone())};
     let worker_al = Rc::new(RefCell::new(Worker::new(465, WorkerEnum::LogisticsAgent(al))));
@@ -45,7 +49,7 @@ pub fn manual_gamemode_game_start() -> Company {
     exail.buildings[2].category = bc;
     exail.storages.push(storage.clone());
     exail.workers[1] = worker_al;
-    storage.borrow_mut().is_assigned = true;
+    storage.write().unwrap().is_assigned = true;
     exail
 }
 pub fn automatic_gamemode_game_start() -> Company {
@@ -96,7 +100,7 @@ pub fn automatic_gamemode_game_start() -> Company {
     }
     //--
     // we connect the same storage to the Company's Building list, then to the Company's Storage list, then to the LogisticsAgent
-    let storage = Rc::new(RefCell::new(Storage{storage_left: STORAGE_MAXIMUM_SPACE, products: 0, components: 0, is_assigned: false}));
+    let storage = Arc::new(RwLock::new(Storage{storage_left: STORAGE_MAXIMUM_SPACE, products: 0, components: 0, is_assigned: false}));
     let bc = BuildingCategory::Storage(Some(storage.clone()));
     let al = LogisticsAgent{status: LogisticsAgentStatus::Free, busy_for:0, storage: Some(storage.clone())};
     let worker_al = Rc::new(RefCell::new(Worker::new(465, WorkerEnum::LogisticsAgent(al))));
@@ -104,6 +108,6 @@ pub fn automatic_gamemode_game_start() -> Company {
     exail.buildings[2].category = bc;
     exail.storages.push(storage.clone());
     exail.workers[1] = worker_al;
-    storage.borrow_mut().is_assigned = true;
+    storage.write().unwrap().is_assigned = true;
     exail
 }

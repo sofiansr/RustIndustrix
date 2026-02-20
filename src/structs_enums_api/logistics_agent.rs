@@ -1,5 +1,5 @@
 use crate::structs_enums_api::building::*;
-use std::{rc::Rc, cell::RefCell};
+use std::{cell::RefCell, rc::Rc, sync::{Arc, RwLock}};
 
 
 
@@ -7,7 +7,7 @@ use std::{rc::Rc, cell::RefCell};
 pub struct LogisticsAgent {
     pub status: LogisticsAgentStatus,
     pub busy_for: usize,
-    pub storage: Option<Rc<RefCell<Storage>>>,
+    pub storage: Option<Arc<RwLock<Storage>>>,
 }
 
 #[allow(dead_code)]
@@ -31,14 +31,14 @@ impl LogisticsAgent {
         let total = components + PRODUCT_SIZE*products;
         match &self.storage {
             Some(storage) => {
-                if storage.borrow().storage_left<total 
-                    || storage.borrow().components + components > STORAGE_MAXIMUM_SPACE
-                 || storage.borrow().products + products > STORAGE_MAXIMUM_SPACE{
+                if storage.read().unwrap().storage_left<total 
+                    || storage.read().unwrap().components + components > STORAGE_MAXIMUM_SPACE
+                 || storage.read().unwrap().products + products > STORAGE_MAXIMUM_SPACE{
                     return Err("Not enough space".to_string());
                 }
-                storage.borrow_mut().components += components;
-                storage.borrow_mut().products += products;
-                storage.borrow_mut().storage_left -= total;
+                storage.write().unwrap().components += components;
+                storage.write().unwrap().products += products;
+                storage.write().unwrap().storage_left -= total;
                 Ok(())
             }
             None => {
@@ -49,7 +49,7 @@ impl LogisticsAgent {
     pub fn _get_components(&self, quantity: usize) -> Result<usize, String> {
         match &self.storage {
             Some(storage) => {
-                let mut st_borrow = storage.borrow_mut();
+                let mut st_borrow = storage.write().unwrap();
                 if quantity > st_borrow.components {
                     Err("Not enough components in storage".to_string())
                 }
@@ -67,7 +67,7 @@ impl LogisticsAgent {
     pub fn get_products(&self, quantity: usize) -> Result<usize, String> {
         match &self.storage {
             Some(storage) => {
-                let mut st_borrow = storage.borrow_mut();
+                let mut st_borrow = storage.write().unwrap();
                 if quantity > st_borrow.products {
                     log::warn!("{}", "Not enough products in storage");
                     Err("Not enough products in storage".to_string())

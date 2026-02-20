@@ -1,7 +1,9 @@
-use std::{cell::RefCell, fmt::{self}, mem::discriminant, rc::Rc};
+use std::{cell::RefCell, fmt::{self}, mem::discriminant, rc::Rc, sync::RwLock};
 use crate::{red_error, red_error_log, green_message, green_message_log, structs_enums_api::{
     building::*, commercial::*, customer::*, human_resources::*, logistics_agent::*, marketing_manager::*, office_manager::*, production_agent::*, purchasing_manager::*, quality_manager::*, service_director::*, supplier::*, team_manager::*, worker::*
 }};
+use std::sync::Arc;
+use std::sync::Mutex;
 
 
 
@@ -10,7 +12,7 @@ pub struct Company {
     pub money: isize,
     pub monthly_costs: usize,
     pub buildings: Vec<Building>,
-    pub storages: Vec<Rc<RefCell<Storage>>>,
+    pub storages: Vec<Arc<RwLock<Storage>>>,
     pub profiles: Vec<Profile>,     // for HR
     pub workers: Vec<Rc<RefCell<Worker>>>,
     pub customers: Vec<Customer>,
@@ -217,9 +219,9 @@ impl Company {
         }
         Err("Client ID not found".to_string())
     }
-    pub fn _get_free_storage(&self) -> Option<Rc<RefCell<Storage>>> {
+    pub fn _get_free_storage(&self) -> Option<Arc<RwLock<Storage>>> {
         for storage in &self.storages {
-            if storage.borrow().storage_left == 0 {
+            if storage.read().unwrap().storage_left == 0 {
                 continue;
             }
             return Some(storage.clone());
@@ -228,7 +230,7 @@ impl Company {
     }
     pub fn get_components(&self, quantity: usize) -> Result<usize, String> {
         for storage in &self.storages {
-            let mut borrow = storage.borrow_mut();
+            let mut borrow = storage.write().unwrap();
             if quantity > borrow.components {
                 continue;
             }
@@ -242,7 +244,7 @@ impl Company {
     }
     pub fn _get_products(&self, quantity: usize) -> Result<usize, String> {
         for storage in &self.storages {
-            let mut borrow = storage.borrow_mut();
+            let mut borrow = storage.write().unwrap();
             if quantity > borrow.products {
                 continue;
             }
@@ -256,7 +258,7 @@ impl Company {
     }
     pub fn can_get_products(&self, quantity: usize) -> bool {
         for storage in &self.storages{
-            let borrow = storage.borrow_mut();
+            let borrow = storage.read().unwrap();
             if quantity > borrow.products {
                 continue;
             }
@@ -268,7 +270,7 @@ impl Company {
     }
     pub fn _can_get_components(&self, quantity: usize) -> bool {
         for storage in &self.storages{
-            let borrow = storage.borrow_mut();
+            let borrow = storage.read().unwrap();
             if quantity > borrow.components {
                 continue;
             }
@@ -280,10 +282,10 @@ impl Company {
     }
     pub fn store_components(&self, quantity: usize) -> Result<(), String> {
         for storage in &self.storages {
-            if storage.borrow().components*COMPONENT_SIZE + storage.borrow().products*PRODUCT_SIZE + quantity*COMPONENT_SIZE > STORAGE_MAXIMUM_SPACE {
+            if storage.read().unwrap().components*COMPONENT_SIZE + storage.read().unwrap().products*PRODUCT_SIZE + quantity*COMPONENT_SIZE > STORAGE_MAXIMUM_SPACE {
                 continue;
             }
-            storage.borrow_mut().components += quantity;
+            storage.write().unwrap().components += quantity;
             //storage.borrow_mut().storage_left -= quantity; // obselete because we reserve storage slots when buying Components (ie that operation was already done)
             return Ok(());
         }
@@ -291,10 +293,10 @@ impl Company {
     }
     pub fn store_products(&self, quantity: usize) -> Result<(), String> {
         for storage in &self.storages {
-            if storage.borrow().components*COMPONENT_SIZE + storage.borrow().products*PRODUCT_SIZE + quantity*PRODUCT_SIZE > STORAGE_MAXIMUM_SPACE{
+            if storage.read().unwrap().components*COMPONENT_SIZE + storage.read().unwrap().products*PRODUCT_SIZE + quantity*PRODUCT_SIZE > STORAGE_MAXIMUM_SPACE{
                 continue;
             }
-            storage.borrow_mut().products += quantity;
+            storage.write().unwrap().products += quantity;
             //storage.borrow_mut().storage_left -= quantity; // obselete because we reserve storage slots when buying Products (ie that operation was already done)
             return Ok(());
         }
@@ -302,7 +304,7 @@ impl Company {
     }
     pub fn can_store_components(&self, quantity: usize) -> bool {
         for storage in &self.storages {
-            let st = storage.borrow();
+            let st = storage.read().unwrap();
             // if st.storage_left >= COMPONENT_SIZE*quantity && st.storage_left.checked_sub(quantity*COMPONENT_SIZE).is_some() {
             if st.components*COMPONENT_SIZE + st.products*PRODUCT_SIZE + quantity*COMPONENT_SIZE <= STORAGE_MAXIMUM_SPACE {
                 return true;
@@ -312,7 +314,7 @@ impl Company {
     }
     pub fn can_store_products(&self, quantity: usize) -> bool {
         for storage in &self.storages {
-            let st = storage.borrow();
+            let st = storage.read().unwrap();
             // if st.storage_left >= PRODUCT_SIZE*quantity && st.storage_left.checked_sub(quantity*PRODUCT_SIZE).is_some() {
             if st.components*COMPONENT_SIZE + st.products*PRODUCT_SIZE + quantity*PRODUCT_SIZE <= STORAGE_MAXIMUM_SPACE {
                 return true;
@@ -323,8 +325,8 @@ impl Company {
     pub fn reserve_storage_slots(&self, quantity: usize) -> Result<(), String>{
         if self.can_store_components(quantity){
             for storage in &self.storages{
-                if storage.borrow_mut().storage_left.checked_sub(quantity).is_some() {
-                    storage.borrow_mut().storage_left -= quantity;
+                if storage.read().unwrap().storage_left.checked_sub(quantity).is_some() {
+                    storage.write().unwrap().storage_left -= quantity;
                     return Ok(());
                 }
             }
@@ -334,9 +336,9 @@ impl Company {
     /// this function is for debug only and forces the storage of Components/Products for debug purposes
     pub fn _debug_store(&self, components: usize, products: usize){
         if let Some(storage) = self.storages.iter().next() {
-            storage.borrow_mut().components += components;
-            storage.borrow_mut().products += products;
-            storage.borrow_mut().storage_left -= components + PRODUCT_SIZE*products;
+            storage.write().unwrap().components += components;
+            storage.write().unwrap().products += products;
+            storage.write().unwrap().storage_left -= components + PRODUCT_SIZE*products;
             log::debug!("DEBUG: debug_store({}, {}) used", components, products);
         }
     }
@@ -492,7 +494,7 @@ impl Company {
                                 // 1 LogisticsAgent per Storage
                                 continue;
                             }
-                            st.clone().unwrap().borrow_mut().is_assigned = true;
+                            st.clone().unwrap().write().unwrap().is_assigned = true;
                             building.workers.push(worker.clone());
                             return Ok(());
                         }
@@ -649,7 +651,7 @@ impl fmt::Display for Company {
                     total_storage += 1;
                     if building.is_furnished{
                         total_furnished_storage += 1;
-                        if let Some(st) = st && st.borrow().is_assigned{
+                        if let Some(st) = st && st.read().unwrap().is_assigned{
                             total_assigned_storages += 1;
                         }
                     }
@@ -665,10 +667,10 @@ impl fmt::Display for Company {
         let mut total_products = 0;
         let mut total_storage_left = 0;
         for storage in &self.storages {
-            if storage.borrow().is_assigned{
-                total_components += storage.borrow().components;
-                total_products += storage.borrow().products;
-                total_storage_left += storage.borrow().storage_left;
+            if storage.read().unwrap().is_assigned{
+                total_components += storage.read().unwrap().components;
+                total_products += storage.read().unwrap().products;
+                total_storage_left += storage.read().unwrap().storage_left;
             }
         }
         println!("{}", format!("{} storage left :", total_storage_left).cyan());

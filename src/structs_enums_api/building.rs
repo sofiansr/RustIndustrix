@@ -1,5 +1,6 @@
-use std::{fmt, rc::Rc, cell::RefCell};
+use std::{cell::RefCell, fmt, rc::Rc, sync::RwLock};
 use crate::structs_enums_api::worker::*;
+use std::sync::Arc;
 
 
 
@@ -21,7 +22,7 @@ pub enum BuildingCategory {
     // OpenSpace, an open space is included in a office
     Office,
     Workshop,
-    Storage(Option<Rc<RefCell<Storage>>>),
+    Storage(Option<Arc<RwLock<Storage>>>),
 }
 
 #[derive(Debug, Clone)]
@@ -72,7 +73,7 @@ impl Building{
                             BuildingCategory::Storage(Some(storage))
                         },
                         None => {
-                            BuildingCategory::Storage(Some(Rc::new(RefCell::new(Storage{
+                            BuildingCategory::Storage(Some(Arc::new(RwLock::new(Storage{
                                 storage_left:STORAGE_MAXIMUM_SPACE,
                                 products:0,
                                 components:0,
