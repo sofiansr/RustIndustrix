@@ -731,25 +731,25 @@ fn main() -> Result<()> {
                                 let _ = rl.add_history_entry(line.as_str());
                             }
                             MyCommand::ProductionIncreaseComponents(string_command) => {
-
+                                let _ = rl.add_history_entry(line.as_str());
                             }
                             MyCommand::ProductionIncreaseProducts(string_command) => {
-                                
+                                let _ = rl.add_history_entry(line.as_str());
                             }
                             MyCommand::CommercialIncreaseOrders(string_command) => {
-                                
+                                let _ = rl.add_history_entry(line.as_str());
                             }
-                            MyCommand::CommercialFocusOrders => {
-                                
+                            MyCommand::CommercialFocusOrders(string_command) => {
+                                let _ = rl.add_history_entry(line.as_str());
                             }
-                            MyCommand::IncreaseStorageRessources => {
-                                
+                            MyCommand::IncreaseStorageRessources(string_command) => {
+                                let _ = rl.add_history_entry(line.as_str());
                             }
-                            MyCommand::IncreaseProductionRessources => {
-                                
+                            MyCommand::IncreaseProductionRessources(string_command) => {
+                                let _ = rl.add_history_entry(line.as_str());
                             }
                             MyCommand::IncreaseJobRessources(string_command) => {
-                                
+                                let _ = rl.add_history_entry(line.as_str());
                             }
                             MyCommand::Exit =>{
                                 log::info!("User ran Exit Command");

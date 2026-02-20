@@ -18,9 +18,9 @@ pub enum MyCommand {
     ProductionIncreaseComponents(Option<String>),
     ProductionIncreaseProducts(Option<String>),
     CommercialIncreaseOrders(Option<String>),
-    CommercialFocusOrders,
-    IncreaseStorageRessources,
-    IncreaseProductionRessources,
+    CommercialFocusOrders(Option<String>),
+    IncreaseStorageRessources(Option<String>),
+    IncreaseProductionRessources(Option<String>),
     IncreaseJobRessources(Option<String>)
 }
 
@@ -106,7 +106,7 @@ pub fn validate(tokens: Vec<Token>, is_automatic_gamemode: bool) -> std::result:
                             options.to_string()
                         }))),
                         None => {
-                            Err("Please enter a number between 0 and 10".to_string())
+                            Err("Please enter a number between 1 and 5".to_string())
                         }
                     }
                 }
@@ -207,59 +207,80 @@ pub fn validate(tokens: Vec<Token>, is_automatic_gamemode: bool) -> std::result:
                 }
                 "display" | "d" => Ok(MyCommand::Display),
                 "productionincreasecomponents" | "pic" => {
-                    match option {
+                    match option{
                         Some(_) => Ok(MyCommand::ProductionIncreaseComponents(Some({
-                            let options = if let Token::Value(val) = &tokens[1] {
-                                val
-                                }
-                                else{
-                                ""
+                            let get = |i| match tokens.get(i) {
+                                Some(Token::Value(val)) => val,
+                                _ => "",
                             };
-                            options.to_string()
+                            let option_one   = get(1);      // quantity of Components wanted
+                            let option_two   = get(2);      // priority
+                            let option_three = get(3);       // quick check to see if user provided more than 2 args
+                            if !option_three.is_empty() {          // ""
+                                log::warn!("User provided more than 2 args in the ProductionIncreaseComponents Command");
+                                return Err("Please give a number of Components and a priority".to_string());
+                            }
+                            let full_str = format!("{} {} {}", option_one, option_two, option_three);
+                            println!("{}", full_str);
+                            full_str
                         }))),
-                        None => {
-                            Err("Please enter a number".to_string())
+                        None =>{
+                            log::warn!("User provided no args at all in the ProductionIncreaseComponents Command");
+                            Err("Please give a number of Components and a priority".to_string())
                         }
                     }
                 },
                 "productionincreaseproducts" | "pip" => {
-                    match option {
+                    match option{
                         Some(_) => Ok(MyCommand::ProductionIncreaseProducts(Some({
-                            let options = if let Token::Value(val) = &tokens[1] {
-                                val
-                                }
-                                else{
-                                ""
+                            let get = |i| match tokens.get(i) {
+                                Some(Token::Value(val)) => val,
+                                _ => "",
                             };
-                            options.to_string()
+                            let option_one   = get(1);      // quantity of Products wanted
+                            let option_two   = get(2);      // priority
+                            let option_three = get(3);       // quick check to see if user provided more than 2 args
+                            if !option_three.is_empty() {          // ""
+                                log::warn!("User provided more than 2 args in the ProductionIncreaseProducts Command");
+                                return Err("Please give a number of Products and a priority".to_string());
+                            }
+                            let full_str = format!("{} {} {}", option_one, option_two, option_three);
+                            println!("{}", full_str);
+                            full_str
                         }))),
-                        None => {
-                            Err("Please enter a number".to_string())
+                        None =>{
+                            log::warn!("User provided no args at all in the ProductionIncreaseProducts Command");
+                            Err("Please give a number of Products and a priority".to_string())
                         }
                     }
                 },
                 "commercialincreaseorders" | "cio" => {
-                    match option {
+                    match option{
                         Some(_) => Ok(MyCommand::CommercialIncreaseOrders(Some({
-                            let options = if let Token::Value(val) = &tokens[1] {
-                                val
-                                }
-                                else{
-                                ""
+                            let get = |i| match tokens.get(i) {
+                                Some(Token::Value(val)) => val,
+                                _ => "",
                             };
-                            options.to_string()
+                            let option_one   = get(1);      // desired quantity of Products to be delivered
+                            let option_two   = get(2);      // priority
+                            let option_three = get(3);       // quick check to see if user provided more than 2 args
+                            if !option_three.is_empty() {          // ""
+                                log::warn!("User provided more than 2 args in the CommercialIncreaseOrders Command");
+                                return Err("Please give a number of Products to deliver and a priority".to_string());
+                            }
+                            let full_str = format!("{} {} {}", option_one, option_two, option_three);
+                            println!("{}", full_str);
+                            full_str
                         }))),
-                        None => {
-                            Err("Please enter a number".to_string())
+                        None =>{
+                            log::warn!("User provided no args at all in the CommercialIncreaseOrders Command");
+                            Err("Please give a number of Products to deliver and a priority".to_string())
                         }
                     }
                 },
-                "commercialfocusorders" | "cfo" => Ok(MyCommand::CommercialFocusOrders),
-                "increasestorageressources" | "isr" => Ok(MyCommand::IncreaseStorageRessources),
-                "increaseproductionressources" | "ipr" => Ok(MyCommand::IncreaseProductionRessources),
-                "increasejobressources" | "ijr" => {
+                "commercialfocusorders" | "cfo" => {
                     match option {
-                        Some(_) => Ok(MyCommand::IncreaseJobRessources(Some({
+                        Some(_) => Ok(MyCommand::CommercialFocusOrders(Some({
                             let options = if let Token::Value(val) = &tokens[1] {
                                 val
                                 }
@@ -269,7 +290,66 @@ pub fn validate(tokens: Vec<Token>, is_automatic_gamemode: bool) -> std::result:
                             options.to_string()
                         }))),
                         None => {
-                            Err("Please enter a number".to_string())
+                            log::warn!("User provided no args at all in the CommercialFocusOrders Command");
+                            Err("Please enter a priority between 1 and 5".to_string())
+                        }
+                    }
+                },
+                "increasestorageressources" | "isr" => {
+                    match option {
+                        Some(_) => Ok(MyCommand::IncreaseStorageRessources(Some({
+                            let options = if let Token::Value(val) = &tokens[1] {
+                                val
+                                }
+                                else{
+                                ""
+                            };
+                            options.to_string()
+                        }))),
+                        None => {
+                            log::warn!("User provided no args at all in the IncreaseStorageRessources Command");
+                            Err("Please enter a priority between 1 and 5".to_string())
+                        }
+                    }
+                },
+                "increaseproductionressources" | "ipr" => {
+                    match option {
+                        Some(_) => Ok(MyCommand::IncreaseProductionRessources(Some({
+                            let options = if let Token::Value(val) = &tokens[1] {
+                                val
+                                }
+                                else{
+                                ""
+                            };
+                            options.to_string()
+                        }))),
+                        None => {
+                            log::warn!("User provided no args at all in the IncreaseProductionRessources Command");
+                            Err("Please enter a priority between 1 and 5".to_string())
+                        }
+                    }
+                },
+                "increasejobressources" | "ijr" => {
+                    match option{
+                        Some(_) => Ok(MyCommand::IncreaseJobRessources(Some({
+                            let get = |i| match tokens.get(i) {
+                                Some(Token::Value(val)) => val,
+                                _ => "",
+                            };
+                            let option_one   = get(1);      // what Job user wants to hire 
+                            let option_two   = get(2);      // priority
+                            let option_three = get(3);       // quick check to see if user provided more than 2 args
+                            if !option_three.is_empty() {          // ""
+                                log::warn!("User provided more than 2 args in the IncreaseJobRessources Command");
+                                return Err("Please give a Job to hire and a priority".to_string());
+                            }
+                            let full_str = format!("{} {} {}", option_one, option_two, option_three);
+                            println!("{}", full_str);
+                            full_str
+                        }))),
+                        None =>{
+                            log::warn!("User provided no args at all in the IncreaseJobRessources Command");
+                            Err("Please give a Job to hire and a priority".to_string())
                         }
                     }
                 },
@@ -277,7 +357,6 @@ pub fn validate(tokens: Vec<Token>, is_automatic_gamemode: bool) -> std::result:
                     Ok(MyCommand::NextMonth)
                 }
                 "exit" | "q" => Ok(MyCommand::Exit),
-                //"1" | "2" => {Ok(MyCommand)},
                 _ => {
                     log::warn!("{} is an unknown Command", cmd);
                     Err("Not a command".to_string()) // reached
