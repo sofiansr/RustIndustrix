@@ -13,6 +13,7 @@ mod service_director;
 mod supplier;
 mod team_manager;
 mod worker;
+mod next_month;
 
 pub use building::*;
 pub use commercial::*;
@@ -35,3 +36,4 @@ pub use supplier::*;
 #[allow(unused_imports)]
 pub use team_manager::*;
 pub use worker::*;
+pub use next_month::*;
