@@ -48,223 +48,243 @@ pub fn tokenize_input(input: &str) -> Vec<Token> {
     tokens
 }
 
-pub fn validate(tokens: Vec<Token>) -> std::result::Result<MyCommand, String> {
+pub fn validate(tokens: Vec<Token>, is_automatic_gamemode: bool) -> std::result::Result<MyCommand, String> {
     if tokens.is_empty() {
         return Err("write something".to_string()); // never reached (????)
     }
     let option = &tokens.get(1); // try to get option (tokens[1])
     let command = if let Token::Command(cmd) = &tokens[0] {
-        match cmd.to_lowercase().as_str() {
-            "help" | "h" => {
-                Ok(MyCommand::Help)
-            }
-            "display" | "d" => Ok(MyCommand::Display),
-            "prospectcustomer" | "pc" => Ok(MyCommand::ProspectCustomer),
-            "selltocustomer" | "stc" => {
-                match option {
-                    Some(_) => Ok(MyCommand::SellToCustomer(Some({
-                        let options = if let Token::Value(val) = &tokens[1] {
-                            val
-                            }
-                            else{
-                            ""
-                        };
-                        options.to_string()
-                    }))),
-                    None => {
-                        Err("Please enter a number".to_string())
-                    }
+        if !is_automatic_gamemode {
+            match cmd.to_lowercase().as_str() {
+                "help" | "h" => {
+                    Ok(MyCommand::Help)
                 }
-            },
-            "delivertocustomer" | "dtc" => {
-                match option {
-                    Some(_) => Ok(MyCommand::DeliverToCustomer(Some({
-                        let options = if let Token::Value(val) = &tokens[1] {
-                            val
-                            }
-                            else{
-                            ""
-                        };
-                        options.to_string()
-                    }))),
-                    None => {
-                        Err("Please enter a number".to_string())
-                    }
-                }
-            },
-            "prospectsupplier" | "ps" => Ok(MyCommand::ProspectSupplier),
-            "buycomponents" | "bc" => {
-                match option {
-                    Some(_) => Ok(MyCommand::BuyComponents(Some({
-                        let options = if let Token::Value(val) = &tokens[1] {
-                            val
-                            }
-                            else{
-                            ""
-                        };
-                        options.to_string()
-                    }))),
-                    None => {
-                        Err("Please enter a number between 0 and 10".to_string())
-                    }
-                }
-            }
-            "produceproduct" | "pp"=> Ok(MyCommand::ProduceProduct),
-            "rentoffice" | "ro" => {
-                match option {
-                    Some(_) => Ok(MyCommand::RentOffice(Some({
-                        let options = if let Token::Value(val) = &tokens[1] {
-                            val
-                            }
-                            else{
-                            ""
-                        };
-                        options.to_string()
-                    }))),
-                    None => {
-                        Err("Please give the building you want (Office/Workshop/Storage)".to_string())
-                    }
-                }
-            },
-            "furnishoffice" | "fo" => {
-                match option {
-                    Some(_) => Ok(MyCommand::FurnishOffice(Some({
-                        let options = if let Token::Value(val) = &tokens[1] {
-                            val
+                "display" | "d" => Ok(MyCommand::Display),
+                "prospectcustomer" | "pc" => Ok(MyCommand::ProspectCustomer),
+                "selltocustomer" | "stc" => {
+                    match option {
+                        Some(_) => Ok(MyCommand::SellToCustomer(Some({
+                            let options = if let Token::Value(val) = &tokens[1] {
+                                val
+                                }
+                                else{
+                                ""
+                            };
+                            options.to_string()
+                        }))),
+                        None => {
+                            Err("Please enter a number".to_string())
                         }
-                        else{
-                            ""
-                        };
-                        options.to_string()
-                    }))),
-                    None => {
-                        Err("Please give the building you want to furnish (Office/Workshop/Storage)".to_string())
+                    }
+                },
+                "delivertocustomer" | "dtc" => {
+                    match option {
+                        Some(_) => Ok(MyCommand::DeliverToCustomer(Some({
+                            let options = if let Token::Value(val) = &tokens[1] {
+                                val
+                                }
+                                else{
+                                ""
+                            };
+                            options.to_string()
+                        }))),
+                        None => {
+                            Err("Please enter a number".to_string())
+                        }
+                    }
+                },
+                "prospectsupplier" | "ps" => Ok(MyCommand::ProspectSupplier),
+                "buycomponents" | "bc" => {
+                    match option {
+                        Some(_) => Ok(MyCommand::BuyComponents(Some({
+                            let options = if let Token::Value(val) = &tokens[1] {
+                                val
+                                }
+                                else{
+                                ""
+                            };
+                            options.to_string()
+                        }))),
+                        None => {
+                            Err("Please enter a number between 0 and 10".to_string())
+                        }
                     }
                 }
-            },
-            "prospectprofiles" | "ppr" => {
-                match option{
-                    Some(_) => Ok(MyCommand::ProspectProfiles(Some({
-                        let get = |i| match tokens.get(i) {
-                            Some(Token::Value(val)) => val,
-                            _ => "",
-                        };
-                        let option_one   = get(1);      // at least one job provided
-                        let option_two   = get(2);      // 2 jobs, if not then ""
-                        let option_three = get(3);      // 3, if not then ""
-                        let option_four = get(4);       // quick check to see if user provided more than 3 args
-                        if !option_four.is_empty() {          // ""
+                "produceproduct" | "pp"=> Ok(MyCommand::ProduceProduct),
+                "rentoffice" | "ro" => {
+                    match option {
+                        Some(_) => Ok(MyCommand::RentOffice(Some({
+                            let options = if let Token::Value(val) = &tokens[1] {
+                                val
+                                }
+                                else{
+                                ""
+                            };
+                            options.to_string()
+                        }))),
+                        None => {
+                            Err("Please give the building you want (Office/Workshop/Storage)".to_string())
+                        }
+                    }
+                },
+                "furnishoffice" | "fo" => {
+                    match option {
+                        Some(_) => Ok(MyCommand::FurnishOffice(Some({
+                            let options = if let Token::Value(val) = &tokens[1] {
+                                val
+                            }
+                            else{
+                                ""
+                            };
+                            options.to_string()
+                        }))),
+                        None => {
+                            Err("Please give the building you want to furnish (Office/Workshop/Storage)".to_string())
+                        }
+                    }
+                },
+                "prospectprofiles" | "ppr" => {
+                    match option{
+                        Some(_) => Ok(MyCommand::ProspectProfiles(Some({
+                            let get = |i| match tokens.get(i) {
+                                Some(Token::Value(val)) => val,
+                                _ => "",
+                            };
+                            let option_one   = get(1);      // at least one job provided
+                            let option_two   = get(2);      // 2 jobs, if not then ""
+                            let option_three = get(3);      // 3, if not then ""
+                            let option_four = get(4);       // quick check to see if user provided more than 3 args
+                            if !option_four.is_empty() {          // ""
+                                log::warn!("User provided more than 3 Profiles or no Profile at all");
+                                return Err("Please give 3 profiles".to_string());
+                            }
+                            let full_str = format!("{} {} {}", option_one, option_two, option_three); // "Commercial Commercial Commercial"
+                            full_str
+                        }))),
+                        None =>{
                             log::warn!("User provided more than 3 Profiles or no Profile at all");
-                            return Err("Please give 3 profiles".to_string());
+                            Err("Please give 3 profiles".to_string())
                         }
-                        let full_str = format!("{} {} {}", option_one, option_two, option_three); // "Commercial Commercial Commercial"
-                        full_str
-                    }))),
-                    None =>{
-                        log::warn!("User provided more than 3 Profiles or no Profile at all");
-                        Err("Please give 3 profiles".to_string())
                     }
-                }
-            },
-            "hireprofile" | "hp" => {
-                match option{
-                    Some(_) => Ok(MyCommand::HireProfile(Some({
-                        let get = |i| match tokens.get(i) {
-                            Some(Token::Value(val)) => val,
-                            _ => "",
-                        };
-                        let option_one   = get(1);      // one Job provided
-                        let option_two   = get(2);      // one TeamManager/ServiceDirector, so another Job/JobService provided
-                        let option_three = get(3);      // quick check to see if user provided more than 3 args
-                        if !option_three.is_empty() {         // ""
-                            log::warn!("User gave more than 2 arguments or no arguments at all in the HireProfile Command call");
-                            return Err("Please give 1 Job".to_string());    // a preciser
+                },
+                "hireprofile" | "hp" => {
+                    match option{
+                        Some(_) => Ok(MyCommand::HireProfile(Some({
+                            let get = |i| match tokens.get(i) {
+                                Some(Token::Value(val)) => val,
+                                _ => "",
+                            };
+                            let option_one   = get(1);      // one Job provided
+                            let option_two   = get(2);      // one TeamManager/ServiceDirector, so another Job/JobService provided
+                            let option_three = get(3);      // quick check to see if user provided more than 3 args
+                            if !option_three.is_empty() {         // ""
+                                log::warn!("User gave more than 2 arguments or no arguments at all in the HireProfile Command call");
+                                return Err("Please give 1 Job".to_string());    // a preciser
+                            }
+                            let full_str = format!("{} {} {}", option_one, option_two, option_three);
+                            full_str
+                        }))),
+                        None =>{
+                            Err("Please give a profile to hire".to_string())
                         }
-                        let full_str = format!("{} {} {}", option_one, option_two, option_three);
-                        full_str
-                    }))),
-                    None =>{
-                        Err("Please give a profile to hire".to_string())
                     }
+                },
+                "nextmonth" | "n" | "nm" => {
+                    Ok(MyCommand::NextMonth)
                 }
-            },
-            "ProductionIncreaseComponents" => {
-                match option {
-                    Some(_) => Ok(MyCommand::ProductionIncreaseComponents(Some({
-                        let options = if let Token::Value(val) = &tokens[1] {
-                            val
-                            }
-                            else{
-                            ""
-                        };
-                        options.to_string()
-                    }))),
-                    None => {
-                        Err("Please enter a number".to_string())
-                    }
+                "exit" | "q" => Ok(MyCommand::Exit),
+                //"1" | "2" => {Ok(MyCommand)},
+                _ => {
+                    log::warn!("{} is an unknown Command", cmd);
+                    Err("Not a command".to_string()) // reached
                 }
-            },
-            "ProductionIncreaseProducts" => {
-                match option {
-                    Some(_) => Ok(MyCommand::ProductionIncreaseProducts(Some({
-                        let options = if let Token::Value(val) = &tokens[1] {
-                            val
-                            }
-                            else{
-                            ""
-                        };
-                        options.to_string()
-                    }))),
-                    None => {
-                        Err("Please enter a number".to_string())
-                    }
-                }
-            },
-            "CommercialIncreaseOrders" => {
-                match option {
-                    Some(_) => Ok(MyCommand::CommercialIncreaseOrders(Some({
-                        let options = if let Token::Value(val) = &tokens[1] {
-                            val
-                            }
-                            else{
-                            ""
-                        };
-                        options.to_string()
-                    }))),
-                    None => {
-                        Err("Please enter a number".to_string())
-                    }
-                }
-            },
-            "CommercialFocusOrders" => Ok(MyCommand::CommercialFocusOrders),
-            "IncreaseStorageRessources" => Ok(MyCommand::IncreaseStorageRessources),
-            "IncreaseProductionRessources" => Ok(MyCommand::IncreaseProductionRessources),
-            "IncreaseJobRessources" => {
-                match option {
-                    Some(_) => Ok(MyCommand::IncreaseJobRessources(Some({
-                        let options = if let Token::Value(val) = &tokens[1] {
-                            val
-                            }
-                            else{
-                            ""
-                        };
-                        options.to_string()
-                    }))),
-                    None => {
-                        Err("Please enter a number".to_string())
-                    }
-                }
-            },
-            "nextmonth" | "n" | "nm" => {
-                Ok(MyCommand::NextMonth)
-            }
-            "exit" | "q" => Ok(MyCommand::Exit),
-            //"1" | "2" => {Ok(MyCommand)},
-            _ => {
-                log::warn!("{} is an unknown Command", cmd);
-                Err("Not a command".to_string()) // reached
             }
         }
+        else {
+            match cmd.to_lowercase().as_str() {
+                "help" | "h" => {
+                    Ok(MyCommand::Help)
+                }
+                "display" | "d" => Ok(MyCommand::Display),
+                "productionincreasecomponents" | "pic" => {
+                    match option {
+                        Some(_) => Ok(MyCommand::ProductionIncreaseComponents(Some({
+                            let options = if let Token::Value(val) = &tokens[1] {
+                                val
+                                }
+                                else{
+                                ""
+                            };
+                            options.to_string()
+                        }))),
+                        None => {
+                            Err("Please enter a number".to_string())
+                        }
+                    }
+                },
+                "productionincreaseproducts" | "pip" => {
+                    match option {
+                        Some(_) => Ok(MyCommand::ProductionIncreaseProducts(Some({
+                            let options = if let Token::Value(val) = &tokens[1] {
+                                val
+                                }
+                                else{
+                                ""
+                            };
+                            options.to_string()
+                        }))),
+                        None => {
+                            Err("Please enter a number".to_string())
+                        }
+                    }
+                },
+                "commercialincreaseorders" | "cio" => {
+                    match option {
+                        Some(_) => Ok(MyCommand::CommercialIncreaseOrders(Some({
+                            let options = if let Token::Value(val) = &tokens[1] {
+                                val
+                                }
+                                else{
+                                ""
+                            };
+                            options.to_string()
+                        }))),
+                        None => {
+                            Err("Please enter a number".to_string())
+                        }
+                    }
+                },
+                "commercialfocusorders" | "cfo" => Ok(MyCommand::CommercialFocusOrders),
+                "increasestorageressources" | "isr" => Ok(MyCommand::IncreaseStorageRessources),
+                "increaseproductionressources" | "ipr" => Ok(MyCommand::IncreaseProductionRessources),
+                "increasejobressources" | "ijr" => {
+                    match option {
+                        Some(_) => Ok(MyCommand::IncreaseJobRessources(Some({
+                            let options = if let Token::Value(val) = &tokens[1] {
+                                val
+                                }
+                                else{
+                                ""
+                            };
+                            options.to_string()
+                        }))),
+                        None => {
+                            Err("Please enter a number".to_string())
+                        }
+                    }
+                },
+                "nextmonth" | "n" | "nm" => {
+                    Ok(MyCommand::NextMonth)
+                }
+                "exit" | "q" => Ok(MyCommand::Exit),
+                //"1" | "2" => {Ok(MyCommand)},
+                _ => {
+                    log::warn!("{} is an unknown Command", cmd);
+                    Err("Not a command".to_string()) // reached
+                }
+            }
+        }
+        
     }
     else{
         Err("Error".to_string()) // never reached

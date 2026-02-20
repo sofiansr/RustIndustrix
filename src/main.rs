@@ -103,7 +103,7 @@ fn main() -> Result<()> {
         match readline {
             Ok(line) => {
                 let tokens_lst = tokenize_input(&line); // [ Token{Command("Help")} ]
-                let result = validate(tokens_lst);
+                let result = validate(tokens_lst, automatic_gamemode);
                 if let Ok(command) = result {
                     if !automatic_gamemode {
                         match command {
