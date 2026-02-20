@@ -1,23 +1,9 @@
-use std::vec;
-use std::{cell::RefCell, rc::Rc}; // smartPointers
+// use std::vec;
+// use std::{cell::RefCell, rc::Rc}; // smartPointers
 
 // Files import (src/structs_enum_api) :
 mod structs_enums_api;
-use structs_enums_api::building::*;
-use structs_enums_api::commercial::*;
-use structs_enums_api::company::*;
-// use structs_enums_api::customer::*;
-use structs_enums_api::human_resources::*;
-use structs_enums_api::logistics_agent::*;
-// use structs_enums_api::marketing_manager::*;
-use structs_enums_api::office_manager::*;
-use structs_enums_api::production_agent::*;
-use structs_enums_api::purchasing_manager::*;
-// use structs_enums_api::quality_manager::*;
-// use structs_enums_api::service_director::*;
-// use structs_enums_api::supplier::*;
-// use structs_enums_api::team_manager::*;
-use structs_enums_api::worker::*;
+use structs_enums_api::*;
 mod help;
 use crate::help::*;
 use crate::structs_enums_api::customer::Customer;
