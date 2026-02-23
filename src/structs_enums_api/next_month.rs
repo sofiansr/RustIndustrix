@@ -14,7 +14,7 @@ impl Company {
         let mut components_used = 0;
         let mut money_spent = 0;
         let mut to_hire_lst: Vec<Arc<RwLock<Worker>>> = Vec::new(); // Rc::new(RefCell::new(worker))
-        for worker in &self.workers{
+        for worker in self.workers.read().unwrap().iter() {
             {
                 let mut w = worker.write().unwrap();
                 match &mut w.job {
@@ -357,7 +357,7 @@ impl Company {
                 }
             }
         }
-        self.workers.extend(to_hire_lst);
+        self.workers.write().unwrap().extend(to_hire_lst);
         self.update_customers();
         self.restock_supplier();
         self.update_profiles();

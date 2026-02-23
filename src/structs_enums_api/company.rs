@@ -14,7 +14,7 @@ pub struct Company {
     pub buildings: Vec<Building>,
     pub storages: Vec<Arc<RwLock<Storage>>>,
     pub profiles: Vec<Profile>,     // for HR
-    pub workers: Vec<Arc<RwLock<Worker>>>,
+    pub workers: Arc<RwLock<Vec<Arc<RwLock<Worker>>>>>,
     pub customers: Arc<RwLock<Vec<Arc<RwLock<Customer>>>>>,
     pub suppliers: RwLock<Vec<Arc<RwLock<Supplier>>>>,
     pub months_passed: usize,
@@ -30,10 +30,10 @@ pub const AUTOMATIC_GAMEMODE_INITIAL_MONEY: usize = 50000;
 
 
 // API ------------------------------------------------------
-// Catch Worker's API from a WorkerEnum from Company
+// Catch Worker's API from a WorkerEnum from Company 
 impl Company {
     pub fn _search_worker(&self, job: WorkerEnum) -> Option<Arc<RwLock<Worker>>> {
-        for worker in &self.workers {
+        for worker in self.workers.read().unwrap().iter() {
             // cf Jean (thanks)
             if std::mem::discriminant(&job) == std::mem::discriminant(&worker.read().unwrap().job) {
                 return Some(worker.clone());
@@ -49,7 +49,7 @@ impl Company {
     // pub fn update_customers(&mut self)
     // pub fn restock_supplier(&self) 
     pub fn _get_service_director(&self) -> Option<Arc<RwLock<Worker>>> {
-        for worker in &self.workers {
+        for worker in self.workers.read().unwrap().iter() {
             if let WorkerEnum::ServiceDirector(sd) = &worker.read().unwrap().job {
                 if std::mem::discriminant(&sd.status) != std::mem::discriminant(&ServiceDirectorStatus::Free) {
                     continue;
@@ -60,7 +60,7 @@ impl Company {
         None
     }
     pub fn _get_team_manager(&self) -> Option<Arc<RwLock<Worker>>> {
-        for worker in &self.workers {
+        for worker in self.workers.read().unwrap().iter() {
             if let WorkerEnum::TeamManager(tm) = &worker.read().unwrap().job {
                 if std::mem::discriminant(&tm.status) != std::mem::discriminant(&TeamManagerStatus::Free) {
                     continue;
@@ -71,7 +71,7 @@ impl Company {
         None
     }
     pub fn get_purchasing_manager(&self) -> Option<Arc<RwLock<Worker>>> {
-        for worker in &self.workers {
+        for worker in self.workers.read().unwrap().iter() {
             if let WorkerEnum::PurchasingManager(pm) = &worker.read().unwrap().job {
                 if std::mem::discriminant(&pm.status) != std::mem::discriminant(&PurchasingManagerStatus::Free) {
                     continue;
@@ -82,7 +82,7 @@ impl Company {
         None
     }
     pub fn get_logistics_agent(&self) -> Option<Arc<RwLock<Worker>>> {
-        for worker in &self.workers {
+        for worker in self.workers.read().unwrap().iter() {
             if let WorkerEnum::LogisticsAgent(la) = &worker.read().unwrap().job {
                 if std::mem::discriminant(&la.status) != std::mem::discriminant(&LogisticsAgentStatus::Free) {
                     continue;
@@ -93,7 +93,7 @@ impl Company {
         None
     }
     pub fn get_production_agent(&self) -> Option<Arc<RwLock<Worker>>> {
-        for worker in &self.workers {
+        for worker in self.workers.read().unwrap().iter() {
             if let WorkerEnum::ProductionAgent(pa) = &worker.read().unwrap().job {
                 if std::mem::discriminant(&pa.status) != std::mem::discriminant(&ProductionAgentStatus::Free) {
                     continue;
@@ -104,7 +104,7 @@ impl Company {
         None
     }
     pub fn _get_quality_manager(&self) -> Option<Arc<RwLock<Worker>>> {
-        for worker in &self.workers {
+        for worker in self.workers.read().unwrap().iter() {
             if let WorkerEnum::QualityManager(qm) = &worker.read().unwrap().job {
                 if std::mem::discriminant(&qm.status) != std::mem::discriminant(&QualityManagerStatus::Free) {
                     continue;
@@ -115,7 +115,7 @@ impl Company {
         None
     }
     pub fn get_office_manager(&self) -> Option<Arc<RwLock<Worker>>> {
-        for worker in &self.workers {
+        for worker in self.workers.read().unwrap().iter() {
             if let WorkerEnum::OfficeManager(om) = &worker.read().unwrap().job {
                 if std::mem::discriminant(&om.status) != std::mem::discriminant(&OfficeManagerStatus::Free) {
                     continue;
@@ -126,7 +126,7 @@ impl Company {
         None
     }
     pub fn get_commercial(&self) -> Option<Arc<RwLock<Worker>>> {
-        for worker in &self.workers {
+        for worker in self.workers.read().unwrap().iter() {
             if let WorkerEnum::Commercial(c) = &worker.read().unwrap().job {
                 if std::mem::discriminant(&c.status) != std::mem::discriminant(&CommercialStatus::Free) {
                     continue;
@@ -137,7 +137,7 @@ impl Company {
         None
     }
     pub fn _get_marketing_manager(&self) -> Option<Arc<RwLock<Worker>>> {
-        for worker in &self.workers {
+        for worker in self.workers.read().unwrap().iter() {
             if let WorkerEnum::MarketingManager(mm) = &worker.read().unwrap().job {
                 if std::mem::discriminant(&mm.status) != std::mem::discriminant(&MarketingManagerStatus::Free) {
                     continue;
@@ -148,7 +148,7 @@ impl Company {
         None
     }
     pub fn get_human_resources(&self) -> Option<Arc<RwLock<Worker>>> {
-        for worker in &self.workers {
+        for worker in self.workers.read().unwrap().iter() {
             if let WorkerEnum::HumanResources(hr) = &worker.read().unwrap().job {
                 if std::mem::discriminant(&hr.status) != std::mem::discriminant(&HumanResourcesStatus::Free) {
                     continue;
@@ -367,7 +367,7 @@ impl Company {
         None
     }
     pub fn attribute_worker_to_manager(&self, new_worker: Arc<RwLock<Worker>>) -> Result<(), String> {
-        for worker in &self.workers {
+        for worker in self.workers.read().unwrap().iter() {
             let mut worker_ref = worker.write().unwrap();
             if let WorkerEnum::TeamManager(tm) = &mut worker_ref.job {
                 if tm.job_managed == new_worker.read().unwrap().job && tm.subteam.len() < 4 {
@@ -379,7 +379,7 @@ impl Company {
         Err("All managers subteams are full for this worker, or there is no manager of this Job".to_string())
     }
     pub fn can_attribute_profile_to_manager(&self, job: &Job) -> bool {
-        for worker in &self.workers {
+        for worker in self.workers.read().unwrap().iter() {
             let mut worker_ref = worker.write().unwrap();
             if let WorkerEnum::TeamManager(tm) = &mut worker_ref.job {
                 if tm.job_managed == *job && tm.subteam.len() < 4 {
@@ -390,7 +390,7 @@ impl Company {
         false
     }
     pub fn attribute_manager_to_service_director(&self, new_worker: Arc<RwLock<Worker>>) -> Result<(), String> {
-        for worker in &self.workers {
+        for worker in self.workers.read().unwrap().iter() {
             let mut worker_ref = worker.write().unwrap();
             if let WorkerEnum::ServiceDirector(sd) = &mut worker_ref.job {
                 if new_worker.read().unwrap().service == sd.service && sd.managers.len() <= 5 {
@@ -402,7 +402,7 @@ impl Company {
         Err("All ServiceDirectors subteams are full for this manager, or there is no ServiceDirector of this JobService".to_string())
     }
     pub fn can_attribute_manager_to_service_director(&self, service: &JobService) -> bool {
-        for worker in &self.workers {
+        for worker in self.workers.read().unwrap().iter() {
             let mut worker_ref = worker.write().unwrap();
             if let WorkerEnum::ServiceDirector(sd) = &mut worker_ref.job {
                 if sd.service == *service && sd.managers.len() <= 5 {
@@ -414,7 +414,8 @@ impl Company {
     }
     pub fn attribute_worker_to_office(&mut self, worker: Arc<RwLock<Worker>>) -> Result<(), String>{
         for building in &mut self.buildings {
-            match &worker.read().unwrap().job {
+            let worker_rwl = &worker.read().unwrap();
+            match worker_rwl.job {
                 WorkerEnum::ServiceDirector(_) | WorkerEnum::TeamManager(_) | WorkerEnum::PurchasingManager(_)
                 | WorkerEnum::QualityManager(_) | WorkerEnum::HumanResources(_) | WorkerEnum::OfficeManager(_) 
                 | WorkerEnum::Commercial(_) | WorkerEnum::MarketingManager(_) => {
@@ -428,13 +429,14 @@ impl Company {
                             let mut total_directors_space = 0;
                             let mut total_executive_space = 0;
                             for worker in &building.workers{
-                                match worker.read().unwrap().category{
+                                let wkr = worker.read().unwrap(); 
+                                match wkr.category{
                                     JobCategory::Director => total_directors_space += OFFICE_SPACE_PER_WORKER,
                                     JobCategory::Executive => total_executive_space +=OPENSPACE_SPACE_PER_WORKER,
                                     _ => {},
                                 }
                             }
-                            match worker.read().unwrap().job{
+                            match worker_rwl.job{
                                 WorkerEnum::ServiceDirector(_) => {
                                     if total_directors_space+OFFICE_SPACE_PER_WORKER > 120{
                                         continue;
@@ -687,7 +689,7 @@ impl fmt::Display for Company {
         let mut om_workers_lst: Vec<Arc<RwLock<Worker>>> = Vec::new();
         let mut c_workers_lst: Vec<Arc<RwLock<Worker>>> = Vec::new();
         let mut mm_workers_lst: Vec<Arc<RwLock<Worker>>> = Vec::new();
-        for worker in &self.workers{
+        for worker in self.workers.read().unwrap().iter(){
             match &worker.read().unwrap().job{
                 WorkerEnum::ServiceDirector(_) => {
                     sd_workers_lst.push(worker.clone());

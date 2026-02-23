@@ -21,24 +21,24 @@ pub fn manual_gamemode_game_start() -> Company {
         },
         profiles: <Vec<Profile>>::new(),
         workers: {
-            vec![
+            Arc::new(RwLock::new(vec![
                 Arc::new(RwLock::new(Worker::new_new(1, Job::PurchasingManager).unwrap())),
                 Arc::new(RwLock::new(Worker::new_new(2, Job::LogisticsAgent).unwrap())),
                 Arc::new(RwLock::new(Worker::new_new(3, Job::ProductionAgent).unwrap())),
                 Arc::new(RwLock::new(Worker::new_new(4, Job::HumanResources).unwrap())),
                 Arc::new(RwLock::new(Worker::new_new(5, Job::Commercial).unwrap())),
-            ]},
+            ]))},
         storages:Vec::new(),
         customers: Arc::new(RwLock::new(Vec::new())),
         suppliers: RwLock::new(Vec::new()),
         months_passed: 0,
     };
     // --
-    exail.buildings[0].workers.push(exail.workers[0].clone());
-    exail.buildings[2].workers.push(exail.workers[1].clone());
-    exail.buildings[1].workers.push(exail.workers[2].clone());
-    exail.buildings[0].workers.push(exail.workers[3].clone());
-    exail.buildings[0].workers.push(exail.workers[4].clone());
+    exail.buildings[0].workers.push(exail.workers.write().unwrap()[0].clone());
+    exail.buildings[2].workers.push(exail.workers.write().unwrap()[1].clone());
+    exail.buildings[1].workers.push(exail.workers.write().unwrap()[2].clone());
+    exail.buildings[0].workers.push(exail.workers.write().unwrap()[3].clone());
+    exail.buildings[0].workers.push(exail.workers.write().unwrap()[4].clone());
     //--
     // we connect the same storage to the Company's Building list, then to the Company's Storage list, then to the LogisticsAgent
     let storage = Arc::new(RwLock::new(Storage{storage_left: STORAGE_MAXIMUM_SPACE, products: 0, components: 0, is_assigned: false}));
@@ -48,7 +48,7 @@ pub fn manual_gamemode_game_start() -> Company {
     exail.buildings[2].workers.push(worker_al.clone());
     exail.buildings[2].category = bc;
     exail.storages.push(storage.clone());
-    exail.workers[1] = worker_al;
+    exail.workers.write().unwrap()[1] = worker_al;
     storage.write().unwrap().is_assigned = true;
     exail
 }
@@ -68,7 +68,7 @@ pub fn automatic_gamemode_game_start() -> Company {
         },
         profiles: <Vec<Profile>>::new(),
         workers: {
-            vec![
+            Arc::new(RwLock::new(vec![
                 Arc::new(RwLock::new(Worker::new_new(1, Job::PurchasingManager).unwrap())),
                 Arc::new(RwLock::new(Worker::new_new(2, Job::LogisticsAgent).unwrap())),
                 Arc::new(RwLock::new(Worker::new_new(3, Job::ProductionAgent).unwrap())),
@@ -85,18 +85,18 @@ pub fn automatic_gamemode_game_start() -> Company {
                 Arc::new(RwLock::new(Worker::new_director(12, JobService::Commercial))),
                 Arc::new(RwLock::new(Worker::new_director(13, JobService::General))),
                 
-            ]},
+            ]))},
         storages:Vec::new(),
         customers: Arc::new(RwLock::new(Vec::new())),
         suppliers: RwLock::new(Vec::new()),
         months_passed: 0,
     };
     // --
-    exail.buildings[0].workers.push(exail.workers[0].clone());
-    exail.buildings[2].workers.push(exail.workers[1].clone());
-    exail.buildings[1].workers.push(exail.workers[2].clone());
+    exail.buildings[0].workers.push(exail.workers.write().unwrap()[0].clone());
+    exail.buildings[2].workers.push(exail.workers.write().unwrap()[1].clone());
+    exail.buildings[1].workers.push(exail.workers.write().unwrap()[2].clone());
     for i in 3..13 {
-        exail.buildings[0].workers.push(exail.workers[i].clone());
+        exail.buildings[0].workers.push(exail.workers.write().unwrap()[i].clone());
     }
     //--
     // we connect the same storage to the Company's Building list, then to the Company's Storage list, then to the LogisticsAgent
@@ -107,7 +107,7 @@ pub fn automatic_gamemode_game_start() -> Company {
     exail.buildings[2].workers.push(worker_al.clone());
     exail.buildings[2].category = bc;
     exail.storages.push(storage.clone());
-    exail.workers[1] = worker_al;
+    exail.workers.write().unwrap()[1] = worker_al;
     storage.write().unwrap().is_assigned = true;
     exail
 }
