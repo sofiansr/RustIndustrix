@@ -1,6 +1,8 @@
 use crate::structs_enums_api::worker::*;
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::RwLock;
+use std::sync::Arc;
 
 
 
@@ -11,7 +13,7 @@ pub struct ServiceDirector {
     pub busy_for: usize,                    // useless
     pub service: JobService,
     pub decisions: Vec<ServiceDirectorDecision>,
-    pub managers: Vec<Rc<RefCell<Worker>>>
+    pub managers: Vec<Arc<RwLock<Worker>>>
 }
 
 #[derive(Debug, Clone)]
@@ -44,7 +46,7 @@ pub enum ServiceDirectorDecisionType {
 // API ------------------------------------------------------
 #[allow(dead_code)]
 impl ServiceDirector {
-    pub fn add_in_subteam(&mut self, worker: Rc<RefCell<Worker>>) {
+    pub fn add_in_subteam(&mut self, worker: Arc<RwLock<Worker>>) {
         self.managers.push(worker);
     }    
 }

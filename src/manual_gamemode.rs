@@ -21,7 +21,7 @@ match command {
             let worker = exail.get_commercial();
             match worker {
                 Some(worker) => {
-                    let mut w = worker.borrow_mut();
+                    let mut w = worker.write().unwrap();
                     if let WorkerEnum::Commercial(commercial) = &mut w.job {
                         commercial.status = CommercialStatus::ProspectCustomer;
                         commercial.busy_for = COMMERCIAL_PROSPECT_TIME;
@@ -42,7 +42,7 @@ match command {
                 let worker = exail.get_commercial();
                 match worker {
                     Some(worker) => {
-                        let mut w = worker.borrow_mut();
+                        let mut w = worker.write().unwrap();
                         if let WorkerEnum::Commercial(c) = &mut w.job{
                             // now checking if the Customer specified doesn't have an Order :
                             match exail.get_unaffected_customer_no_order_by_id(client_id){
@@ -74,7 +74,7 @@ match command {
                 let worker = exail.get_commercial();
                 match worker {
                     Some(worker) => {
-                        let mut w = worker.borrow_mut();
+                        let mut w = worker.write().unwrap();
                         if let WorkerEnum::Commercial(commercial) = &mut w.job {
                             if let Ok(customer) = exail.get_unaffected_customer_with_order_by_id(client_id) {
                                 if let Some(order) = customer.order.borrow().clone(){
@@ -110,7 +110,7 @@ match command {
             let worker = exail.get_purchasing_manager();
             match worker {
                 Some(worker) => {
-                    let mut w = worker.borrow_mut();
+                    let mut w = worker.write().unwrap();
                     if let WorkerEnum::PurchasingManager(pm) = &mut w.job {
                         pm.status = PurchasingManagerStatus::ProspectSupplier;
                         pm.busy_for = PURCHASING_MANAGER_PROSPECT_TIME;
@@ -133,7 +133,7 @@ match command {
             let worker = exail.get_purchasing_manager();
             match worker {
                 Some(worker) => {
-                    let mut w = worker.borrow_mut();
+                    let mut w = worker.write().unwrap();
                     if let WorkerEnum::PurchasingManager(pm) = &mut w.job {
                         let eligible_supplier = exail.get_unaffected_supplier(quantity_wanted);
                         match eligible_supplier {
@@ -173,7 +173,7 @@ match command {
             let worker = exail.get_production_agent();
             match worker {
                 Some(worker) => {
-                    let mut w = worker.borrow_mut();
+                    let mut w = worker.write().unwrap();
                     if let WorkerEnum::ProductionAgent(pa) = &mut w.job {
                         if exail.can_store_products(PRODUCT_SIZE) && exail.reserve_storage_slots(PRODUCT_SIZE).is_ok() {
                             match exail.get_components(PRODUCTION_AGENT_COMPONENTS_NEEDED){ // little sneaky fix here
@@ -233,7 +233,7 @@ match command {
                             let worker = exail.get_office_manager();
                             match worker {
                                 Some(worker) => {
-                                    let mut w = worker.borrow_mut();
+                                    let mut w = worker.write().unwrap();
                                     if let WorkerEnum::OfficeManager(om) = &mut w.job {
                                         green_message_log(&format!("An Office Manager is now renting a {} for {} months", build, OFFICE_MANAGER_RENT_TIME));
                                         om.status = OfficeManagerStatus::RentOffice(build);
@@ -305,7 +305,7 @@ match command {
                                     let worker = exail.get_office_manager();
                                     match worker {
                                         Some(worker) => {
-                                            let mut w = worker.borrow_mut();
+                                            let mut w = worker.write().unwrap();
                                             if let WorkerEnum::OfficeManager(om) = &mut w.job {
                                                 om.status = OfficeManagerStatus::FurnishOffice(build_cate);
                                                 om.busy_for = OFFICE_MANAGER_FURNISH_TIME;
@@ -392,7 +392,7 @@ match command {
                         let worker = exail.get_human_resources();
                         match worker {
                             Some(worker) => {
-                                let mut w = worker.borrow_mut();
+                                let mut w = worker.write().unwrap();
                                 if let WorkerEnum::HumanResources(hr) = &mut w.job {
                                     print!("{}", "A Human Resources is now prospecting the following Profile(s) : ".to_string().green()); // todo
                                     for worker in &workers_wanted{
@@ -530,7 +530,7 @@ match command {
                             let worker = exail.get_human_resources();
                             match worker {
                                 Some(worker) => {
-                                    let mut w = worker.borrow_mut();
+                                    let mut w = worker.write().unwrap();
                                     if let WorkerEnum::HumanResources(hr) = &mut w.job {
                                         match check{
                                             Some(profile_tuple) =>{

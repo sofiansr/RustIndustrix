@@ -2,6 +2,10 @@ use crate::structs_enums_api::*;
 use crate::*;
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::RwLock;
+use std::sync::Arc;
+
+
 
 impl Company {
     pub fn next_month(&mut self) {
@@ -9,10 +13,10 @@ impl Company {
         self.money -= self.monthly_costs as isize;
         let mut components_used = 0;
         let mut money_spent = 0;
-        let mut to_hire_lst: Vec<Rc<RefCell<Worker>>> = Vec::new(); // Rc::new(RefCell::new(worker))
+        let mut to_hire_lst: Vec<Arc<RwLock<Worker>>> = Vec::new(); // Rc::new(RefCell::new(worker))
         for worker in &self.workers{
             {
-                let mut w = worker.borrow_mut();
+                let mut w = worker.write().unwrap();
                 match &mut w.job {
                     WorkerEnum::ServiceDirector(sd) => {
                         if std::mem::discriminant(&sd.status) != std::mem::discriminant(&ServiceDirectorStatus::Free) && sd.busy_for > 0 {
@@ -161,7 +165,7 @@ impl Company {
                                             Ok(worker) =>{
                                                 green_message_log(&format!("A Human Resources just finished hiring a {} Profile and is now free", profile));
                                                 hr.status = HumanResourcesStatus::Free;
-                                                to_hire_lst.push(Rc::new(RefCell::new(worker)))
+                                                to_hire_lst.push(Arc::new(RwLock::new(worker)))
                                             }
                                             Err(err) =>{
                                                 println!("{}",err)
@@ -271,7 +275,7 @@ impl Company {
                                                 let worker = self.get_logistics_agent();
                                                 match worker{
                                                     Some(worker) =>{
-                                                        if let WorkerEnum::LogisticsAgent(la) = &worker.borrow().job{
+                                                        if let WorkerEnum::LogisticsAgent(la) = &worker.read().unwrap().job{
                                                             let products = la.get_products(customer.order.borrow().clone().unwrap().quantity);
                                                             // safe unwrap because get_customer checked if there is an order in customer
                                                             match products{
@@ -324,21 +328,21 @@ impl Company {
             let test = self.attribute_worker_to_office(worker.clone());
             match test {
                 Ok(_) => {
-                    if Job::TeamManager == worker.borrow().job {
+                    if Job::TeamManager == worker.read().unwrap().job {
                         if let Err(err) = self.attribute_manager_to_service_director(worker.clone()) {
                             println!("{}", err);
                         }
                     }
-                    else if (Job::TeamManager != worker.borrow().job) && (Job::ServiceDirector != worker.borrow().job){
+                    else if (Job::TeamManager != worker.read().unwrap().job) && (Job::ServiceDirector != worker.read().unwrap().job){
                         if let Err(err) = self.attribute_worker_to_manager(worker.clone()) {
                             println!("{}", err);
                         }
                     }
-                    self.monthly_costs += worker.borrow().salary;
+                    self.monthly_costs += worker.read().unwrap().salary;
                     // removing that profile from Company list
                     let mut indexx = 0;
                     for (index, profile) in self.profiles.iter().enumerate(){
-                        if profile.potential_job == worker.borrow().job && *profile.hired_in_progress.borrow(){
+                        if profile.potential_job == worker.read().unwrap().job && *profile.hired_in_progress.borrow(){
                             indexx = index+1;
                             break;
                         }
@@ -349,7 +353,7 @@ impl Company {
                 }
                 Err(err) => {
                     println!("{}", err);
-                    log::warn!("{}", &format!("User tried to HireProfile {} but no adequate Office is available", worker.borrow().job));
+                    log::warn!("{}", &format!("User tried to HireProfile {} but no adequate Office is available", worker.read().unwrap().job));
                 }
             }
         }

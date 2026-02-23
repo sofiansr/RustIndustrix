@@ -22,11 +22,11 @@ pub fn manual_gamemode_game_start() -> Company {
         profiles: <Vec<Profile>>::new(),
         workers: {
             vec![
-                Rc::new(RefCell::new(Worker::new_new(1, Job::PurchasingManager).unwrap())),
-                Rc::new(RefCell::new(Worker::new_new(2, Job::LogisticsAgent).unwrap())),
-                Rc::new(RefCell::new(Worker::new_new(3, Job::ProductionAgent).unwrap())),
-                Rc::new(RefCell::new(Worker::new_new(4, Job::HumanResources).unwrap())),
-                Rc::new(RefCell::new(Worker::new_new(5, Job::Commercial).unwrap())),
+                Arc::new(RwLock::new(Worker::new_new(1, Job::PurchasingManager).unwrap())),
+                Arc::new(RwLock::new(Worker::new_new(2, Job::LogisticsAgent).unwrap())),
+                Arc::new(RwLock::new(Worker::new_new(3, Job::ProductionAgent).unwrap())),
+                Arc::new(RwLock::new(Worker::new_new(4, Job::HumanResources).unwrap())),
+                Arc::new(RwLock::new(Worker::new_new(5, Job::Commercial).unwrap())),
             ]},
         storages:Vec::new(),
         customers: <Vec<Customer>>::new(),
@@ -44,7 +44,7 @@ pub fn manual_gamemode_game_start() -> Company {
     let storage = Arc::new(RwLock::new(Storage{storage_left: STORAGE_MAXIMUM_SPACE, products: 0, components: 0, is_assigned: false}));
     let bc = BuildingCategory::Storage(Some(storage.clone()));
     let al = LogisticsAgent{status: LogisticsAgentStatus::Free, busy_for:0, storage: Some(storage.clone())};
-    let worker_al = Rc::new(RefCell::new(Worker::new(465, WorkerEnum::LogisticsAgent(al))));
+    let worker_al = Arc::new(RwLock::new(Worker::new(465, WorkerEnum::LogisticsAgent(al))));
     exail.buildings[2].workers.push(worker_al.clone());
     exail.buildings[2].category = bc;
     exail.storages.push(storage.clone());
@@ -69,21 +69,21 @@ pub fn automatic_gamemode_game_start() -> Company {
         profiles: <Vec<Profile>>::new(),
         workers: {
             vec![
-                Rc::new(RefCell::new(Worker::new_new(1, Job::PurchasingManager).unwrap())),
-                Rc::new(RefCell::new(Worker::new_new(2, Job::LogisticsAgent).unwrap())),
-                Rc::new(RefCell::new(Worker::new_new(3, Job::ProductionAgent).unwrap())),
-                Rc::new(RefCell::new(Worker::new_new(4, Job::HumanResources).unwrap())),
-                Rc::new(RefCell::new(Worker::new_new(5, Job::Commercial).unwrap())),
+                Arc::new(RwLock::new(Worker::new_new(1, Job::PurchasingManager).unwrap())),
+                Arc::new(RwLock::new(Worker::new_new(2, Job::LogisticsAgent).unwrap())),
+                Arc::new(RwLock::new(Worker::new_new(3, Job::ProductionAgent).unwrap())),
+                Arc::new(RwLock::new(Worker::new_new(4, Job::HumanResources).unwrap())),
+                Arc::new(RwLock::new(Worker::new_new(5, Job::Commercial).unwrap())),
                 // --
-                Rc::new(RefCell::new(Worker::new_manager(6, Job::PurchasingManager))),
-                Rc::new(RefCell::new(Worker::new_manager(7, Job::LogisticsAgent))),
-                Rc::new(RefCell::new(Worker::new_manager(8, Job::ProductionAgent))),
-                Rc::new(RefCell::new(Worker::new_manager(9, Job::HumanResources))),
-                Rc::new(RefCell::new(Worker::new_manager(10, Job::Commercial))),
+                Arc::new(RwLock::new(Worker::new_manager(6, Job::PurchasingManager))),
+                Arc::new(RwLock::new(Worker::new_manager(7, Job::LogisticsAgent))),
+                Arc::new(RwLock::new(Worker::new_manager(8, Job::ProductionAgent))),
+                Arc::new(RwLock::new(Worker::new_manager(9, Job::HumanResources))),
+                Arc::new(RwLock::new(Worker::new_manager(10, Job::Commercial))),
                 // --
-                Rc::new(RefCell::new(Worker::new_director(11, JobService::Operations))),
-                Rc::new(RefCell::new(Worker::new_director(12, JobService::Commercial))),
-                Rc::new(RefCell::new(Worker::new_director(13, JobService::General))),
+                Arc::new(RwLock::new(Worker::new_director(11, JobService::Operations))),
+                Arc::new(RwLock::new(Worker::new_director(12, JobService::Commercial))),
+                Arc::new(RwLock::new(Worker::new_director(13, JobService::General))),
                 
             ]},
         storages:Vec::new(),
@@ -103,7 +103,7 @@ pub fn automatic_gamemode_game_start() -> Company {
     let storage = Arc::new(RwLock::new(Storage{storage_left: STORAGE_MAXIMUM_SPACE, products: 0, components: 0, is_assigned: false}));
     let bc = BuildingCategory::Storage(Some(storage.clone()));
     let al = LogisticsAgent{status: LogisticsAgentStatus::Free, busy_for:0, storage: Some(storage.clone())};
-    let worker_al = Rc::new(RefCell::new(Worker::new(465, WorkerEnum::LogisticsAgent(al))));
+    let worker_al = Arc::new(RwLock::new(Worker::new(465, WorkerEnum::LogisticsAgent(al))));
     exail.buildings[2].workers.push(worker_al.clone());
     exail.buildings[2].category = bc;
     exail.storages.push(storage.clone());

@@ -8,7 +8,7 @@ use std::sync::Arc;
 pub struct Building {
     pub category: BuildingCategory,
     pub is_furnished: bool,
-    pub workers: Vec<Rc<RefCell<Worker>>>, // smart pointers
+    pub workers: Vec<Arc<RwLock<Worker>>>, // smart pointers
     pub space_per_worker: usize,
     pub material_per_worker: usize,
     pub mensual_space_cost: usize, // ?
@@ -62,7 +62,7 @@ pub const STORAGE_ONESHOT_COST: usize = 100;
 
 // API ------------------------------------------------------
 impl Building{
-    pub fn new(category: BuildingCategory, is_furnished: bool, workers : Vec<Rc<RefCell<Worker>>>, space_per_worker: usize, material_per_worker: usize, mensual_space_cost: usize, mensual_cost: usize, one_shot_cost: usize) -> Building{
+    pub fn new(category: BuildingCategory, is_furnished: bool, workers : Vec<Arc<RwLock<Worker>>>, space_per_worker: usize, material_per_worker: usize, mensual_space_cost: usize, mensual_cost: usize, one_shot_cost: usize) -> Building{
         match category{
             // if user wants a new storage building
             BuildingCategory::Storage(storage) => {
@@ -119,7 +119,7 @@ impl fmt::Display for Building {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let _ = writeln!(f, "This building is a {}, with the following employees inside:", self.category);
         for element in &self.workers{
-            let _ = write!(f, "{}, ", element.borrow());
+            let _ = write!(f, "{}, ", element.read().unwrap());
         }
         write!(f, "\nFurnished:{}, {} space per employee, {} materials per employee, costs {} spaces per month, costs {} euros per month, 
             and cost {} euros when furnished",
