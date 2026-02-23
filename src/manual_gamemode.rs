@@ -534,7 +534,7 @@ match command {
                                     if let WorkerEnum::HumanResources(hr) = &mut w.job {
                                         match check{
                                             Some(profile_tuple) =>{
-                                                *profile_tuple.0.hired_in_progress.borrow_mut() = true;
+                                                *profile_tuple.0.hired_in_progress.write().unwrap() = true;
                                                 hr.status = HumanResourcesStatus::HireProfile(profile_tuple.0.potential_job.clone(), job_managed, service_managed);
                                                 hr.busy_for = HUMAN_RESOURCES_HIRE_TIME;
                                                 green_message_log(&format!("A Human Resources is now hiring a {} for {} months", profile_tuple.0.potential_job, HUMAN_RESOURCES_HIRE_TIME));

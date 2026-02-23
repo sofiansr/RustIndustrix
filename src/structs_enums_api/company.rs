@@ -360,7 +360,7 @@ impl Company {
     }
     pub fn get_profile(&self, job: &Job) -> Option<(&Profile, usize)>{
         for (index, profile) in self.profiles.iter().enumerate(){
-            if std::mem::discriminant(&profile.potential_job) == std::mem::discriminant(job) && !*profile.hired_in_progress.borrow() {
+            if std::mem::discriminant(&profile.potential_job) == std::mem::discriminant(job) && !*profile.hired_in_progress.read().unwrap() {
                 return Some((profile, index));
             }
         }
@@ -764,7 +764,7 @@ impl fmt::Display for Company {
 
         println!("{}", format!("{} profiles : ", self.profiles.len()).yellow());
         for profile in &self.profiles{
-            if !*profile.hired_in_progress.borrow(){
+            if !*profile.hired_in_progress.read().unwrap() {
                 println!("    {}", format!("{} (not hired since {} months)", profile.potential_job, profile.not_hired_since_months).yellow());
             }
         }

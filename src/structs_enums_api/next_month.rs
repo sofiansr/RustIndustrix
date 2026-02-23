@@ -342,7 +342,7 @@ impl Company {
                     // removing that profile from Company list
                     let mut indexx = 0;
                     for (index, profile) in self.profiles.iter().enumerate(){
-                        if profile.potential_job == worker.read().unwrap().job && *profile.hired_in_progress.borrow(){
+                        if profile.potential_job == worker.read().unwrap().job && *profile.hired_in_progress.read().unwrap() {
                             indexx = index+1;
                             break;
                         }
@@ -372,13 +372,13 @@ impl Company {
 
     pub fn update_profiles(&mut self){
         for profile in &mut self.profiles{
-            if profile.not_hired_since_months != 6 && !*profile.hired_in_progress.borrow() {
+            if profile.not_hired_since_months != 6 && !*profile.hired_in_progress.read().unwrap() {
                 profile.not_hired_since_months +=1;
             }       
         }
         // now removing profiles that are not hired since 6 months
         self.profiles.retain(|profile| {
-            if profile.not_hired_since_months >= 6 && !*profile.hired_in_progress.borrow() {
+            if profile.not_hired_since_months >= 6 && !*profile.hired_in_progress.read().unwrap() {
                 red_error(&format!("A {} profile was not hired since 6 months; therefore it has been lost", profile.potential_job));
                 false
             } else {

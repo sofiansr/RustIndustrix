@@ -1,5 +1,5 @@
 use core::fmt;
-use std::cell::RefCell;
+use std::{cell::RefCell, sync::RwLock};
 use crate::structs_enums_api::worker::*;
 
 
@@ -20,11 +20,12 @@ pub enum HumanResourcesStatus{
     // Third arg is used if a ServiceDirector is hired, to store the JobService that they'll manage
 }
 
-#[derive(Debug, Clone)]
+// #[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct Profile {
     pub potential_job: Job,
     pub not_hired_since_months: usize,
-    pub hired_in_progress: RefCell<bool>,
+    pub hired_in_progress: RwLock<bool>,
 }
 
 
@@ -45,7 +46,7 @@ impl HumanResources {
         }
         let mut lst: Vec<Profile> = Vec::new();
         for element in profiles {
-            lst.push(Profile{potential_job: element, not_hired_since_months:0, hired_in_progress:RefCell::new(false)});        
+            lst.push(Profile{potential_job: element, not_hired_since_months:0, hired_in_progress:RwLock::new(false)});        
         }
         Ok(lst)
     }
