@@ -143,8 +143,8 @@ match command {
                                     log::warn!("Not enough money to buy the amount of Components user specified for BuyComponents {} Command", quantity_wanted);
                                 }
                                 else if exail.can_store_components(quantity_wanted) && exail.reserve_storage_slots(quantity_wanted).is_ok() {
-                                    supplier.borrow_mut().quantity_available = 0;
-                                    *supplier.borrow_mut().affected.borrow_mut() = true;
+                                    supplier.write().unwrap().quantity_available = 0;
+                                    *supplier.write().unwrap().affected.write().unwrap() = true;
                                     pm.status = PurchasingManagerStatus::BuyComponents(quantity_wanted);
                                     pm.busy_for = PURCHASING_MANAGER_BUY_TIME;
                                     exail.money -= (COMPONENT_PRICE*quantity_wanted) as isize;

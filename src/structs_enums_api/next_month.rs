@@ -39,7 +39,7 @@ impl Company {
                                 match pm.status{
                                     PurchasingManagerStatus::ProspectSupplier => {
                                         let supplier = pm.prospect();
-                                        self.suppliers.borrow_mut().push(Rc::new(RefCell::new(supplier)));
+                                        self.suppliers.write().unwrap().push(Arc::new(RwLock::new(supplier)));
                                         green_message_log("A Purchasing Manager just finished prospecting a Supplier and is now free");
                                     }
                                     PurchasingManagerStatus::BuyComponents(quantity_wanted) => {
@@ -50,7 +50,7 @@ impl Company {
                                         if check_storage{
                                             match eligible_supplier{
                                                 Some(supplier) => {
-                                                    let result = pm.buy(quantity_wanted, &mut supplier.borrow_mut()); // -10 components
+                                                    let result = pm.buy(quantity_wanted, &mut supplier.write().unwrap()); // -10 components
                                                     match result{
                                                         Ok(components) =>{
                                                             let storage_try = self.store_components(components);
@@ -59,7 +59,7 @@ impl Company {
                                                                     // buy and store opperation sucess
                                                                     // money AND storage already debited and checked (from main.rs), and Components already given from main.rs
                                                                     // avoids having 2 PM buying Components at Storage edge cases
-                                                                    *supplier.borrow_mut().affected.borrow_mut() = false;
+                                                                    *supplier.write().unwrap().affected.write().unwrap() = false;
                                                                     green_message_log(&format!("A Purchasing Manager just finished buying {} Components and is now free", components));
                                                                     money_spent += components*COMPONENT_PRICE;
                                                                 }
@@ -426,8 +426,8 @@ impl Company {
     }
     /// restock all suppliers after 2 months
     pub fn restock_supplier(&self) {
-        for supplier in self.suppliers.borrow().iter() {
-            let mut supplier = supplier.borrow_mut();
+        for supplier in self.suppliers.read().unwrap().iter() {
+            let mut supplier = supplier.write().unwrap();
             if let SupplierStatus::OutOfStock(ref mut months) = supplier.status{
                 if *months == 0 {
                     supplier.status = SupplierStatus::Free;

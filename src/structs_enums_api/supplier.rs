@@ -1,13 +1,15 @@
 use std::fmt;
 use std::cell::RefCell;
+use std::sync::RwLock;
 
 
 
-#[derive(Debug, Clone)]
+//#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct Supplier {
     pub quantity_available: usize,
     pub status: SupplierStatus,
-    pub affected: RefCell<bool>
+    pub affected: RwLock<bool>
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -29,7 +31,7 @@ impl Supplier{
         Supplier{
             quantity_available: SUPPLIER_MAX_COMPONENT,
             status:SupplierStatus::Free,
-            affected: RefCell::new(false)
+            affected: RwLock::new(false)
         }
     }
     pub fn _update_quantity(&mut self, quantity: usize) {

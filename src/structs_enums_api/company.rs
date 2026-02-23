@@ -7,7 +7,7 @@ use std::sync::Mutex;
 
 
 
-#[derive(Clone)]
+//#[derive(Clone)]
 pub struct Company {
     pub money: isize,
     pub monthly_costs: usize,
@@ -16,7 +16,7 @@ pub struct Company {
     pub profiles: Vec<Profile>,     // for HR
     pub workers: Vec<Arc<RwLock<Worker>>>,
     pub customers: Vec<Customer>,
-    pub suppliers: RefCell<Vec<Rc<RefCell<Supplier>>>>,
+    pub suppliers: RwLock<Vec<Arc<RwLock<Supplier>>>>,
     pub months_passed: usize,
 }
 
@@ -342,17 +342,17 @@ impl Company {
             log::debug!("DEBUG: debug_store({}, {}) used", components, products);
         }
     }
-    pub fn get_unaffected_supplier(&self, quantity_wanted: usize) -> Option<Rc<RefCell<Supplier>>> {
-        for supplier in &*self.suppliers.borrow() {
-            if supplier.borrow().quantity_available >= quantity_wanted && discriminant(&supplier.borrow().status) != discriminant(&SupplierStatus::OutOfStock(0)) && !*supplier.borrow().affected.borrow() {
+    pub fn get_unaffected_supplier(&self, quantity_wanted: usize) -> Option<Arc<RwLock<Supplier>>> {
+        for supplier in &*self.suppliers.read().unwrap() {
+            if supplier.read().unwrap().quantity_available >= quantity_wanted && discriminant(&supplier.read().unwrap().status) != discriminant(&SupplierStatus::OutOfStock(0)) && !*supplier.read().unwrap().affected.read().unwrap() {
                 return Some(supplier.clone());
             }
         }
         None
     }
-    pub fn get_affected_supplier(&self) -> Option<Rc<RefCell<Supplier>>> {
-        for supplier in &*self.suppliers.borrow() {
-            if discriminant(&supplier.borrow().status) != discriminant(&SupplierStatus::OutOfStock(0)) && *supplier.borrow().affected.borrow() {
+    pub fn get_affected_supplier(&self) -> Option<Arc<RwLock<Supplier>>> {
+        for supplier in &*self.suppliers.read().unwrap() {
+            if discriminant(&supplier.read().unwrap().status) != discriminant(&SupplierStatus::OutOfStock(0)) && *supplier.read().unwrap().affected.read().unwrap() {
                 return Some(supplier.clone());
             }
         }
@@ -738,13 +738,13 @@ impl fmt::Display for Company {
         
         let mut total_suppliers_free = 0;
         let mut total_components_available = 0;
-        for supplier in &*self.suppliers.borrow(){
-            if supplier.borrow().quantity_available != 0{
+        for supplier in &*self.suppliers.read().unwrap() {
+            if supplier.read().unwrap().quantity_available != 0{
                 total_suppliers_free += 1;
-                total_components_available += supplier.borrow().quantity_available;
+                total_components_available += supplier.write().unwrap().quantity_available;
             }
         }
-        println!("{}", format!("{} suppliers, {} with components, {} components available to buy", self.suppliers.borrow().len(), total_suppliers_free, total_components_available).b_blue());
+        println!("{}", format!("{} suppliers, {} with components, {} components available to buy", self.suppliers.read().unwrap().len(), total_suppliers_free, total_components_available).b_blue());
         
         println!("{}", format!("{} customers :", self.customers.len()).black());
         for customer in &self.customers{
