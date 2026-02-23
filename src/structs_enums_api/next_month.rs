@@ -204,14 +204,14 @@ impl Company {
                                     OfficeManagerStatus::FurnishOffice(building_category_wanted) =>{
                                         let mut found = false;
                                         for building in &mut self.buildings{
-                                            if std::mem::discriminant(&building.category) == std::mem::discriminant(building_category_wanted) && !building.is_furnished && *building.affected.borrow(){
+                                            if std::mem::discriminant(&building.category) == std::mem::discriminant(building_category_wanted) && !building.is_furnished && *building.affected.read().unwrap(){
                                                 let result = om.furnish(building, &mut self.money);
                                                 match result{
                                                     Ok(_) => {
                                                         found = true;
                                                         green_message_log(&format!("A Office Manager just finished furnishing a {} and is now free", building.category));
                                                         money_spent += building.one_shot_cost;
-                                                        *building.affected.borrow_mut() = false;
+                                                        *building.affected.write().unwrap() = false;
                                                         break
                                                     },
                                                     Err(err) => {

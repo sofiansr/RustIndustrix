@@ -601,7 +601,7 @@ impl Company {
     }
     pub fn check_if_office_unfurnished(&self, building: &BuildingCategory) -> Result<&Building, String>{
         for company_building in &self.buildings{
-            if std::mem::discriminant(&company_building.category) == std::mem::discriminant(building) && !company_building.is_furnished && !*company_building.affected.borrow(){
+            if std::mem::discriminant(&company_building.category) == std::mem::discriminant(building) && !company_building.is_furnished && !*company_building.affected.read().unwrap(){
                 return Ok(company_building);
             }
         }

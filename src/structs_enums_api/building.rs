@@ -4,7 +4,8 @@ use std::sync::Arc;
 
 
 
-#[derive(Debug, Clone)]
+//#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct Building {
     pub category: BuildingCategory,
     pub is_furnished: bool,
@@ -14,7 +15,7 @@ pub struct Building {
     pub mensual_space_cost: usize, // ?
     pub mensual_cost: usize,
     pub one_shot_cost: usize,
-    pub affected: RefCell<bool>
+    pub affected: RwLock<bool>
 }
 
 #[derive(Debug, Clone)]
@@ -88,7 +89,7 @@ impl Building{
                     mensual_space_cost,
                     mensual_cost,
                     one_shot_cost,
-                    affected: RefCell::new(false)
+                    affected: RwLock::new(false)
                 }
             }
             // if he wants a office, etc... :
@@ -102,7 +103,7 @@ impl Building{
                     mensual_space_cost,
                     mensual_cost,
                     one_shot_cost,
-                    affected: RefCell::new(false)
+                    affected: RwLock::new(false)
                 }
             }
         }

@@ -290,7 +290,7 @@ match command {
                             match exail.check_if_office_unfurnished(&build_cate){
                                 Ok(build) =>{
                                     green_message_log(&format!("A Office Manager is now furnishing a {} for {} month", build.category, OFFICE_MANAGER_FURNISH_TIME));
-                                    *build.affected.borrow_mut() = true;
+                                    *build.affected.write().unwrap() = true;
                                     match &build.category{
                                         BuildingCategory::Office =>{
                                             exail.money -= OFFICE_ONESHOT_COST as isize;
