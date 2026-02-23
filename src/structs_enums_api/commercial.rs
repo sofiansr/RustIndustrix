@@ -1,5 +1,7 @@
 use rand::Rng;
 use crate::structs_enums_api::customer::*;
+use std::sync::Arc;
+use std::sync::RwLock;
 
 
 
@@ -39,8 +41,8 @@ impl Commercial {
         Customer::new(id)
     }
 
-    pub fn sell(&self, customer: &Customer, start_time: usize) {
-        let (quantity, deadline) = if *customer.is_first_order.read().unwrap() {
+    pub fn sell(&self, customer: Arc<RwLock<Customer>>, start_time: usize) {
+        let (quantity, deadline) = if customer.read().unwrap().is_first_order {
             (
                 rand::thread_rng().gen_range(
                     FIRST_ORDER_MINIMUM_PRODUCTS..FIRST_ORDER_MAXIMUM_PRODUCTS
@@ -59,22 +61,22 @@ impl Commercial {
                 ),
             )
         };
-        customer.new_order(quantity, start_time, deadline, PRODUCT_PRICE as usize * quantity);
-        *customer.no_order_since.write().unwrap() = 0;
+        customer.read().unwrap().new_order(quantity, start_time, deadline, PRODUCT_PRICE as usize * quantity);
+        customer.write().unwrap().no_order_since = 0;
     }
 
-    pub fn deliver(&self, customer: &Customer, products: usize, time:usize) -> Result<isize,String>{
-        if let Some(order) = customer.get_order_copy() {
+    pub fn deliver(&self, customer: Arc<RwLock<Customer>>, products: usize, time:usize) -> Result<isize,String>{
+        if let Some(order) = customer.read().unwrap().get_order_copy() {
             if time > order.start_time + order.deadline {
                 // return Err("Deadline exceeded".to_string());
-                *customer.deadline_exceeded_counter.write().unwrap() += 1;
+                customer.write().unwrap().deadline_exceeded_counter += 1;
             }
             if products < order.quantity{
                 log::warn!("{}", &format!("Not enough products (expected {}, found {})", order.quantity, products).to_string());
                 return Err(format!("Not enough products (expected {}, found {})", order.quantity, products).to_string());
             }
             let money = order.price;
-            customer.clear_order();
+            customer.read().unwrap().clear_order();
             Ok(money as isize)
         }
         else{

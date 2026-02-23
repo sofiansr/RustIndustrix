@@ -243,21 +243,21 @@ impl Company {
                                     CommercialStatus::ProspectCustomer =>{
                                         // traitement du main :
                                         let mut id = 1;
-                                        for customer in &self.customers{
-                                            if customer.id == id{
+                                        for customer in self.customers.read().unwrap().iter() {
+                                            if customer.read().unwrap().id == id{
                                                 id+=1;
                                             }
                                         }
-                                        self.customers.push(c.prospect(id));
+                                        self.customers.write().unwrap().push(Arc::new(RwLock::new(c.prospect(id))));
                                         green_message_log("A Commercial just finished prospecting a Customer and is now free");
                                     }
                                     CommercialStatus::SellToCustomer(customer_id) =>{
                                         let customer = self.get_affected_customer_no_order_by_id(customer_id);
                                         match customer {
                                             Ok(customer) => {
-                                                c.sell(customer, self.months_passed);
-                                                *customer.is_first_order.write().unwrap() = false;
-                                                *customer.affected.write().unwrap() = false;
+                                                c.sell(customer.clone(), self.months_passed);
+                                                customer.write().unwrap().is_first_order = false;
+                                                customer.write().unwrap().affected = false;
                                                 green_message_log("A Commercial just finished selling an Order to a Customer and is now free");
                                             }
                                             Err(err) => {
@@ -276,14 +276,14 @@ impl Company {
                                                 match worker{
                                                     Some(worker) =>{
                                                         if let WorkerEnum::LogisticsAgent(la) = &worker.read().unwrap().job{
-                                                            let products = la.get_products(customer.order.read().unwrap().clone().unwrap().quantity);
+                                                            let products = la.get_products(customer.read().unwrap().order.read().unwrap().clone().unwrap().quantity);
                                                             // safe unwrap because get_customer checked if there is an order in customer
                                                             match products{
                                                                 Ok(products) =>{
-                                                                    let delivery = c.deliver(customer, products, self.months_passed);
+                                                                    let delivery = c.deliver(customer.clone(), products, self.months_passed);
                                                                     match delivery {
                                                                         Ok(money) => {
-                                                                            *customer.affected.write().unwrap() = false;
+                                                                            customer.write().unwrap().affected = false;
                                                                             self.money += money;
                                                                             green_message_log(&format!("A Commercial just finished delivering {} products to Customer n°{} and is now free", products, customer_id))
                                                                         },
@@ -390,38 +390,40 @@ impl Company {
     pub fn update_customers(&mut self){
         let mut index_to_remove = 0;
         let mut do_remove = false;
-        for (index, customer) in self.customers.iter().enumerate(){
-            match customer.order.read().unwrap().clone(){
+        for (index, customer) in self.customers.read().unwrap().iter().enumerate() {
+            let mut customer_rwl_write = customer.write().unwrap();
+            let order_rwl_write = customer_rwl_write.order.write().unwrap().clone();
+            match order_rwl_write {
                 Some(order) => {
                     // *customer.deadline_exceeded_counter is incremented (if needed) in deliver() called by a Commercial in next_month()
                     if self.months_passed >= order.start_time + 24 {
-                        println!("The deadline for Customer n°{} has been exceeded by 2 years. Therefore this Customer has been lost.", customer.id);
-                        log::warn!("{}", &format!("The deadline for Customer n°{} has been exceeded by 2 years. Therefore this Customer has been lost.", customer.id));
-                        *customer.deadline_exceeded_counter.write().unwrap() += 1;
+                        println!("The deadline for Customer n°{} has been exceeded by 2 years. Therefore this Customer has been lost.", customer_rwl_write.id);
+                        log::warn!("{}", &format!("The deadline for Customer n°{} has been exceeded by 2 years. Therefore this Customer has been lost.", customer_rwl_write.id));
+                        customer_rwl_write.deadline_exceeded_counter += 1;
                         index_to_remove = index;
                         do_remove = true;
                     }
                 }
                 None => {
-                    if *customer.no_order_since.read().unwrap() == 24{
-                        println!("You did not signed an Order with Customer n°{} since 2 years. Therefore this Customer has been lost.", customer.id);
-                        log::warn!("{}", &format!("User did not sign an Order with Customer n°{} since 2 years. Therefore this Customer has been lost", customer.id));
+                    if customer_rwl_write.no_order_since == 24{
+                        println!("You did not signed an Order with Customer n°{} since 2 years. Therefore this Customer has been lost.", customer_rwl_write.id);
+                        log::warn!("{}", &format!("User did not sign an Order with Customer n°{} since 2 years. Therefore this Customer has been lost", customer_rwl_write.id));
                         index_to_remove = index;
                         do_remove = true;
                     }
                     else {
-                        *customer.no_order_since.write().unwrap() +=1;
+                        customer_rwl_write.no_order_since +=1;
                     }
                 }
             }
-            if *customer.deadline_exceeded_counter.read().unwrap() >= 2{
-                println!("You exceeded the deadline {} times for the Customer n°{}. Therefore this Customer has been lost.", *customer.deadline_exceeded_counter.read().unwrap(), customer.id);
+            if customer_rwl_write.deadline_exceeded_counter >= 2{
+                println!("You exceeded the deadline {} times for the Customer n°{}. Therefore this Customer has been lost.", customer_rwl_write.deadline_exceeded_counter, customer_rwl_write.id);
                 index_to_remove = index;
                 do_remove = true;
             }
         }
         if do_remove {
-            self.customers.remove(index_to_remove);
+            self.customers.write().unwrap().remove(index_to_remove);
         }
     }
     /// restock all suppliers after 2 months

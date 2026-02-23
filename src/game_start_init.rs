@@ -29,7 +29,7 @@ pub fn manual_gamemode_game_start() -> Company {
                 Arc::new(RwLock::new(Worker::new_new(5, Job::Commercial).unwrap())),
             ]},
         storages:Vec::new(),
-        customers: <Vec<Customer>>::new(),
+        customers: Arc::new(RwLock::new(Vec::new())),
         suppliers: RwLock::new(Vec::new()),
         months_passed: 0,
     };
@@ -87,7 +87,7 @@ pub fn automatic_gamemode_game_start() -> Company {
                 
             ]},
         storages:Vec::new(),
-        customers: <Vec<Customer>>::new(),
+        customers: Arc::new(RwLock::new(Vec::new())),
         suppliers: RwLock::new(Vec::new()),
         months_passed: 0,
     };

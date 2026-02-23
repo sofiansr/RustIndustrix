@@ -49,7 +49,7 @@ pub fn manual_gamemode(command: MyCommand, line: String, rl: &mut Editor<(), Fil
                                 Ok(customer) =>{
                                     c.status = CommercialStatus::SellToCustomer(client_id);
                                     c.busy_for = COMMERCIAL_SELL_TIME;
-                                    *customer.affected.write().unwrap() = true;
+                                    customer.write().unwrap().affected = true;
                                     green_message_log(&format!("A Commercial is now selling an Order to Customer n°{} for {} month", client_id, COMMERCIAL_SELL_TIME));
                                     let _ = rl.add_history_entry(line.as_str());
                                 }
@@ -77,21 +77,28 @@ pub fn manual_gamemode(command: MyCommand, line: String, rl: &mut Editor<(), Fil
                         let mut w = worker.write().unwrap();
                         if let WorkerEnum::Commercial(commercial) = &mut w.job {
                             if let Ok(customer) = exail.get_unaffected_customer_with_order_by_id(client_id) {
-                                if let Some(order) = customer.order.read().unwrap().clone(){
-                                    if exail.can_get_products(order.quantity){
+                                let mut safe_customer = customer.write().unwrap();
+                                let result = if let Some(ref order) = *safe_customer.order.read().unwrap() {
+                                    let result = if exail.can_get_products(order.quantity) {
                                         // checked that we have the products for exail.customers[client_id-1].order
-                                        *customer.affected.write().unwrap() = true;
+                                        //safe_customer.affected = true;
                                         commercial.status = CommercialStatus::DeliverToCustomer(client_id);
                                         commercial.busy_for = COMMERCIAL_DELIVER_TIME;
                                         green_message_log(&format!("A Commercial is now delivering a Customer for {} month", COMMERCIAL_DELIVER_TIME));
                                         let _ = rl.add_history_entry(line.as_str());
-                                    }
-                                    else{
+                                        true
+                                    } else {
                                         red_error(&format!("You'll need {} Products for that Order", order.quantity));
                                         log::warn!("User needs {} Products for the Customer n°{}'s order, but doesn't have enough Products", order.quantity, client_id);
-                                    }
+                                        false
+                                    };
+                                    result
                                 }
-                            }                                            
+                                else {
+                                    false
+                                };
+                                safe_customer.affected = result;
+                            }
                             else {
                                 red_error("No Customer with that ID");
                                 log::warn!("User tried to DeliverToCustomer to Customer n°{} but this Customer doesn't exists or is already being delivered", client_id);

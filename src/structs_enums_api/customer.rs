@@ -1,17 +1,19 @@
 use std::fmt;
 use std::cell::RefCell;
 use std::sync::RwLock;
+use std::sync::Arc;
+
 
 
 // #[derive(Debug, Clone)]
 #[derive(Debug)]
 pub struct Customer {
     pub id: usize,
-    pub order: RwLock<Option<Order>>, // a client can have either no order or one order
-    pub is_first_order: RwLock<bool>,
-    pub deadline_exceeded_counter: RwLock<usize>,
-    pub no_order_since: RwLock<usize>,
-    pub affected: RwLock<bool>
+    pub order: Arc<RwLock<Option<Order>>>, // a client can have either no order or one order
+    pub is_first_order: bool,
+    pub deadline_exceeded_counter: usize,
+    pub no_order_since: usize,
+    pub affected: bool
 }
 
 impl Customer {
@@ -20,7 +22,7 @@ impl Customer {
     }
 
     pub fn get_order_copy(&self) -> Option<Order> {
-        self.order.read().unwrap().clone()
+        self.order.read().unwrap().clone()  // ?
     }
 
     pub fn clear_order(&self) {
@@ -43,11 +45,11 @@ impl Customer {
     pub fn new(id:usize) -> Customer {
         Customer {
             id,
-            order: RwLock::new(None),
-            is_first_order: RwLock::new(true),
-            deadline_exceeded_counter: RwLock::new(0),
-            no_order_since: RwLock::new(0),
-            affected: RwLock::new(false)
+            order: Arc::new(RwLock::new(None)),
+            is_first_order: true,
+            deadline_exceeded_counter: 0,
+            no_order_since: 0,
+            affected: false
         }
     }
     pub fn new_order(&self, quantity: usize, start_time: usize, deadline: usize, price: usize) {

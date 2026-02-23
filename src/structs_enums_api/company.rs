@@ -15,7 +15,7 @@ pub struct Company {
     pub storages: Vec<Arc<RwLock<Storage>>>,
     pub profiles: Vec<Profile>,     // for HR
     pub workers: Vec<Arc<RwLock<Worker>>>,
-    pub customers: Vec<Customer>,
+    pub customers: Arc<RwLock<Vec<Arc<RwLock<Customer>>>>>,
     pub suppliers: RwLock<Vec<Arc<RwLock<Supplier>>>>,
     pub months_passed: usize,
 }
@@ -158,7 +158,7 @@ impl Company {
         }
         None
     }
-
+    /*
     pub fn _get_free_customer(&self) -> Option<&Customer> {
         /*
         for customer in &self.customers {
@@ -170,7 +170,6 @@ impl Company {
         */
         self.customers.iter().find(|&customer| customer.get_order_copy().is_none()).map(|v| v as _)
     }
-
     pub fn _get_customer(&self) -> Option<&Customer> {
         // get a customer with an awaiting order
         /*
@@ -183,38 +182,39 @@ impl Company {
         */
         self.customers.iter().find(|&customer| customer.get_order_copy().is_some()).map(|v| v as _)
     }
-    pub fn get_unaffected_customer_no_order_by_id(&self, id: usize) -> Result<&Customer, String> {
+    */
+    pub fn get_unaffected_customer_no_order_by_id(&self, id: usize) -> Result<Arc<RwLock<Customer>>, String> {
         // get a customer without order, 
-        for customer in &self.customers {
-            if let None = customer.get_order_copy() && customer.id == id && !*customer.affected.read().unwrap() {
-                return Ok(customer);
+        for customer in self.customers.read().unwrap().iter() {
+            if let None = customer.read().unwrap().get_order_copy() && customer.read().unwrap().id == id && !customer.read().unwrap().affected {
+                return Ok(customer.clone());
             }
         }
         Err("Client ID not found".to_string())
     }
-    pub fn get_affected_customer_no_order_by_id(&self, id: usize) -> Result<&Customer, String> {
+    pub fn get_affected_customer_no_order_by_id(&self, id: usize) -> Result<Arc<RwLock<Customer>>, String> {
         // get a customer without order, 
-        for customer in &self.customers {
-            if let None = customer.get_order_copy() && customer.id == id && *customer.affected.read().unwrap() {
-                return Ok(customer);
+        for customer in self.customers.read().unwrap().iter() {
+            if let None = customer.read().unwrap().get_order_copy() && customer.read().unwrap().id == id && customer.read().unwrap().affected {
+                return Ok(customer.clone());
             }
         }
         Err("Client ID not found".to_string())
     }
-    pub fn get_unaffected_customer_with_order_by_id(&self, id: usize) -> Result<&Customer, String> {
+    pub fn get_unaffected_customer_with_order_by_id(&self, id: usize) -> Result<Arc<RwLock<Customer>>, String> {
         // get a customer with an awaiting order, 
-        for customer in &self.customers {
-            if let Some(_) = customer.get_order_copy() && customer.id == id && !*customer.affected.read().unwrap() {
-                return Ok(customer);
+        for customer in self.customers.read().unwrap().iter() {
+            if let Some(_) = customer.read().unwrap().get_order_copy() && customer.read().unwrap().id == id && !customer.read().unwrap().affected {
+                return Ok(customer.clone());
             }
         }
         Err("Client ID not found".to_string())
     }
-    pub fn get_affected_customer_with_order_by_id(&self, id: usize) -> Result<&Customer, String> {
+    pub fn get_affected_customer_with_order_by_id(&self, id: usize) -> Result<Arc<RwLock<Customer>>, String> {
         // get a customer with an awaiting order, 
-        for customer in &self.customers {
-            if let Some(_) = customer.get_order_copy() && customer.id == id && *customer.affected.read().unwrap() {
-                return Ok(customer);
+        for customer in self.customers.read().unwrap().iter() {
+            if let Some(_) = customer.read().unwrap().get_order_copy() && customer.read().unwrap().id == id && customer.read().unwrap().affected {
+                return Ok(customer.clone());
             }
         }
         Err("Client ID not found".to_string())
@@ -746,19 +746,19 @@ impl fmt::Display for Company {
         }
         println!("{}", format!("{} suppliers, {} with components, {} components available to buy", self.suppliers.read().unwrap().len(), total_suppliers_free, total_components_available).b_blue());
         
-        println!("{}", format!("{} customers :", self.customers.len()).black());
-        for customer in &self.customers{
-            if let Some(order) = customer.order.read().unwrap().clone(){
-                println!("{}", format!("    ID : {} / Products wanted : {} / Date of Order : {} / To deliver within {} months / Price : {} / Deadline exceeded {} times", customer.id, order.quantity, order.start_time, order.deadline, order.price, customer.deadline_exceeded_counter.read().unwrap()).black());
+        println!("{}", format!("{} customers :", self.customers.read().unwrap().len()).black());
+        for customer in self.customers.read().unwrap().iter(){
+            if let Some(order) = &*customer.read().unwrap().order.read().unwrap() {
+                println!("{}", format!("    ID : {} / Products wanted : {} / Date of Order : {} / To deliver within {} months / Price : {} / Deadline exceeded {} times", customer.read().unwrap().id, order.quantity, order.start_time, order.deadline, order.price, customer.read().unwrap().deadline_exceeded_counter).black());
             }
-            else if customer.order.read().unwrap().clone().is_none(){
-                let text = if *customer.is_first_order.read().unwrap() {
+            else if customer.read().unwrap().order.read().unwrap().is_none(){
+                let text = if customer.read().unwrap().is_first_order {
                     "First order / "
                 } else {
                     ""
                 };
 
-                println!("{}", format!("    ID : {} / Customer without Order / {}No order since {} months / Deadline exceeded {} times", customer.id, text, customer.no_order_since.read().unwrap(), customer.deadline_exceeded_counter.read().unwrap()).black());
+                println!("{}", format!("    ID : {} / Customer without Order / {}No order since {} months / Deadline exceeded {} times", customer.read().unwrap().id, text, customer.read().unwrap().no_order_since, customer.read().unwrap().deadline_exceeded_counter).black());
             }
         }
 
