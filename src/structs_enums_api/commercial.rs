@@ -40,7 +40,7 @@ impl Commercial {
     }
 
     pub fn sell(&self, customer: &Customer, start_time: usize) {
-        let (quantity, deadline) = if *customer.is_first_order.borrow() {
+        let (quantity, deadline) = if *customer.is_first_order.read().unwrap() {
             (
                 rand::thread_rng().gen_range(
                     FIRST_ORDER_MINIMUM_PRODUCTS..FIRST_ORDER_MAXIMUM_PRODUCTS
@@ -60,14 +60,14 @@ impl Commercial {
             )
         };
         customer.new_order(quantity, start_time, deadline, PRODUCT_PRICE as usize * quantity);
-        *customer.no_order_since.borrow_mut() = 0;
+        *customer.no_order_since.write().unwrap() = 0;
     }
 
     pub fn deliver(&self, customer: &Customer, products: usize, time:usize) -> Result<isize,String>{
         if let Some(order) = customer.get_order_copy() {
             if time > order.start_time + order.deadline {
                 // return Err("Deadline exceeded".to_string());
-                *customer.deadline_exceeded_counter.borrow_mut() += 1;
+                *customer.deadline_exceeded_counter.write().unwrap() += 1;
             }
             if products < order.quantity{
                 log::warn!("{}", &format!("Not enough products (expected {}, found {})", order.quantity, products).to_string());

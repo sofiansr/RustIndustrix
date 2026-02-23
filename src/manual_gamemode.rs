@@ -5,7 +5,7 @@ use rustyline::history::FileHistory;
 
 
 pub fn manual_gamemode(command: MyCommand, line: String, rl: &mut Editor<(), FileHistory>, exail: &mut Company, no_profit_months_counter: &usize) {
-match command {
+    match command {
         MyCommand::Help => {
             log::info!("User ran Help Command");
             println!("{}", help());
@@ -49,7 +49,7 @@ match command {
                                 Ok(customer) =>{
                                     c.status = CommercialStatus::SellToCustomer(client_id);
                                     c.busy_for = COMMERCIAL_SELL_TIME;
-                                    *customer.affected.borrow_mut() = true;
+                                    *customer.affected.write().unwrap() = true;
                                     green_message_log(&format!("A Commercial is now selling an Order to Customer n°{} for {} month", client_id, COMMERCIAL_SELL_TIME));
                                     let _ = rl.add_history_entry(line.as_str());
                                 }
@@ -77,10 +77,10 @@ match command {
                         let mut w = worker.write().unwrap();
                         if let WorkerEnum::Commercial(commercial) = &mut w.job {
                             if let Ok(customer) = exail.get_unaffected_customer_with_order_by_id(client_id) {
-                                if let Some(order) = customer.order.borrow().clone(){
+                                if let Some(order) = customer.order.read().unwrap().clone(){
                                     if exail.can_get_products(order.quantity){
                                         // checked that we have the products for exail.customers[client_id-1].order
-                                        *customer.affected.borrow_mut() = true;
+                                        *customer.affected.write().unwrap() = true;
                                         commercial.status = CommercialStatus::DeliverToCustomer(client_id);
                                         commercial.busy_for = COMMERCIAL_DELIVER_TIME;
                                         green_message_log(&format!("A Commercial is now delivering a Customer for {} month", COMMERCIAL_DELIVER_TIME));

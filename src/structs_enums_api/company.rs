@@ -186,7 +186,7 @@ impl Company {
     pub fn get_unaffected_customer_no_order_by_id(&self, id: usize) -> Result<&Customer, String> {
         // get a customer without order, 
         for customer in &self.customers {
-            if let None = customer.get_order_copy() && customer.id == id && !*customer.affected.borrow_mut(){
+            if let None = customer.get_order_copy() && customer.id == id && !*customer.affected.read().unwrap() {
                 return Ok(customer);
             }
         }
@@ -195,7 +195,7 @@ impl Company {
     pub fn get_affected_customer_no_order_by_id(&self, id: usize) -> Result<&Customer, String> {
         // get a customer without order, 
         for customer in &self.customers {
-            if let None = customer.get_order_copy() && customer.id == id && *customer.affected.borrow_mut(){
+            if let None = customer.get_order_copy() && customer.id == id && *customer.affected.read().unwrap() {
                 return Ok(customer);
             }
         }
@@ -204,7 +204,7 @@ impl Company {
     pub fn get_unaffected_customer_with_order_by_id(&self, id: usize) -> Result<&Customer, String> {
         // get a customer with an awaiting order, 
         for customer in &self.customers {
-            if let Some(_) = customer.get_order_copy() && customer.id == id && !*customer.affected.borrow_mut(){
+            if let Some(_) = customer.get_order_copy() && customer.id == id && !*customer.affected.read().unwrap() {
                 return Ok(customer);
             }
         }
@@ -213,7 +213,7 @@ impl Company {
     pub fn get_affected_customer_with_order_by_id(&self, id: usize) -> Result<&Customer, String> {
         // get a customer with an awaiting order, 
         for customer in &self.customers {
-            if let Some(_) = customer.get_order_copy() && customer.id == id && *customer.affected.borrow_mut(){
+            if let Some(_) = customer.get_order_copy() && customer.id == id && *customer.affected.read().unwrap() {
                 return Ok(customer);
             }
         }
@@ -748,17 +748,17 @@ impl fmt::Display for Company {
         
         println!("{}", format!("{} customers :", self.customers.len()).black());
         for customer in &self.customers{
-            if let Some(order) = customer.order.borrow().clone(){
-                println!("{}", format!("    ID : {} / Products wanted : {} / Date of Order : {} / To deliver within {} months / Price : {} / Deadline exceeded {} times", customer.id, order.quantity, order.start_time, order.deadline, order.price, customer.deadline_exceeded_counter.borrow()).black());
+            if let Some(order) = customer.order.read().unwrap().clone(){
+                println!("{}", format!("    ID : {} / Products wanted : {} / Date of Order : {} / To deliver within {} months / Price : {} / Deadline exceeded {} times", customer.id, order.quantity, order.start_time, order.deadline, order.price, customer.deadline_exceeded_counter.read().unwrap()).black());
             }
-            else if customer.order.borrow().clone().is_none(){
-                let text = if *customer.is_first_order.borrow() {
+            else if customer.order.read().unwrap().clone().is_none(){
+                let text = if *customer.is_first_order.read().unwrap() {
                     "First order / "
                 } else {
                     ""
                 };
 
-                println!("{}", format!("    ID : {} / Customer without Order / {}No order since {} months / Deadline exceeded {} times", customer.id, text, customer.no_order_since.borrow(), customer.deadline_exceeded_counter.borrow()).black());
+                println!("{}", format!("    ID : {} / Customer without Order / {}No order since {} months / Deadline exceeded {} times", customer.id, text, customer.no_order_since.read().unwrap(), customer.deadline_exceeded_counter.read().unwrap()).black());
             }
         }
 
