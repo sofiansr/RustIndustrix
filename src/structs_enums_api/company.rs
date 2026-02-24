@@ -12,7 +12,7 @@ pub struct Company {
     pub money: isize,
     pub monthly_costs: usize,
     pub buildings: Vec<Building>,
-    pub storages: Vec<Arc<RwLock<Storage>>>,
+    pub storages: Arc<RwLock<Vec<Arc<RwLock<Storage>>>>>,
     pub profiles: Arc<RwLock<Vec<Arc<RwLock<Profile>>>>>,
     pub workers: Arc<RwLock<Vec<Arc<RwLock<Worker>>>>>,
     pub customers: Arc<RwLock<Vec<Arc<RwLock<Customer>>>>>,
@@ -220,7 +220,7 @@ impl Company {
         Err("Client ID not found".to_string())
     }
     pub fn _get_free_storage(&self) -> Option<Arc<RwLock<Storage>>> {
-        for storage in &self.storages {
+        for storage in self.storages.read().unwrap().iter() {
             if storage.read().unwrap().storage_left == 0 {
                 continue;
             }
@@ -229,7 +229,7 @@ impl Company {
         None
     }
     pub fn get_components(&self, quantity: usize) -> Result<usize, String> {
-        for storage in &self.storages {
+        for storage in self.storages.read().unwrap().iter() {
             let mut borrow = storage.write().unwrap();
             if quantity > borrow.components {
                 continue;
@@ -243,7 +243,7 @@ impl Company {
         Err("No components in any storage".to_string())
     }
     pub fn _get_products(&self, quantity: usize) -> Result<usize, String> {
-        for storage in &self.storages {
+        for storage in self.storages.read().unwrap().iter() {
             let mut borrow = storage.write().unwrap();
             if quantity > borrow.products {
                 continue;
@@ -257,7 +257,7 @@ impl Company {
         Err("No products in any storage".to_string())
     }
     pub fn can_get_products(&self, quantity: usize) -> bool {
-        for storage in &self.storages{
+        for storage in self.storages.read().unwrap().iter(){
             let borrow = storage.read().unwrap();
             if quantity > borrow.products {
                 continue;
@@ -269,7 +269,7 @@ impl Company {
         false
     }
     pub fn _can_get_components(&self, quantity: usize) -> bool {
-        for storage in &self.storages{
+        for storage in self.storages.read().unwrap().iter(){
             let borrow = storage.read().unwrap();
             if quantity > borrow.components {
                 continue;
@@ -281,7 +281,7 @@ impl Company {
         false
     }
     pub fn store_components(&self, quantity: usize) -> Result<(), String> {
-        for storage in &self.storages {
+        for storage in self.storages.read().unwrap().iter() {
             if storage.read().unwrap().components*COMPONENT_SIZE + storage.read().unwrap().products*PRODUCT_SIZE + quantity*COMPONENT_SIZE > STORAGE_MAXIMUM_SPACE {
                 continue;
             }
@@ -292,7 +292,7 @@ impl Company {
         Err("Not enough space in all storages".to_string())
     }
     pub fn store_products(&self, quantity: usize) -> Result<(), String> {
-        for storage in &self.storages {
+        for storage in self.storages.read().unwrap().iter() {
             if storage.read().unwrap().components*COMPONENT_SIZE + storage.read().unwrap().products*PRODUCT_SIZE + quantity*PRODUCT_SIZE > STORAGE_MAXIMUM_SPACE{
                 continue;
             }
@@ -303,7 +303,7 @@ impl Company {
         Err("Not enough space in all storages".to_string())
     }
     pub fn can_store_components(&self, quantity: usize) -> bool {
-        for storage in &self.storages {
+        for storage in self.storages.read().unwrap().iter() {
             let st = storage.read().unwrap();
             // if st.storage_left >= COMPONENT_SIZE*quantity && st.storage_left.checked_sub(quantity*COMPONENT_SIZE).is_some() {
             if st.components*COMPONENT_SIZE + st.products*PRODUCT_SIZE + quantity*COMPONENT_SIZE <= STORAGE_MAXIMUM_SPACE {
@@ -313,7 +313,7 @@ impl Company {
         false
     }
     pub fn can_store_products(&self, quantity: usize) -> bool {
-        for storage in &self.storages {
+        for storage in self.storages.read().unwrap().iter() {
             let st = storage.read().unwrap();
             // if st.storage_left >= PRODUCT_SIZE*quantity && st.storage_left.checked_sub(quantity*PRODUCT_SIZE).is_some() {
             if st.components*COMPONENT_SIZE + st.products*PRODUCT_SIZE + quantity*PRODUCT_SIZE <= STORAGE_MAXIMUM_SPACE {
@@ -324,7 +324,7 @@ impl Company {
     }
     pub fn reserve_storage_slots(&self, quantity: usize) -> Result<(), String>{
         if self.can_store_components(quantity){
-            for storage in &self.storages{
+            for storage in self.storages.read().unwrap().iter(){
                 if storage.read().unwrap().storage_left.checked_sub(quantity).is_some() {
                     storage.write().unwrap().storage_left -= quantity;
                     return Ok(());
@@ -335,10 +335,11 @@ impl Company {
     }
     /// this function is for debug only and forces the storage of Components/Products for debug purposes
     pub fn _debug_store(&self, components: usize, products: usize){
-        if let Some(storage) = self.storages.iter().next() {
-            storage.write().unwrap().components += components;
-            storage.write().unwrap().products += products;
-            storage.write().unwrap().storage_left -= components + PRODUCT_SIZE*products;
+        if let Some(storage) = self.storages.write().unwrap().iter().next() {
+            let mut rwl = storage.write().unwrap();
+            rwl.components += components;
+            rwl.products += products;
+            rwl.storage_left -= components + PRODUCT_SIZE*products;
             log::debug!("DEBUG: debug_store({}, {}) used", components, products);
         }
     }
@@ -668,7 +669,7 @@ impl fmt::Display for Company {
         let mut total_components = 0;
         let mut total_products = 0;
         let mut total_storage_left = 0;
-        for storage in &self.storages {
+        for storage in self.storages.read().unwrap().iter() {
             if storage.read().unwrap().is_assigned{
                 total_components += storage.read().unwrap().components;
                 total_products += storage.read().unwrap().products;

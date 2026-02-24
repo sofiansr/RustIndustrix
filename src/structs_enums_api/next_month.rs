@@ -192,7 +192,7 @@ impl Company {
                                             Ok(building) =>{
                                                 self.monthly_costs+=building.mensual_cost;
                                                 if let BuildingCategory::Storage(ref storage) = building.category{
-                                                    self.storages.push(storage.clone().unwrap());
+                                                    self.storages.write().unwrap().push(storage.clone().unwrap());
                                                     // note that this storage can't store things because it's not furnished (logical)
                                                 }
                                                 green_message_log(&format!("A Office Manager just finished renting a {} and is now free", building.category));

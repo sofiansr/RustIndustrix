@@ -28,7 +28,7 @@ pub fn manual_gamemode_game_start() -> Company {
                 Arc::new(RwLock::new(Worker::new_new(4, Job::HumanResources).unwrap())),
                 Arc::new(RwLock::new(Worker::new_new(5, Job::Commercial).unwrap())),
             ]))},
-        storages:Vec::new(),
+        storages: Arc::new(RwLock::new(Vec::new())),
         customers: Arc::new(RwLock::new(Vec::new())),
         suppliers: RwLock::new(Vec::new()),
         months_passed: 0,
@@ -47,7 +47,7 @@ pub fn manual_gamemode_game_start() -> Company {
     let worker_al = Arc::new(RwLock::new(Worker::new(465, WorkerEnum::LogisticsAgent(al))));
     exail.buildings[2].workers.push(worker_al.clone());
     exail.buildings[2].category = bc;
-    exail.storages.push(storage.clone());
+    exail.storages.write().unwrap().push(storage.clone());
     exail.workers.write().unwrap()[1] = worker_al;
     storage.write().unwrap().is_assigned = true;
     exail
@@ -86,7 +86,7 @@ pub fn automatic_gamemode_game_start() -> Company {
                 Arc::new(RwLock::new(Worker::new_director(13, JobService::General))),
                 
             ]))},
-        storages:Vec::new(),
+        storages:Arc::new(RwLock::new(Vec::new())),
         customers: Arc::new(RwLock::new(Vec::new())),
         suppliers: RwLock::new(Vec::new()),
         months_passed: 0,
@@ -106,7 +106,7 @@ pub fn automatic_gamemode_game_start() -> Company {
     let worker_al = Arc::new(RwLock::new(Worker::new(465, WorkerEnum::LogisticsAgent(al))));
     exail.buildings[2].workers.push(worker_al.clone());
     exail.buildings[2].category = bc;
-    exail.storages.push(storage.clone());
+    exail.storages.write().unwrap().push(storage.clone());
     exail.workers.write().unwrap()[1] = worker_al;
     storage.write().unwrap().is_assigned = true;
     exail
