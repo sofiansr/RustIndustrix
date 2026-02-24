@@ -3,7 +3,7 @@ use crate::*;
 use rustyline::Editor;
 use rustyline::history::FileHistory;
 
-pub fn automatic_gamemode(command: MyCommand, line: String, mut rl: &mut Editor<(), FileHistory>, exail: &mut Company, no_profit_months_counter: &usize) {
+pub fn automatic_gamemode(command: MyCommand, line: String, rl: &mut Editor<(), FileHistory>, exail: &mut Arc<RwLock<Company>>, no_profit_months_counter: &usize) {
     match command {
         MyCommand::Help => {
             log::info!("User ran Help Command");
@@ -12,7 +12,7 @@ pub fn automatic_gamemode(command: MyCommand, line: String, mut rl: &mut Editor<
         }
         MyCommand::Display => {
             log::info!("User ran Display Command");
-            println!("{}", exail);
+            println!("{}", exail.read().unwrap());
             let _ = rl.add_history_entry(line.as_str());
         }
         MyCommand::ProductionIncreaseComponents(string_command) => {

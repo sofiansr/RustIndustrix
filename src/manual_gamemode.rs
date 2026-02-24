@@ -4,7 +4,8 @@ use rustyline::Editor;
 use rustyline::history::FileHistory;
 
 
-pub fn manual_gamemode(command: MyCommand, line: String, rl: &mut Editor<(), FileHistory>, exail: &mut Company, no_profit_months_counter: &usize) {
+pub fn manual_gamemode(command: MyCommand, line: String, rl: &mut Editor<(), FileHistory>, exail: &mut Arc<RwLock<Company>>, no_profit_months_counter: &usize) {
+    let mut exail = exail.write().unwrap();
     match command {
         MyCommand::Help => {
             log::info!("User ran Help Command");
