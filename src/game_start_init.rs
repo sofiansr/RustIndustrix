@@ -8,9 +8,9 @@ use std::sync::Arc;
 
 pub fn manual_gamemode_game_start() -> Company {
     let exail = Company {
-        money: MANUAL_GAMEMODE_INITIAL_MONEY as isize,
-        monthly_costs: (OFFICE_MENSUAL_COST+WORKSHOP_MENSUAL_COST+STORAGE_MENSUAL_COST
-                        + PURCHASING_MANAGER_SALARY+LOGISTICS_AGENT_SALARY+PRODUCTION_AGENT_SALARY+HUMAN_RESOURCES_SALARY+COMMERCIAL_SALARY),
+        money: Arc::new(RwLock::new(MANUAL_GAMEMODE_INITIAL_MONEY as isize)),
+        monthly_costs: Arc::new(RwLock::new((OFFICE_MENSUAL_COST+WORKSHOP_MENSUAL_COST+STORAGE_MENSUAL_COST
+                        + PURCHASING_MANAGER_SALARY+LOGISTICS_AGENT_SALARY+PRODUCTION_AGENT_SALARY+HUMAN_RESOURCES_SALARY+COMMERCIAL_SALARY))),
         buildings: {
             Arc::new(RwLock::new(vec![
                 // Office::new(office, is_furnished, workers, space_per_worker, material_per_worker, mensual_space_cost, mensual_cost, one_shot_cost)
@@ -56,10 +56,10 @@ pub fn manual_gamemode_game_start() -> Company {
 }
 pub fn automatic_gamemode_game_start() -> Company {
     let exail = Company {
-        money: AUTOMATIC_GAMEMODE_INITIAL_MONEY as isize,
-        monthly_costs: (OFFICE_MENSUAL_COST+WORKSHOP_MENSUAL_COST+STORAGE_MENSUAL_COST
+        money: Arc::new(RwLock::new(AUTOMATIC_GAMEMODE_INITIAL_MONEY as isize)),
+        monthly_costs: Arc::new(RwLock::new(OFFICE_MENSUAL_COST+WORKSHOP_MENSUAL_COST+STORAGE_MENSUAL_COST
                         + PURCHASING_MANAGER_SALARY+LOGISTICS_AGENT_SALARY+PRODUCTION_AGENT_SALARY+HUMAN_RESOURCES_SALARY+COMMERCIAL_SALARY
-                        + 5*TEAM_MANAGER_SALARY + 3*SERVICE_DIRECTOR_SALARY),
+                        + 5*TEAM_MANAGER_SALARY + 3*SERVICE_DIRECTOR_SALARY)),
         buildings: {
             Arc::new(RwLock::new(vec![
                 // Office::new(office, is_furnished, workers, space_per_worker, material_per_worker, mensual_space_cost, mensual_cost, one_shot_cost)

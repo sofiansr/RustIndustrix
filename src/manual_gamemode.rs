@@ -145,7 +145,7 @@ pub fn manual_gamemode(command: MyCommand, line: String, rl: &mut Editor<(), Fil
                         let eligible_supplier = exail.get_unaffected_supplier(quantity_wanted);
                         match eligible_supplier {
                             Some(supplier) => {
-                                if (quantity_wanted*COMPONENT_PRICE) as isize > exail.money {
+                                if (quantity_wanted*COMPONENT_PRICE) as isize > *exail.money.read().unwrap() {
                                     red_error("Not enough money to buy the amount of Components you specified");
                                     log::warn!("Not enough money to buy the amount of Components user specified for BuyComponents {} Command", quantity_wanted);
                                 }
@@ -154,7 +154,7 @@ pub fn manual_gamemode(command: MyCommand, line: String, rl: &mut Editor<(), Fil
                                     *supplier.write().unwrap().affected.write().unwrap() = true;
                                     pm.status = PurchasingManagerStatus::BuyComponents(quantity_wanted);
                                     pm.busy_for = PURCHASING_MANAGER_BUY_TIME;
-                                    exail.money -= (COMPONENT_PRICE*quantity_wanted) as isize;
+                                    *exail.money.write().unwrap() -= (COMPONENT_PRICE*quantity_wanted) as isize;
                                     green_message_log(&format!("A Purchasing Manager is now buying {} Components for {} euros, for {} months", quantity_wanted, COMPONENT_PRICE*quantity_wanted, PURCHASING_MANAGER_BUY_TIME));
                                     let _ = rl.add_history_entry(line.as_str());
                                 } else {
@@ -232,7 +232,7 @@ pub fn manual_gamemode(command: MyCommand, line: String, rl: &mut Editor<(), Fil
                         }
                     };
                     if let Ok(build) = building_category_wanted{
-                        if money as isize > exail.money {
+                        if money as isize > *exail.money.read().unwrap() {
                             red_error("You don't have enough money to rent this building");
                             log::warn!("Not enough money to rent an {} for RentOffice Command", build);
                         }
@@ -289,7 +289,7 @@ pub fn manual_gamemode(command: MyCommand, line: String, rl: &mut Editor<(), Fil
                     };
                     // #[cfg(feature = "rework")]
                     if let Ok(build_cate) = building_category_wanted{
-                        if money as isize > exail.money{
+                        if money as isize > *exail.money.read().unwrap() {
                             red_error("You don't have enough money to furnish this building");
                             log::warn!("Not enough money to furnish a {} for FurnishOffice Command", build_cate);
                         }
@@ -301,13 +301,13 @@ pub fn manual_gamemode(command: MyCommand, line: String, rl: &mut Editor<(), Fil
                                     *build_rwl.affected.write().unwrap() = true;
                                     match build_rwl.category{
                                         BuildingCategory::Office =>{
-                                            exail.money -= OFFICE_ONESHOT_COST as isize;
+                                            *exail.money.write().unwrap() -= OFFICE_ONESHOT_COST as isize;
                                         }
                                         BuildingCategory::Workshop => {
-                                            exail.money -= WORKSHOP_ONESHOT_COST as isize;
+                                            *exail.money.write().unwrap() -= WORKSHOP_ONESHOT_COST as isize;
                                         }
                                         BuildingCategory::Storage(_) => {
-                                            exail.money -= STORAGE_ONESHOT_COST as isize;
+                                            *exail.money.write().unwrap() -= STORAGE_ONESHOT_COST as isize;
                                         }
                                     }
                                     let worker = exail.get_office_manager();
@@ -574,7 +574,7 @@ pub fn manual_gamemode(command: MyCommand, line: String, rl: &mut Editor<(), Fil
             print!("\x1B[2J\x1B[1;1H"); // "clear" screen
             exail.next_month();
             let mut lose_text_bankrupt = "";
-            if exail.money < 0 {
+            if *exail.money.read().unwrap() < 0 {
                 log::info!("Monthly expenses higher than balance = bankrupt = lose");
                 lose_text_bankrupt = "Your monthly expenses were higher than your balance, so you are now bankrupt\n";
             }
@@ -583,7 +583,7 @@ pub fn manual_gamemode(command: MyCommand, line: String, rl: &mut Editor<(), Fil
                 log::info!("Monthly expenses higher than balance = lose");
                 lose_text_no_profit = "You made no profit since 36 months\n";
             }
-            if exail.money < 0 || *no_profit_months_counter == 36{
+            if *exail.money.read().unwrap() < 0 || *no_profit_months_counter == 36{
                 log::info!("User lose the game");
                 println!();
                 println!("{}","You lost !".to_string().red());

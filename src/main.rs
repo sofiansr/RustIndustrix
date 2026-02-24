@@ -92,16 +92,17 @@ fn main() -> Result<()> {
     }
     
     let mut exail = comp.unwrap();
+    exail._debug_store(0, 20);
     print!("\x1B[2J\x1B[1;1H"); // "clear" screen
     println!("{}", exail);
     loop {
-        if old_money > exail.money {
+        if old_money > *exail.money.read().unwrap() {
             no_profit_months_counter+=1;
         }
         else{
             no_profit_months_counter = 0;
         }
-        old_money = exail.money;
+        old_money = *exail.money.read().unwrap();
         
         let readline = rl.readline(">> ");
         match readline {

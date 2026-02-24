@@ -9,8 +9,8 @@ use std::sync::Mutex;
 
 //#[derive(Clone)]
 pub struct Company {
-    pub money: isize,
-    pub monthly_costs: usize,
+    pub money: Arc<RwLock<isize>>,
+    pub monthly_costs: Arc<RwLock<usize>>,
     pub buildings: Arc<RwLock<Vec<Arc<RwLock<Building>>>>>,
     pub storages: Arc<RwLock<Vec<Arc<RwLock<Storage>>>>>,
     pub profiles: Arc<RwLock<Vec<Arc<RwLock<Profile>>>>>,
@@ -42,7 +42,7 @@ impl Company {
         None
     }
     pub fn buy(&mut self, money: isize) {
-        self.money -= money;
+        *self.money.write().unwrap() -= money;
     }
     // pub fn pub fn next_month(&mut self)
     // pub fn update_profiles(&mut self) 
@@ -629,8 +629,8 @@ impl fmt::Display for Company {
         println!("                         © Sofiane NISAR                      ");
         println!();
         println!("{}", format!("TIME = {}", self.months_passed).blue());
-        println!("{}", format!("MONEY = {}", self.money).green());
-        println!("{}", format!("MONTHLY COSTS = {}", self.monthly_costs).green());
+        println!("{}", format!("MONEY = {}", self.money.read().unwrap()).green());
+        println!("{}", format!("MONTHLY COSTS = {}", self.monthly_costs.read().unwrap()).green());
 
         let mut total_office = 0;
         let mut total_furnished_office = 0;

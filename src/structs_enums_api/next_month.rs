@@ -10,7 +10,7 @@ use std::sync::Arc;
 impl Company {
     pub fn next_month(&mut self) {
         self.months_passed += 1;
-        self.money -= self.monthly_costs as isize;
+        *self.money.write().unwrap() -= *self.monthly_costs.read().unwrap() as isize;
         let mut components_used = 0;
         let mut money_spent = 0;
         let mut to_hire_lst: Vec<Arc<RwLock<Worker>>> = Vec::new(); // Rc::new(RefCell::new(worker))
@@ -187,10 +187,10 @@ impl Company {
                             if om.busy_for == 0 {
                                 match &om.status{
                                     OfficeManagerStatus::RentOffice(office_wanted) =>{
-                                        let office = om.rent(office_wanted.clone(), &mut self.money);
+                                        let office = om.rent(office_wanted.clone(), &mut self.money.write().unwrap());
                                         match office{
                                             Ok(building) =>{
-                                                self.monthly_costs+=building.mensual_cost;
+                                                *self.monthly_costs.write().unwrap() += building.mensual_cost;
                                                 if let BuildingCategory::Storage(ref storage) = building.category{
                                                     self.storages.write().unwrap().push(storage.clone().unwrap());
                                                     // note that this storage can't store things because it's not furnished (logical)
@@ -210,7 +210,7 @@ impl Company {
                                         for building in self.buildings.write().unwrap().iter() {
                                             let mut building_rwl = building.write().unwrap();
                                             if std::mem::discriminant(&building_rwl.category) == std::mem::discriminant(building_category_wanted) && !building_rwl.is_furnished && *building_rwl.affected.read().unwrap(){
-                                                let result = om.furnish(&mut building_rwl, &mut self.money);
+                                                let result = om.furnish(&mut building_rwl, &mut self.money.write().unwrap());
                                                 match result{
                                                     Ok(_) => {
                                                         found = true;
@@ -289,7 +289,7 @@ impl Company {
                                                                     match delivery {
                                                                         Ok(money) => {
                                                                             customer.write().unwrap().affected = false;
-                                                                            self.money += money;
+                                                                            *self.money.write().unwrap() += money;
                                                                             green_message_log(&format!("A Commercial just finished delivering {} products to Customer n°{} and is now free", products, customer_id))
                                                                         },
                                                                         Err(err) => {
@@ -343,7 +343,7 @@ impl Company {
                             println!("{}", err);
                         }
                     }
-                    self.monthly_costs += worker.read().unwrap().salary;
+                    *self.monthly_costs.write().unwrap() += worker.read().unwrap().salary;
                     // removing that profile from Company list
                     let mut indexx = 0;
                     for (index, profile) in self.profiles.read().unwrap().iter().enumerate(){
