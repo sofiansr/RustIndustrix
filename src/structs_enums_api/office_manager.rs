@@ -1,4 +1,5 @@
 use crate::structs_enums_api::building::*;
+use std::sync::RwLockWriteGuard;
 
 
 
@@ -72,7 +73,7 @@ impl OfficeManager{
         }
     }
 
-    pub fn furnish(&self, building: &mut Building, money: &mut isize) -> Result<(), String> {
+    pub fn furnish(&self, mut building: &mut RwLockWriteGuard<Building>, money: &mut isize) -> Result<(), String> {
         if *money < building.one_shot_cost as isize {
             return Err("Not enough money".to_string());
         }

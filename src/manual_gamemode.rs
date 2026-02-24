@@ -295,10 +295,11 @@ pub fn manual_gamemode(command: MyCommand, line: String, rl: &mut Editor<(), Fil
                         }
                         else{
                             match exail.check_if_office_unfurnished(&build_cate){
-                                Ok(build) =>{
-                                    green_message_log(&format!("A Office Manager is now furnishing a {} for {} month", build.category, OFFICE_MANAGER_FURNISH_TIME));
-                                    *build.affected.write().unwrap() = true;
-                                    match &build.category{
+                                Ok(build) => {
+                                    let build_rwl = build.write().unwrap();
+                                    green_message_log(&format!("A Office Manager is now furnishing a {} for {} month", build_rwl.category, OFFICE_MANAGER_FURNISH_TIME));
+                                    *build_rwl.affected.write().unwrap() = true;
+                                    match build_rwl.category{
                                         BuildingCategory::Office =>{
                                             exail.money -= OFFICE_ONESHOT_COST as isize;
                                         }

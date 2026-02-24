@@ -7,17 +7,17 @@ use std::sync::Arc;
 
 
 pub fn manual_gamemode_game_start() -> Company {
-    let mut exail = Company {
+    let exail = Company {
         money: MANUAL_GAMEMODE_INITIAL_MONEY as isize,
         monthly_costs: (OFFICE_MENSUAL_COST+WORKSHOP_MENSUAL_COST+STORAGE_MENSUAL_COST
                         + PURCHASING_MANAGER_SALARY+LOGISTICS_AGENT_SALARY+PRODUCTION_AGENT_SALARY+HUMAN_RESOURCES_SALARY+COMMERCIAL_SALARY),
         buildings: {
-            vec![
+            Arc::new(RwLock::new(vec![
                 // Office::new(office, is_furnished, workers, space_per_worker, material_per_worker, mensual_space_cost, mensual_cost, one_shot_cost)
-                Building::new(BuildingCategory::Office, true, Vec::new(), OFFICE_SPACE_PER_WORKER+OPENSPACE_SPACE_PER_WORKER, OFFICE_MATERIAL_PER_WORKER+OPENSPACE_MATERIAL_PER_WORKER, 1, OFFICE_MENSUAL_COST, OFFICE_ONESHOT_COST),
-                Building::new(BuildingCategory::Workshop, true, Vec::new(), WORKSHOP_SPACE_PER_WORKER, WORKSHOP_MATERIAL_PER_WORKER, 1, WORKSHOP_MENSUAL_COST, WORKSHOP_ONESHOT_COST),
-                Building::new(BuildingCategory::Storage(None), true, Vec::new(), 200, 100, 1, STORAGE_MENSUAL_COST, STORAGE_ONESHOT_COST)
-            ]
+                Arc::new(RwLock::new(Building::new(BuildingCategory::Office, true, Vec::new(), OFFICE_SPACE_PER_WORKER+OPENSPACE_SPACE_PER_WORKER, OFFICE_MATERIAL_PER_WORKER+OPENSPACE_MATERIAL_PER_WORKER, 1, OFFICE_MENSUAL_COST, OFFICE_ONESHOT_COST))),
+                Arc::new(RwLock::new(Building::new(BuildingCategory::Workshop, true, Vec::new(), WORKSHOP_SPACE_PER_WORKER, WORKSHOP_MATERIAL_PER_WORKER, 1, WORKSHOP_MENSUAL_COST, WORKSHOP_ONESHOT_COST))),
+                Arc::new(RwLock::new(Building::new(BuildingCategory::Storage(None), true, Vec::new(), 200, 100, 1, STORAGE_MENSUAL_COST, STORAGE_ONESHOT_COST)))
+            ]))
         },
         profiles: Arc::new(RwLock::new(Vec::new())),
         workers: {
@@ -27,6 +27,7 @@ pub fn manual_gamemode_game_start() -> Company {
                 Arc::new(RwLock::new(Worker::new_new(3, Job::ProductionAgent).unwrap())),
                 Arc::new(RwLock::new(Worker::new_new(4, Job::HumanResources).unwrap())),
                 Arc::new(RwLock::new(Worker::new_new(5, Job::Commercial).unwrap())),
+                Arc::new(RwLock::new(Worker::new_new(6, Job::OfficeManager).unwrap()))
             ]))},
         storages: Arc::new(RwLock::new(Vec::new())),
         customers: Arc::new(RwLock::new(Vec::new())),
@@ -34,37 +35,38 @@ pub fn manual_gamemode_game_start() -> Company {
         months_passed: 0,
     };
     // --
-    exail.buildings[0].workers.push(exail.workers.write().unwrap()[0].clone());
-    exail.buildings[2].workers.push(exail.workers.write().unwrap()[1].clone());
-    exail.buildings[1].workers.push(exail.workers.write().unwrap()[2].clone());
-    exail.buildings[0].workers.push(exail.workers.write().unwrap()[3].clone());
-    exail.buildings[0].workers.push(exail.workers.write().unwrap()[4].clone());
+    exail.buildings.write().unwrap()[0].write().unwrap().workers.push(exail.workers.write().unwrap()[0].clone());
+    exail.buildings.write().unwrap()[2].write().unwrap().workers.push(exail.workers.write().unwrap()[1].clone());
+    exail.buildings.write().unwrap()[1].write().unwrap().workers.push(exail.workers.write().unwrap()[2].clone());
+    exail.buildings.write().unwrap()[0].write().unwrap().workers.push(exail.workers.write().unwrap()[3].clone());
+    exail.buildings.write().unwrap()[0].write().unwrap().workers.push(exail.workers.write().unwrap()[4].clone());
+    exail.buildings.write().unwrap()[0].write().unwrap().workers.push(exail.workers.write().unwrap()[5].clone());
     //--
     // we connect the same storage to the Company's Building list, then to the Company's Storage list, then to the LogisticsAgent
     let storage = Arc::new(RwLock::new(Storage{storage_left: STORAGE_MAXIMUM_SPACE, products: 0, components: 0, is_assigned: false}));
     let bc = BuildingCategory::Storage(Some(storage.clone()));
     let al = LogisticsAgent{status: LogisticsAgentStatus::Free, busy_for:0, storage: Some(storage.clone())};
     let worker_al = Arc::new(RwLock::new(Worker::new(465, WorkerEnum::LogisticsAgent(al))));
-    exail.buildings[2].workers.push(worker_al.clone());
-    exail.buildings[2].category = bc;
+    exail.buildings.write().unwrap()[2].write().unwrap().workers.push(worker_al.clone());
+    exail.buildings.write().unwrap()[2].write().unwrap().category = bc;
     exail.storages.write().unwrap().push(storage.clone());
     exail.workers.write().unwrap()[1] = worker_al;
     storage.write().unwrap().is_assigned = true;
     exail
 }
 pub fn automatic_gamemode_game_start() -> Company {
-    let mut exail = Company {
+    let exail = Company {
         money: AUTOMATIC_GAMEMODE_INITIAL_MONEY as isize,
         monthly_costs: (OFFICE_MENSUAL_COST+WORKSHOP_MENSUAL_COST+STORAGE_MENSUAL_COST
                         + PURCHASING_MANAGER_SALARY+LOGISTICS_AGENT_SALARY+PRODUCTION_AGENT_SALARY+HUMAN_RESOURCES_SALARY+COMMERCIAL_SALARY
                         + 5*TEAM_MANAGER_SALARY + 3*SERVICE_DIRECTOR_SALARY),
         buildings: {
-            vec![
+            Arc::new(RwLock::new(vec![
                 // Office::new(office, is_furnished, workers, space_per_worker, material_per_worker, mensual_space_cost, mensual_cost, one_shot_cost)
-                Building::new(BuildingCategory::Office, true, Vec::new(), OFFICE_SPACE_PER_WORKER+OPENSPACE_SPACE_PER_WORKER, OFFICE_MATERIAL_PER_WORKER+OPENSPACE_MATERIAL_PER_WORKER, 1, OFFICE_MENSUAL_COST, OFFICE_ONESHOT_COST),
-                Building::new(BuildingCategory::Workshop, true, Vec::new(), WORKSHOP_SPACE_PER_WORKER, WORKSHOP_MATERIAL_PER_WORKER, 1, WORKSHOP_MENSUAL_COST, WORKSHOP_ONESHOT_COST),
-                Building::new(BuildingCategory::Storage(None), true, Vec::new(), 200, 100, 1, STORAGE_MENSUAL_COST, STORAGE_ONESHOT_COST)
-            ]
+                Arc::new(RwLock::new(Building::new(BuildingCategory::Office, true, Vec::new(), OFFICE_SPACE_PER_WORKER+OPENSPACE_SPACE_PER_WORKER, OFFICE_MATERIAL_PER_WORKER+OPENSPACE_MATERIAL_PER_WORKER, 1, OFFICE_MENSUAL_COST, OFFICE_ONESHOT_COST))),
+                Arc::new(RwLock::new(Building::new(BuildingCategory::Workshop, true, Vec::new(), WORKSHOP_SPACE_PER_WORKER, WORKSHOP_MATERIAL_PER_WORKER, 1, WORKSHOP_MENSUAL_COST, WORKSHOP_ONESHOT_COST))),
+                Arc::new(RwLock::new(Building::new(BuildingCategory::Storage(None), true, Vec::new(), 200, 100, 1, STORAGE_MENSUAL_COST, STORAGE_ONESHOT_COST)))
+            ]))
         },
         profiles: Arc::new(RwLock::new(Vec::new())),
         workers: {
@@ -92,11 +94,11 @@ pub fn automatic_gamemode_game_start() -> Company {
         months_passed: 0,
     };
     // --
-    exail.buildings[0].workers.push(exail.workers.write().unwrap()[0].clone());
-    exail.buildings[2].workers.push(exail.workers.write().unwrap()[1].clone());
-    exail.buildings[1].workers.push(exail.workers.write().unwrap()[2].clone());
+    exail.buildings.write().unwrap()[0].write().unwrap().workers.push(exail.workers.write().unwrap()[0].clone());
+    exail.buildings.write().unwrap()[2].write().unwrap().workers.push(exail.workers.write().unwrap()[1].clone());
+    exail.buildings.write().unwrap()[1].write().unwrap().workers.push(exail.workers.write().unwrap()[2].clone());
     for i in 3..13 {
-        exail.buildings[0].workers.push(exail.workers.write().unwrap()[i].clone());
+        exail.buildings.write().unwrap()[0].write().unwrap().workers.push(exail.workers.write().unwrap()[i].clone());
     }
     //--
     // we connect the same storage to the Company's Building list, then to the Company's Storage list, then to the LogisticsAgent
@@ -104,8 +106,8 @@ pub fn automatic_gamemode_game_start() -> Company {
     let bc = BuildingCategory::Storage(Some(storage.clone()));
     let al = LogisticsAgent{status: LogisticsAgentStatus::Free, busy_for:0, storage: Some(storage.clone())};
     let worker_al = Arc::new(RwLock::new(Worker::new(465, WorkerEnum::LogisticsAgent(al))));
-    exail.buildings[2].workers.push(worker_al.clone());
-    exail.buildings[2].category = bc;
+    exail.buildings.write().unwrap()[2].write().unwrap().workers.push(worker_al.clone());
+    exail.buildings.write().unwrap()[2].write().unwrap().category = bc;
     exail.storages.write().unwrap().push(storage.clone());
     exail.workers.write().unwrap()[1] = worker_al;
     storage.write().unwrap().is_assigned = true;

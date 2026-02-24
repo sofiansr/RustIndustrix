@@ -196,7 +196,7 @@ impl Company {
                                                     // note that this storage can't store things because it's not furnished (logical)
                                                 }
                                                 green_message_log(&format!("A Office Manager just finished renting a {} and is now free", building.category));
-                                                self.buildings.push(building);
+                                                self.buildings.write().unwrap().push(Arc::new(RwLock::new(building)));
                                                 om.status = OfficeManagerStatus::Free;
                                             }
                                             Err(err) =>{
@@ -207,15 +207,16 @@ impl Company {
                                     }
                                     OfficeManagerStatus::FurnishOffice(building_category_wanted) =>{
                                         let mut found = false;
-                                        for building in &mut self.buildings{
-                                            if std::mem::discriminant(&building.category) == std::mem::discriminant(building_category_wanted) && !building.is_furnished && *building.affected.read().unwrap(){
-                                                let result = om.furnish(building, &mut self.money);
+                                        for building in self.buildings.write().unwrap().iter() {
+                                            let mut building_rwl = building.write().unwrap();
+                                            if std::mem::discriminant(&building_rwl.category) == std::mem::discriminant(building_category_wanted) && !building_rwl.is_furnished && *building_rwl.affected.read().unwrap(){
+                                                let result = om.furnish(&mut building_rwl, &mut self.money);
                                                 match result{
                                                     Ok(_) => {
                                                         found = true;
-                                                        green_message_log(&format!("A Office Manager just finished furnishing a {} and is now free", building.category));
-                                                        money_spent += building.one_shot_cost;
-                                                        *building.affected.write().unwrap() = false;
+                                                        green_message_log(&format!("A Office Manager just finished furnishing a {} and is now free", building_rwl.category));
+                                                        money_spent += building_rwl.one_shot_cost;
+                                                        *building_rwl.affected.write().unwrap() = false;
                                                         break
                                                     },
                                                     Err(err) => {

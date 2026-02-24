@@ -1,6 +1,6 @@
 use std::{cell::RefCell, fmt::{self}, mem::discriminant, rc::Rc, sync::RwLock};
-use crate::{red_error, red_error_log, green_message, green_message_log, structs_enums_api::{
-    building::*, commercial::*, customer::*, human_resources::*, logistics_agent::*, marketing_manager::*, office_manager::*, production_agent::*, purchasing_manager::*, quality_manager::*, service_director::*, supplier::*, team_manager::*, worker::*
+use crate::{green_message, green_message_log, red_error, red_error_log, structs_enums_api::{
+    building::{self, *}, commercial::*, customer::*, human_resources::*, logistics_agent::*, marketing_manager::*, office_manager::*, production_agent::*, purchasing_manager::*, quality_manager::*, service_director::*, supplier::*, team_manager::*, worker::*
 }};
 use std::sync::Arc;
 use std::sync::Mutex;
@@ -11,7 +11,7 @@ use std::sync::Mutex;
 pub struct Company {
     pub money: isize,
     pub monthly_costs: usize,
-    pub buildings: Vec<Building>,
+    pub buildings: Arc<RwLock<Vec<Arc<RwLock<Building>>>>>,
     pub storages: Arc<RwLock<Vec<Arc<RwLock<Storage>>>>>,
     pub profiles: Arc<RwLock<Vec<Arc<RwLock<Profile>>>>>,
     pub workers: Arc<RwLock<Vec<Arc<RwLock<Worker>>>>>,
@@ -414,22 +414,23 @@ impl Company {
         false
     }
     pub fn attribute_worker_to_office(&mut self, worker: Arc<RwLock<Worker>>) -> Result<(), String>{
-        for building in &mut self.buildings {
+        for building in self.buildings.write().unwrap().iter() {
+            let mut building_rwl = building.write().unwrap();
             let worker_rwl = &worker.read().unwrap();
             match worker_rwl.job {
                 WorkerEnum::ServiceDirector(_) | WorkerEnum::TeamManager(_) | WorkerEnum::PurchasingManager(_)
                 | WorkerEnum::QualityManager(_) | WorkerEnum::HumanResources(_) | WorkerEnum::OfficeManager(_) 
                 | WorkerEnum::Commercial(_) | WorkerEnum::MarketingManager(_) => {
                     // Directors and Executives
-                    match building.category {
+                    match building_rwl.category {
                         BuildingCategory::Office => {
                             // Ok
-                            if !building.is_furnished {
+                            if !building_rwl.is_furnished {
                                 continue;
                             }
                             let mut total_directors_space = 0;
                             let mut total_executive_space = 0;
-                            for worker in &building.workers{
+                            for worker in &building_rwl.workers{
                                 let wkr = worker.read().unwrap(); 
                                 match wkr.category{
                                     JobCategory::Director => total_directors_space += OFFICE_SPACE_PER_WORKER,
@@ -450,7 +451,7 @@ impl Company {
                                 }
                             }
                             // if still no errors once arrived here, it's a adeaquate office
-                            building.workers.push(worker.clone());
+                            building_rwl.workers.push(worker.clone());
                             return Ok(());
                         }
                         _ => {
@@ -460,15 +461,15 @@ impl Company {
                     }
                 }
                 WorkerEnum::ProductionAgent(_) => {
-                    match &building.category {
+                    match &building_rwl.category {
                         BuildingCategory::Workshop => {
                             // Ok for ProductionAgent
-                            if !building.is_furnished {
+                            if !building_rwl.is_furnished {
                                 // err
                                 continue;
                             }
                             let mut total = 0;
-                            for worker in &building.workers {
+                            for worker in &building_rwl.workers {
                                 if let JobCategory::Technician = worker.read().unwrap().category {
                                     total += WORKSHOP_SPACE_PER_WORKER;
                                 }
@@ -477,7 +478,7 @@ impl Company {
                                 // no space
                                 continue;
                             }
-                            building.workers.push(worker.clone());
+                            building_rwl.workers.push(worker.clone());
                             return Ok(());
                         }
                         _ => {
@@ -487,18 +488,18 @@ impl Company {
                     }
                 }
                 WorkerEnum::LogisticsAgent(_) => {
-                    match &building.category {
+                    match &building_rwl.category {
                         BuildingCategory::Storage(st) => {
-                            if !building.is_furnished {
+                            if !building_rwl.is_furnished {
                                 // err
                                 continue;
                             }
-                            if !building.workers.is_empty() {
+                            if !building_rwl.workers.is_empty() {
                                 // 1 LogisticsAgent per Storage
                                 continue;
                             }
                             st.clone().unwrap().write().unwrap().is_assigned = true;
-                            building.workers.push(worker.clone());
+                            building_rwl.workers.push(worker.clone());
                             return Ok(());
                         }
                         _ => {
@@ -512,21 +513,22 @@ impl Company {
         Err("No suitable building available".to_string())
     }
     pub fn can_attribute_profile_to_office(&self, profile: &Job) -> bool{
-        for building in &self.buildings {
+        for building in self.buildings.read().unwrap().iter() {
+            let building_rwl = building.read().unwrap();
             match &profile {
                 Job::ServiceDirector | Job::TeamManager | Job::PurchasingManager
                 | Job::QualityManager | Job::HumanResources | Job::OfficeManager 
                 | Job::Commercial | Job::MarketingManager => {
                     // directeurs et cadres
-                    match building.category {
+                    match building_rwl.category {
                         BuildingCategory::Office => {
                             // Ok
-                            if !building.is_furnished {
+                            if !building_rwl.is_furnished {
                                 continue;
                             }
                             let mut total_directors_space = 0;
                             let mut total_executive_space = 0;
-                            for worker in &building.workers{
+                            for worker in &building_rwl.workers{
                                 match worker.read().unwrap().category{
                                     JobCategory::Director => total_directors_space += OFFICE_SPACE_PER_WORKER,
                                     JobCategory::Executive => total_executive_space += OPENSPACE_SPACE_PER_WORKER,
@@ -554,15 +556,15 @@ impl Company {
                     }
                 }
                 Job::ProductionAgent => {
-                    match &building.category {
+                    match &building_rwl.category {
                         BuildingCategory::Workshop => {
                             // Ok for ProductionAgent
-                            if !building.is_furnished {
+                            if !building_rwl.is_furnished {
                                 // err
                                 continue;
                             }
                             let mut total = 0;
-                            for worker in &building.workers {
+                            for worker in &building_rwl.workers {
                                 if let WorkerEnum::ProductionAgent(_) = worker.read().unwrap().job {
                                     total += WORKSHOP_SPACE_PER_WORKER
                                 }
@@ -579,13 +581,13 @@ impl Company {
                     }
                 }
                 Job::LogisticsAgent => {
-                    match &building.category {
+                    match &building_rwl.category {
                         BuildingCategory::Storage(_) => {
-                            if !building.is_furnished {
+                            if !building_rwl.is_furnished {
                                 // err
                                 continue;
                             }
-                            if building.workers.is_empty() {
+                            if building_rwl.workers.is_empty() {
                                 // 1 LogisticsAgent per Storage
                                 return true;
                             }
@@ -602,10 +604,11 @@ impl Company {
         // at this point, we iterated over all the buildings, but found no one that can host the Profile
         false
     }
-    pub fn check_if_office_unfurnished(&self, building: &BuildingCategory) -> Result<&Building, String>{
-        for company_building in &self.buildings{
-            if std::mem::discriminant(&company_building.category) == std::mem::discriminant(building) && !company_building.is_furnished && !*company_building.affected.read().unwrap(){
-                return Ok(company_building);
+    pub fn check_if_office_unfurnished(&self, building: &BuildingCategory) -> Result<Arc<RwLock<Building>>, String>{
+        for company_building in self.buildings.read().unwrap().iter() {
+            let company_building_rwl = company_building.read().unwrap();
+            if std::mem::discriminant(&company_building_rwl.category) == std::mem::discriminant(building) && !company_building_rwl.is_furnished && !*company_building_rwl.affected.read().unwrap(){
+                return Ok(company_building.clone());
             }
         }
         Err("All buildings of the type you specified are already furnished".to_string())
@@ -636,23 +639,24 @@ impl fmt::Display for Company {
         let mut total_storage = 0;
         let mut total_furnished_storage = 0;
         let mut total_assigned_storages = 0;
-        for building in &self.buildings {
-            match &building.category {
+        for building in self.buildings.read().unwrap().iter() {
+            let building_rwl = building.read().unwrap();
+            match &building_rwl.category {
                 BuildingCategory::Office => {
                     total_office+=1;
-                    if building.is_furnished{
+                    if building_rwl.is_furnished{
                         total_furnished_office += 1;
                     }
                 },
                 BuildingCategory::Workshop => {
                     total_workshop += 1;
-                    if building.is_furnished{
+                    if building_rwl.is_furnished{
                         total_furnished_workshop += 1;
                     }
                 },
                 BuildingCategory::Storage(st) => {
                     total_storage += 1;
-                    if building.is_furnished{
+                    if building_rwl.is_furnished{
                         total_furnished_storage += 1;
                         if let Some(st) = st && st.read().unwrap().is_assigned{
                             total_assigned_storages += 1;
