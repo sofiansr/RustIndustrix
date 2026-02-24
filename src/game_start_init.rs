@@ -19,7 +19,7 @@ pub fn manual_gamemode_game_start() -> Company {
                 Building::new(BuildingCategory::Storage(None), true, Vec::new(), 200, 100, 1, STORAGE_MENSUAL_COST, STORAGE_ONESHOT_COST)
             ]
         },
-        profiles: <Vec<Profile>>::new(),
+        profiles: Arc::new(RwLock::new(Vec::new())),
         workers: {
             Arc::new(RwLock::new(vec![
                 Arc::new(RwLock::new(Worker::new_new(1, Job::PurchasingManager).unwrap())),
@@ -66,7 +66,7 @@ pub fn automatic_gamemode_game_start() -> Company {
                 Building::new(BuildingCategory::Storage(None), true, Vec::new(), 200, 100, 1, STORAGE_MENSUAL_COST, STORAGE_ONESHOT_COST)
             ]
         },
-        profiles: <Vec<Profile>>::new(),
+        profiles: Arc::new(RwLock::new(Vec::new())),
         workers: {
             Arc::new(RwLock::new(vec![
                 Arc::new(RwLock::new(Worker::new_new(1, Job::PurchasingManager).unwrap())),

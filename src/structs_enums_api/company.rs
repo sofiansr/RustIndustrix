@@ -13,7 +13,7 @@ pub struct Company {
     pub monthly_costs: usize,
     pub buildings: Vec<Building>,
     pub storages: Vec<Arc<RwLock<Storage>>>,
-    pub profiles: Vec<Profile>,     // for HR
+    pub profiles: Arc<RwLock<Vec<Arc<RwLock<Profile>>>>>,
     pub workers: Arc<RwLock<Vec<Arc<RwLock<Worker>>>>>,
     pub customers: Arc<RwLock<Vec<Arc<RwLock<Customer>>>>>,
     pub suppliers: RwLock<Vec<Arc<RwLock<Supplier>>>>,
@@ -358,10 +358,10 @@ impl Company {
         }
         None
     }
-    pub fn get_profile(&self, job: &Job) -> Option<(&Profile, usize)>{
-        for (index, profile) in self.profiles.iter().enumerate(){
-            if std::mem::discriminant(&profile.potential_job) == std::mem::discriminant(job) && !*profile.hired_in_progress.read().unwrap() {
-                return Some((profile, index));
+    pub fn get_profile(&self, job: &Job) -> Option<(Arc<RwLock<Profile>>, usize)>{
+        for (index, profile) in self.profiles.read().unwrap().iter().enumerate(){
+            if std::mem::discriminant(&profile.read().unwrap().potential_job) == std::mem::discriminant(job) && !*profile.read().unwrap().hired_in_progress.read().unwrap() {
+                return Some((profile.clone(), index));
             }
         }
         None
@@ -764,10 +764,11 @@ impl fmt::Display for Company {
             }
         }
 
-        println!("{}", format!("{} profiles : ", self.profiles.len()).yellow());
-        for profile in &self.profiles{
-            if !*profile.hired_in_progress.read().unwrap() {
-                println!("    {}", format!("{} (not hired since {} months)", profile.potential_job, profile.not_hired_since_months).yellow());
+        println!("{}", format!("{} profiles : ", self.profiles.read().unwrap().len()).yellow());
+        for profile in self.profiles.read().unwrap().iter() {
+            let prf = profile.read().unwrap();
+            if !*prf.hired_in_progress.read().unwrap() {
+                println!("    {}", format!("{} (not hired since {} months)", prf.potential_job, prf.not_hired_since_months).yellow());
             }
         }
         

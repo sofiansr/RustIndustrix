@@ -148,7 +148,11 @@ impl Company {
                                         match profiles{
                                             Ok(profiles) =>{
                                                 // TODO oneline log
-                                                self.profiles.extend(profiles);
+                                                for profile in profiles {
+                                                    let prf = Arc::new(RwLock::new(profile));
+                                                    self.profiles.write().unwrap().push(prf);
+                                                }
+                                                // self.profiles.write().unwrap().extend(profiles);
                                                 print!("{}", "A Human Resources just finished prospecting the following Profiles : ".to_string().green());
                                                 for worker in profiles_wanted{
                                                     print!("{}", format!("{}, ", worker).green());
@@ -341,14 +345,14 @@ impl Company {
                     self.monthly_costs += worker.read().unwrap().salary;
                     // removing that profile from Company list
                     let mut indexx = 0;
-                    for (index, profile) in self.profiles.iter().enumerate(){
-                        if profile.potential_job == worker.read().unwrap().job && *profile.hired_in_progress.read().unwrap() {
+                    for (index, profile) in self.profiles.read().unwrap().iter().enumerate(){
+                        if profile.read().unwrap().potential_job == worker.read().unwrap().job && *profile.read().unwrap().hired_in_progress.read().unwrap() {
                             indexx = index+1;
                             break;
                         }
                     }
                     if indexx != 0{
-                        self.profiles.remove(indexx-1);
+                        self.profiles.write().unwrap().remove(indexx-1);
                     }
                 }
                 Err(err) => {
@@ -371,15 +375,15 @@ impl Company {
     }
 
     pub fn update_profiles(&mut self){
-        for profile in &mut self.profiles{
-            if profile.not_hired_since_months != 6 && !*profile.hired_in_progress.read().unwrap() {
-                profile.not_hired_since_months +=1;
+        for profile in &mut self.profiles.write().unwrap().iter() {
+            if profile.read().unwrap().not_hired_since_months != 6 && !*profile.read().unwrap().hired_in_progress.read().unwrap() {
+                profile.write().unwrap().not_hired_since_months +=1;
             }       
         }
         // now removing profiles that are not hired since 6 months
-        self.profiles.retain(|profile| {
-            if profile.not_hired_since_months >= 6 && !*profile.hired_in_progress.read().unwrap() {
-                red_error(&format!("A {} profile was not hired since 6 months; therefore it has been lost", profile.potential_job));
+        self.profiles.write().unwrap().retain(|profile| {
+            if profile.read().unwrap().not_hired_since_months >= 6 && !*profile.read().unwrap().hired_in_progress.read().unwrap() {
+                red_error(&format!("A {} profile was not hired since 6 months; therefore it has been lost", profile.read().unwrap().potential_job));
                 false
             } else {
                 true
