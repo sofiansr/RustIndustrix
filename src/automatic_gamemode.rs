@@ -25,12 +25,39 @@ pub fn automatic_gamemode(command: MyCommand, line: String, rl: &mut Editor<(), 
             let _ = rl.add_history_entry(line.as_str());
         }
         MyCommand::CommercialFocusOrders(string_command) => {
+            if let Some(string) = string_command {
+                let priority: usize = string.parse().unwrap_or(6);
+                if priority > 5 {
+                    red_error("The priority provided is not valid");
+                    log::warn!("The priority provided by user ({}) is not valid for CommercialFocusOrders Command", priority);
+                    return;
+                }
+
+            }
             let _ = rl.add_history_entry(line.as_str());
         }
         MyCommand::IncreaseStorageRessources(string_command) => {
+            if let Some(string) = string_command {
+                let priority: usize = string.parse().unwrap_or(6);
+                if priority > 5 {
+                    red_error("The priority provided is not valid");
+                    log::warn!("The priority provided by user ({}) is not valid for IncreaseStorageRessources Command", priority);
+                    return;
+                }
+
+            }
             let _ = rl.add_history_entry(line.as_str());
         }
         MyCommand::IncreaseProductionRessources(string_command) => {
+            if let Some(string) = string_command {
+                let priority: usize = string.parse().unwrap_or(6);
+                if priority > 5 {
+                    red_error("The priority provided is not valid");
+                    log::warn!("The priority provided by user ({}) is not valid for IncreaseProductionRessources Command", priority);
+                    return;
+                }
+
+            }
             let _ = rl.add_history_entry(line.as_str());
         }
         MyCommand::IncreaseJobRessources(string_command) => {
