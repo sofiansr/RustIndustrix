@@ -2,6 +2,8 @@
 // use std::{cell::RefCell, rc::Rc}; // smartPointers
 use std::sync::Arc;
 use std::sync::RwLock;
+use std::thread;
+use std::sync::mpsc::{Receiver, Sender, channel};
 
 // Files import (src/structs_enum_api) :
 mod structs_enums_api;
@@ -96,6 +98,50 @@ fn main() -> Result<()> {
     let mut exail = Arc::new(RwLock::new(comp.unwrap()));
     print!("\x1B[2J\x1B[1;1H"); // "clear" screen
     println!("{}", exail.read().unwrap());
+    
+    
+    
+    let handle = thread::spawn(move || {
+        // rustyline (commandes) ???
+    });
+    let handle = thread::spawn(move || {
+        // clock
+    });
+
+
+
+
+    let (tx_request_tm_pm, rx_request_tm_pm) = channel();
+    let (tx_response_tm_pm, rx_response_tm_pm) = channel();
+    let handle = thread::spawn(move || {
+        if let Ok(val) = rx_request_tm_pm.recv() {
+            println!("aaaaa");
+        }
+        tx_response_tm_pm.send(()).unwrap();
+        // thread manager x
+        // message recu depuis rustyline 
+        // traitements ... (par rapport à la commande reçue)
+
+        // tx_response_tm_pm a cloner partout ("envoyeur universel vers rustyline pour chaque tm")
+        // rx_response_tm_pm ("receveur universel depuis n'importe quel tm")
+    });
+    tx_request_tm_pm.send(()).unwrap();
+    if let Ok(val) = rx_response_tm_pm.recv() {
+        println!("bbbbbbb");
+    }
+
+
+
+
+    let handle = thread::spawn(move || {
+        // thread manager y
+    });
+    let handle = thread::spawn(move || {
+        // thread manager
+    });
+    let handle = thread::spawn(move || {
+        // thread manager
+    });
     loop {
         if old_money > *exail.write().unwrap().money.read().unwrap() {
             no_profit_months_counter+=1;
@@ -108,6 +154,7 @@ fn main() -> Result<()> {
         
         
         
+        //handle.join().unwrap();
         
         let readline = rl.readline(">> ");
         match readline {

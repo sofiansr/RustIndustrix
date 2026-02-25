@@ -2,6 +2,9 @@ use crate::structs_enums_api::*;
 use crate::*;
 use rustyline::Editor;
 use rustyline::history::FileHistory;
+use std::thread;
+
+
 
 pub fn automatic_gamemode(command: MyCommand, line: String, rl: &mut Editor<(), FileHistory>, exail: &mut Arc<RwLock<Company>>, no_profit_months_counter: &usize) {
     match command {
@@ -16,6 +19,16 @@ pub fn automatic_gamemode(command: MyCommand, line: String, rl: &mut Editor<(), 
             let _ = rl.add_history_entry(line.as_str());
         }
         MyCommand::ProductionIncreaseComponents(string_command) => {
+            // envoi de la commande+priorité au thread du directeur concerné
+            // ou enregistrement de la commande+priorité dans un director
+
+            let mut qds = exail.clone();
+            let handle = thread::spawn(move || {
+                let mut ds = qds.read().unwrap();
+                let test = ds.workers.clone();
+            });
+            handle.join().unwrap();
+
             let _ = rl.add_history_entry(line.as_str());
         }
         MyCommand::ProductionIncreaseProducts(string_command) => {
