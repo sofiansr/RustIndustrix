@@ -221,7 +221,6 @@ pub fn validate(tokens: Vec<Token>, is_automatic_gamemode: bool) -> std::result:
                                 return Err("Please give a number of Components and a priority".to_string());
                             }
                             let full_str = format!("{} {} {}", option_one, option_two, option_three);
-                            println!("{}", full_str);
                             full_str
                         }))),
                         None =>{
@@ -245,7 +244,6 @@ pub fn validate(tokens: Vec<Token>, is_automatic_gamemode: bool) -> std::result:
                                 return Err("Please give a number of Products and a priority".to_string());
                             }
                             let full_str = format!("{} {} {}", option_one, option_two, option_three);
-                            println!("{}", full_str);
                             full_str
                         }))),
                         None =>{
@@ -269,7 +267,6 @@ pub fn validate(tokens: Vec<Token>, is_automatic_gamemode: bool) -> std::result:
                                 return Err("Please give a number of Products to deliver and a priority".to_string());
                             }
                             let full_str = format!("{} {} {}", option_one, option_two, option_three);
-                            println!("{}", full_str);
                             full_str
                         }))),
                         None =>{
@@ -344,7 +341,6 @@ pub fn validate(tokens: Vec<Token>, is_automatic_gamemode: bool) -> std::result:
                                 return Err("Please give a Job to hire and a priority".to_string());
                             }
                             let full_str = format!("{} {} {}", option_one, option_two, option_three);
-                            println!("{}", full_str);
                             full_str
                         }))),
                         None =>{

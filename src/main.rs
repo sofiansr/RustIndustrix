@@ -45,6 +45,25 @@ fn green_message_log(message: &str){
 
 
 
+pub struct Command {
+    command: CommandEnum,
+    time: usize,
+    priority: usize
+}
+
+pub enum CommandEnum {
+    ProductionIncreaseComponents,
+    ProductionIncreaseProducts,
+    CommercialIncreaseOrders,
+    CommercialFocusOrders,
+    IncreaseStorageRessources,
+    IncreaseProductionRessources,
+    IncreaseJobRessources(Job),
+}
+
+
+
+
 fn main() -> Result<()> {
     init_logger("game.log");
     log::info!("RustIndustrix started");
@@ -111,24 +130,60 @@ fn main() -> Result<()> {
 
 
 
-    let (tx_request_tm_pm, rx_request_tm_pm) = channel();
-    let (tx_response_tm_pm, rx_response_tm_pm) = channel();
-    let handle = thread::spawn(move || {
-        if let Ok(val) = rx_request_tm_pm.recv() {
-            println!("aaaaa");
-        }
-        tx_response_tm_pm.send(()).unwrap();
-        // thread manager x
-        // message recu depuis rustyline 
-        // traitements ... (par rapport à la commande reçue)
+    
+    let (tx_to_main, rx_from_rustyline) = channel::<core::result::Result<Command, String>>(); // de rustyline a ici
+    let (tx_to_rustyline, rx_from_main) = channel(); // d'ici a rustyline
 
-        // tx_response_tm_pm a cloner partout ("envoyeur universel vers rustyline pour chaque tm")
-        // rx_response_tm_pm ("receveur universel depuis n'importe quel tm")
+    let (tx_to_tm_pm, rx_from_pass_tm_pm) = channel::<core::result::Result<Command, String>>(); // de la passerelle au TM
+    let (tx_to_pass, rx_from_tm_pm) = channel::<core::result::Result<Command, String>>(); // du TM à la passerelle
+
+    let tx_to_rustyline_cl_tm_pm: Sender<std::result::Result<Command, String>> = tx_to_rustyline.clone();   // du TM a rustyline
+
+
+    let handle = thread::spawn(move || {
+        loop {
+            // les commandes du TM PM arrivent ici depuis la passerelle
+            if let Ok(val) = rx_from_pass_tm_pm.recv() {
+                match val.unwrap().command {
+                    CommandEnum::ProductionIncreaseComponents => {
+                        // traitement
+                    }
+                    CommandEnum::ProductionIncreaseProducts => {
+                        // traitement
+                    }
+                    _ => unreachable!()
+                }
+                println!("aaaaa");
+                // traitement du pm manager
+                if true {    // if error dans un des threads des managers
+                    tx_to_rustyline_cl_tm_pm.send(Err("err".to_string())).unwrap();  // envoi de l'erreur a rustyline pour affichage
+                }
+            }
+
+            // tx_response_tm_pm a cloner partout ("envoyeur universel vers rustyline pour chaque tm")
+            // rx_response_tm_pm ("receveur universel depuis n'importe quel tm")
+        }
+        
     });
-    tx_request_tm_pm.send(()).unwrap();
-    if let Ok(val) = rx_response_tm_pm.recv() {
-        println!("bbbbbbb");
-    }
+
+    let handle = thread::spawn(move || {
+        loop {
+            if let Ok(val) = rx_from_rustyline.recv() {
+                // les commandes rustyline arrivent ici
+                // match de la command
+                // envoi de la commande au thread concerné
+                if let Ok(command) = val {
+                    match command.command {
+                        CommandEnum::ProductionIncreaseComponents => tx_to_tm_pm.send(Ok(command)).unwrap(),
+                        
+                        _ => {}
+                    }
+                }
+                println!("bbbbbbb");
+            }
+        }
+    });
+    
 
 
 
@@ -166,7 +221,7 @@ fn main() -> Result<()> {
                         manual_gamemode(command, line, &mut rl, &mut exail, &no_profit_months_counter);
                     }
                     else {
-                        automatic_gamemode(command, line, &mut rl, &mut exail, &no_profit_months_counter);
+                        automatic_gamemode(command, line, &mut rl, &mut exail, &tx_to_main, &rx_from_main);
                     }
                 }
                 else if let Err(err) = result {

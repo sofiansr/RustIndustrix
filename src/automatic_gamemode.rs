@@ -6,7 +6,8 @@ use std::thread;
 
 
 
-pub fn automatic_gamemode(command: MyCommand, line: String, rl: &mut Editor<(), FileHistory>, exail: &mut Arc<RwLock<Company>>, no_profit_months_counter: &usize) {
+pub fn automatic_gamemode(command: MyCommand, line: String, rl: &mut Editor<(), FileHistory>, exail: &mut Arc<RwLock<Company>>, tx_to_main: &Sender<core::result::Result<Command, String>>, 
+                                                                                                                                rx_from_main: &Receiver<core::result::Result<Command, String>> ) {
     match command {
         MyCommand::Help => {
             log::info!("User ran Help Command");
@@ -22,12 +23,17 @@ pub fn automatic_gamemode(command: MyCommand, line: String, rl: &mut Editor<(), 
             // envoi de la commande+priorité au thread du directeur concerné
             // ou enregistrement de la commande+priorité dans un director
 
+            tx_to_main.send(Ok(Command { command:CommandEnum::ProductionIncreaseComponents, time: 2, priority: 2})).unwrap();
+            //tx_to_main.send(Err("sqd".to_string())).unwrap();
+
+            /*
             let mut qds = exail.clone();
             let handle = thread::spawn(move || {
                 let mut ds = qds.read().unwrap();
                 let test = ds.workers.clone();
             });
             handle.join().unwrap();
+            */
 
             let _ = rl.add_history_entry(line.as_str());
         }
