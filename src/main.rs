@@ -260,48 +260,14 @@ fn main() -> Result<()> {
     let handle = thread::spawn(move || {
         // thread manager
     });
-    loop {
-        if old_money > *exail.write().unwrap().money.read().unwrap() {
-            no_profit_months_counter+=1;
-        }
-        else{
-            no_profit_months_counter = 0;
-        }
-        old_money = *exail.write().unwrap().money.read().unwrap();
 
-        
-        
-        
-        //handle.join().unwrap();
-        
-        let readline = rl.readline(">> ");
-        match readline {
-            Ok(line) => {
-                let tokens_lst = tokenize_input(&line); // [ Token{Command("Help")} ]
-                let result = validate(tokens_lst, is_automatic_gamemode);
-                if let Ok(command) = result {
-                    if !is_automatic_gamemode {
-                        manual_gamemode(command, line, &mut rl, &mut exail, &no_profit_months_counter);
-                    }
-                    else {
-                        automatic_gamemode(command, line, &mut rl, &mut exail, &tx_to_main, &rx_from_main);
-                    }
-                }
-                else if let Err(err) = result {
-                    red_error(&err) // "Not a command"
-                }
-            }
-            Err(err) => {
-                red_error(&("ReadlineError: ".to_owned() + &err.to_string())); // reached in case of ReadlineError
-                if let ReadlineError::Interrupted = err {
-                    // CTRL + C
-                    log::error!("ReadlineError: User used CTRL+C keyboard command");
-                    log::warn!("Force aborting RustIndustrix");
-                    break;
-                }
-            }
-        }
+    if is_automatic_gamemode {
+        automatic_gamemode(is_automatic_gamemode, &mut rl, exail, &tx_to_main, rx_from_main);
     }
+    else {
+        manual_gamemode(is_automatic_gamemode, &mut rl, exail.clone());
+    }
+
     if rl.save_history("history.txt").is_err(){
         log::error!("Failed to save Commands history");
     }
