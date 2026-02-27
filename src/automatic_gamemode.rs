@@ -9,8 +9,10 @@ use std::thread;
 pub fn automatic_gamemode(is_automatic_gamemode:bool, rl: &mut Editor<(), FileHistory>, exail: Arc<RwLock<Company>>, tx_to_main: &Sender<ServiceDirectorDecision>, rx_from_main: Receiver<core::result::Result<(), String>> ) {
     
     let handle = thread::spawn(move || {
-        if let Ok(val) = rx_from_main.recv() {
-
+        loop {
+            if let Ok(val) = rx_from_main.try_recv() {
+                println!("{}", val.unwrap_err());
+            }
         }
     });
 
