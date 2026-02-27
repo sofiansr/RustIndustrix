@@ -55,8 +55,6 @@ pub fn automatic_gamemode(command: MyCommand, line: String, rl: &mut Editor<(), 
             });
             handle.join().unwrap();
             */
-
-            let _ = rl.add_history_entry(line.as_str());
         }
         MyCommand::ProductionIncreaseProducts(string_command) => {
             if let Some(string) = string_command {

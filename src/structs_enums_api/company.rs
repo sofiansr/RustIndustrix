@@ -59,6 +59,26 @@ impl Company {
         }
         None
     }
+    pub fn get_service_director_by_service(&self, service: JobService) -> Option<Arc<RwLock<Worker>>> {
+        for worker in self.workers.read().unwrap().iter() {
+            if let WorkerEnum::ServiceDirector(sd) = &worker.read().unwrap().job {
+                if std::mem::discriminant(&sd.service) == std::mem::discriminant(&service) {
+                    return Some(worker.clone()); 
+                }
+            }
+        }
+        None
+    }
+    pub fn get_team_manager_by_job(&self, job: Job) -> Option<Arc<RwLock<Worker>>> {
+        for worker in self.workers.read().unwrap().iter() {
+            if let WorkerEnum::TeamManager(tm) = &worker.read().unwrap().job {
+                if std::mem::discriminant(&tm.job_managed) == std::mem::discriminant(&job) {
+                    return Some(worker.clone());
+                }
+            }
+        }
+        None
+    }
     pub fn _get_team_manager(&self) -> Option<Arc<RwLock<Worker>>> {
         for worker in self.workers.read().unwrap().iter() {
             if let WorkerEnum::TeamManager(tm) = &worker.read().unwrap().job {

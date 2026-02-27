@@ -123,8 +123,23 @@ fn main() -> Result<()> {
     let handle = thread::spawn(move || {
         // rustyline (commandes) ???
     });
-    let handle = thread::spawn(move || {
-        // clock
+
+
+    let (tx_to_clock, rx_from_tms) = channel::<()>();   // des TMs à la clock
+    let exail_clock_clone = exail.clone();
+    let mut wait = Arc::new(RwLock::new(false));
+    let rwl_clone = wait.clone();
+    let clock = thread::spawn(move || {
+        loop {
+            if let Ok(val) = rx_from_tms.recv() {
+                let mut rwl = wait.write().unwrap();
+                if *rwl {
+                    println!("next_month()");
+                    exail_clock_clone.write().unwrap().next_month();
+                    *rwl = false;
+                }
+            }
+        }
     });
 
 
@@ -139,25 +154,69 @@ fn main() -> Result<()> {
 
     let tx_to_rustyline_cl_tm_pm: Sender<std::result::Result<(), String>> = tx_to_rustyline.clone();   // du TM a rustyline
 
+    let sd = exail.clone().read().unwrap().get_service_director_by_service(JobService::Operations);
+    
+    let test = exail.clone();
 
+    
     let handle = thread::spawn(move || {
         loop {
             // les commandes du TM PM arrivent ici depuis la passerelle
             if let Ok(val) = rx_from_pass_tm_pm.recv() {
-                match val.command {
-                    CommandEnum::ProductionIncreaseComponents => {
-                        // traitement
+                match val.decision {
+                    ServiceDirectorDecisionType::ProductionIncreaseComponents(components) => {
+                        let mut components_generated = 0;
+                        while components_generated <= components {
+                            let mut rwl = rwl_clone.write().unwrap();
+                            if !*rwl {
+                                let toto = test.read().unwrap().get_team_manager_by_job(Job::PurchasingManager);
+                                if let Some(tata) = toto {
+                                    if let WorkerEnum::TeamManager(tm) = &tata.read().unwrap().job {
+                                        for pm in &tm.subteam {
+                                            if let WorkerEnum::PurchasingManager(pm) = &mut pm.write().unwrap().job {
+                                                let eligible_supplier = test.read().unwrap().get_unaffected_supplier(10);
+                                                if let Some(supplier) = eligible_supplier {
+                                                    if (10*COMPONENT_PRICE) as isize > *test.read().unwrap().money.read().unwrap() {
+                                                        // err to rustyline
+                                                        tx_to_rustyline_cl_tm_pm.send(Err("not enough money".to_string())).unwrap();
+                                                        break;
+                                                    }
+                                                    else if test.read().unwrap().can_store_components(10) && test.read().unwrap().reserve_storage_slots(10).is_ok() && pm.status == PurchasingManagerStatus::Free {
+                                                        supplier.write().unwrap().quantity_available = 0;
+                                                        *supplier.write().unwrap().affected.write().unwrap() = true;
+                                                        pm.status = PurchasingManagerStatus::BuyComponents(10);
+                                                        pm.busy_for = PURCHASING_MANAGER_PROSPECT_TIME;
+                                                        components_generated += 10;
+                                                    }
+                                                }
+                                                else if pm.status == PurchasingManagerStatus::Free {
+                                                    // aucun supplier dispo donc on prospecte
+                                                    pm.status = PurchasingManagerStatus::ProspectSupplier;
+                                                    pm.busy_for = PURCHASING_MANAGER_PROSPECT_TIME;
+                                                }
+                                                *rwl = true;
+                                                tx_to_clock.send(()).unwrap();
+                                            }
+
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        println!("done : {} {}", components, components_generated);
                     }
-                    CommandEnum::ProductionIncreaseProducts => {
+                    ServiceDirectorDecisionType::ProductionIncreaseProducts(products) => {
                         // traitement
                     }
                     _ => unreachable!()
                 }
+                /*
                 println!("aaaaa");
                 // traitement du pm manager
                 if true {    // if error dans un des threads des managers
                     tx_to_rustyline_cl_tm_pm.send(Err("err".to_string())).unwrap();  // envoi de l'erreur a rustyline pour affichage
                 }
+                */
             }
 
             // tx_response_tm_pm a cloner partout ("envoyeur universel vers rustyline pour chaque tm")
@@ -175,11 +234,11 @@ fn main() -> Result<()> {
                 match val.decision {
                     ServiceDirectorDecisionType::ProductionIncreaseComponents(_) => tx_to_tm_pm.send(val).unwrap(),
                     ServiceDirectorDecisionType::ProductionIncreaseProducts(_) => tx_to_tm_pm.send(val).unwrap(),
-                    ServiceDirectorDecisionType::CommercialIncreaseOrders(_) => unimplemented!(),
-                    ServiceDirectorDecisionType::CommercialFocusOrders => unimplemented!(),
-                    ServiceDirectorDecisionType::IncreaseStorageRessources => unimplemented!(),
-                    ServiceDirectorDecisionType::IncreaseProductionRessources => unimplemented!(),
-                    ServiceDirectorDecisionType::IncreaseJobRessources(_) => unimplemented!(),
+                    ServiceDirectorDecisionType::CommercialIncreaseOrders(_) => todo!(),
+                    ServiceDirectorDecisionType::CommercialFocusOrders => todo!(),
+                    ServiceDirectorDecisionType::IncreaseStorageRessources => todo!(),
+                    ServiceDirectorDecisionType::IncreaseProductionRessources => todo!(),
+                    ServiceDirectorDecisionType::IncreaseJobRessources(_) => todo!(),
                     
                     _ => {}
                 }

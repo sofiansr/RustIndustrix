@@ -33,4 +33,10 @@ impl TeamManager {
             println!("{}, ", element.read().unwrap());
         }
     }
+    pub fn get_pm_to_prospect_supplier(&self) {
+
+    }
+    pub fn get_pm_to_purchase_components(&self) {
+        
+    }
 }
