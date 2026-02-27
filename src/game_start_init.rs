@@ -111,5 +111,39 @@ pub fn automatic_gamemode_game_start() -> Company {
     exail.storages.write().unwrap().push(storage.clone());
     exail.workers.write().unwrap()[1] = worker_al;
     storage.write().unwrap().is_assigned = true;
+    // --
+    // we connect all workers to their managers
+    {
+        let ouais = exail.workers.read().unwrap();
+        if let WorkerEnum::TeamManager(ref mut tm) = ouais[5].write().unwrap().job {
+            tm.add_in_subteam(exail.workers.read().unwrap()[0].clone());
+        }
+        if let WorkerEnum::TeamManager(ref mut tm) = ouais[6].write().unwrap().job {
+            tm.add_in_subteam(exail.workers.read().unwrap()[1].clone());
+        }
+        if let WorkerEnum::TeamManager(ref mut tm) = ouais[7].write().unwrap().job {
+            tm.add_in_subteam(exail.workers.read().unwrap()[2].clone());
+        }
+        if let WorkerEnum::TeamManager(ref mut tm) = ouais[8].write().unwrap().job {
+            tm.add_in_subteam(exail.workers.read().unwrap()[3].clone());
+        }
+        if let WorkerEnum::TeamManager(ref mut tm) = ouais[9].write().unwrap().job {
+            tm.add_in_subteam(exail.workers.read().unwrap()[4].clone());
+        }
+        // --
+        // and all managers to their service director
+        if let WorkerEnum::ServiceDirector(ref mut sd) = ouais[10].write().unwrap().job {
+            sd.add_in_subteam(exail.workers.read().unwrap()[5].clone());
+            sd.add_in_subteam(exail.workers.read().unwrap()[6].clone());
+            sd.add_in_subteam(exail.workers.read().unwrap()[7].clone());
+        }
+        if let WorkerEnum::ServiceDirector(ref mut sd) = ouais[11].write().unwrap().job {
+            sd.add_in_subteam(exail.workers.read().unwrap()[9].clone());
+        }
+        if let WorkerEnum::ServiceDirector(ref mut sd) = ouais[12].write().unwrap().job {
+            sd.add_in_subteam(exail.workers.read().unwrap()[8].clone());
+        }
+    }
+
     exail
 }
