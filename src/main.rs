@@ -131,10 +131,10 @@ fn main() -> Result<()> {
 
 
     
-    let (tx_to_main, rx_from_rustyline) = channel::<Command>(); // de rustyline a ici
+    let (tx_to_main, rx_from_rustyline) = channel::<ServiceDirectorDecision>(); // de rustyline a ici
     let (tx_to_rustyline, rx_from_main) = channel::<core::result::Result<(), String>>();  // d'ici a rustyline
 
-    let (tx_to_tm_pm, rx_from_pass_tm_pm) = channel::<Command>(); // de la passerelle au TM
+    let (tx_to_tm_pm, rx_from_pass_tm_pm) = channel::<ServiceDirectorDecision>(); // de la passerelle au TM
     let (tx_to_pass, rx_from_tm_pm) = channel::<core::result::Result<(), String>>(); // du TM à la passerelle
 
     let tx_to_rustyline_cl_tm_pm: Sender<std::result::Result<(), String>> = tx_to_rustyline.clone();   // du TM a rustyline
@@ -172,8 +172,14 @@ fn main() -> Result<()> {
                 // les commandes rustyline arrivent ici
                 // match de la command
                 // envoi de la commande au thread concerné
-                match val.command {
-                    CommandEnum::ProductionIncreaseComponents => tx_to_tm_pm.send(val).unwrap(),
+                match val.decision {
+                    ServiceDirectorDecisionType::ProductionIncreaseComponents(_) => tx_to_tm_pm.send(val).unwrap(),
+                    ServiceDirectorDecisionType::ProductionIncreaseProducts(_) => tx_to_tm_pm.send(val).unwrap(),
+                    ServiceDirectorDecisionType::CommercialIncreaseOrders(_) => unimplemented!(),
+                    ServiceDirectorDecisionType::CommercialFocusOrders => unimplemented!(),
+                    ServiceDirectorDecisionType::IncreaseStorageRessources => unimplemented!(),
+                    ServiceDirectorDecisionType::IncreaseProductionRessources => unimplemented!(),
+                    ServiceDirectorDecisionType::IncreaseJobRessources(_) => unimplemented!(),
                     
                     _ => {}
                 }
