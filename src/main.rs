@@ -61,6 +61,12 @@ pub enum CommandEnum {
     IncreaseJobRessources(Job),
 }
 
+#[derive(Clone)]
+pub struct SDCommand{
+    job: Job,
+    tx: Sender<ServiceDirectorDecision>,
+}
+
 
 
 
@@ -144,24 +150,19 @@ fn main() -> Result<()> {
 
 
 
-
+    let mut tx_vec = Vec::new();
     
     let (tx_to_main, rx_from_rustyline) = channel::<ServiceDirectorDecision>(); // de rustyline a ici
     let (tx_to_rustyline, rx_from_main) = channel::<core::result::Result<(), String>>();  // d'ici a rustyline
 
-    let (tx_to_tm_pm, rx_from_pass_tm_pm) = channel::<ServiceDirectorDecision>(); // de la passerelle au TM
-    let (tx_to_pass, rx_from_tm_pm) = channel::<core::result::Result<(), String>>(); // du TM à la passerelle
-
-    let tx_to_rustyline_cl_tm_pm: Sender<std::result::Result<(), String>> = tx_to_rustyline.clone();   // du TM a rustyline
-
-    let sd = exail.clone().read().unwrap().get_service_director_by_service(JobService::Operations);
+    let (tx_to_tm_pm, rx_from_pass_tm_pm) = channel::<ServiceDirectorDecision>(); // de rustyline au TM PM
+    tx_vec.push(SDCommand{job: Job::PurchasingManager, tx: tx_to_tm_pm.clone()});
     
-    let test = exail.clone();
-
-    
+    let exail_pm_clone = exail.clone();
+    let tx_to_rustyline_pm = tx_to_rustyline.clone();
+    let tx_to_clock_pm = tx_to_clock.clone();
     let handle = thread::spawn(move || {
         loop {
-            // les commandes du TM PM arrivent ici depuis la passerelle
             if let Ok(val) = rx_from_pass_tm_pm.recv() {
                 match val.decision {
                     ServiceDirectorDecisionType::ProductionIncreaseComponents(components) => {
@@ -169,19 +170,19 @@ fn main() -> Result<()> {
                         while components_generated <= components {
                             let mut rwl = rwl_clone.write().unwrap();
                             if !*rwl {
-                                let toto = test.read().unwrap().get_team_manager_by_job(Job::PurchasingManager);
-                                if let Some(tata) = toto {
-                                    if let WorkerEnum::TeamManager(tm) = &tata.read().unwrap().job {
+                                let tm_worker = exail_pm_clone.read().unwrap().get_team_manager_by_job(Job::PurchasingManager);
+                                if let Some(tm_pm_worker) = tm_worker {
+                                    if let WorkerEnum::TeamManager(tm) = &tm_pm_worker.read().unwrap().job {
                                         for pm in &tm.subteam {
                                             if let WorkerEnum::PurchasingManager(pm) = &mut pm.write().unwrap().job {
-                                                let eligible_supplier = test.read().unwrap().get_unaffected_supplier(10);
+                                                let eligible_supplier = exail_pm_clone.read().unwrap().get_unaffected_supplier(10);
                                                 if let Some(supplier) = eligible_supplier {
-                                                    if (10*COMPONENT_PRICE) as isize > *test.read().unwrap().money.read().unwrap() {
+                                                    if (10*COMPONENT_PRICE) as isize > *exail_pm_clone.read().unwrap().money.read().unwrap() {
                                                         // err to rustyline
-                                                        tx_to_rustyline_cl_tm_pm.send(Err("not enough money".to_string())).unwrap();
+                                                        tx_to_rustyline_pm.send(Err("not enough money".to_string())).unwrap();
                                                         break;
                                                     }
-                                                    else if test.read().unwrap().can_store_components(10) && test.read().unwrap().reserve_storage_slots(10).is_ok() && pm.status == PurchasingManagerStatus::Free {
+                                                    else if exail_pm_clone.read().unwrap().can_store_components(10) && exail_pm_clone.read().unwrap().reserve_storage_slots(10).is_ok() && pm.status == PurchasingManagerStatus::Free {
                                                         supplier.write().unwrap().quantity_available = 0;
                                                         *supplier.write().unwrap().affected.write().unwrap() = true;
                                                         pm.status = PurchasingManagerStatus::BuyComponents(10);
@@ -195,9 +196,8 @@ fn main() -> Result<()> {
                                                     pm.busy_for = PURCHASING_MANAGER_PROSPECT_TIME;
                                                 }
                                                 *rwl = true;
-                                                tx_to_clock.send(()).unwrap();
+                                                tx_to_clock_pm.send(()).unwrap();
                                             }
-
                                         }
                                     }
                                 }
@@ -205,44 +205,8 @@ fn main() -> Result<()> {
                         }
                         println!("done : {} {}", components, components_generated);
                     }
-                    ServiceDirectorDecisionType::ProductionIncreaseProducts(products) => {
-                        // traitement
-                    }
                     _ => unreachable!()
                 }
-                /*
-                println!("aaaaa");
-                // traitement du pm manager
-                if true {    // if error dans un des threads des managers
-                    tx_to_rustyline_cl_tm_pm.send(Err("err".to_string())).unwrap();  // envoi de l'erreur a rustyline pour affichage
-                }
-                */
-            }
-
-            // tx_response_tm_pm a cloner partout ("envoyeur universel vers rustyline pour chaque tm")
-            // rx_response_tm_pm ("receveur universel depuis n'importe quel tm")
-        }
-        
-    });
-
-    let handle = thread::spawn(move || {
-        loop {
-            if let Ok(val) = rx_from_rustyline.recv() {
-                // les commandes rustyline arrivent ici
-                // match de la command
-                // envoi de la commande au thread concerné
-                match val.decision {
-                    ServiceDirectorDecisionType::ProductionIncreaseComponents(_) => tx_to_tm_pm.send(val).unwrap(),
-                    ServiceDirectorDecisionType::ProductionIncreaseProducts(_) => tx_to_tm_pm.send(val).unwrap(),
-                    ServiceDirectorDecisionType::CommercialIncreaseOrders(_) => todo!(),
-                    ServiceDirectorDecisionType::CommercialFocusOrders => todo!(),
-                    ServiceDirectorDecisionType::IncreaseStorageRessources => todo!(),
-                    ServiceDirectorDecisionType::IncreaseProductionRessources => todo!(),
-                    ServiceDirectorDecisionType::IncreaseJobRessources(_) => todo!(),
-                    
-                    _ => {}
-                }
-                println!("bbbbbbb");
             }
         }
     });
@@ -262,7 +226,7 @@ fn main() -> Result<()> {
     });
 
     if is_automatic_gamemode {
-        automatic_gamemode(is_automatic_gamemode, &mut rl, exail, &tx_to_main, rx_from_main);
+        automatic_gamemode(is_automatic_gamemode, &mut rl, exail, Arc::new(RwLock::new(tx_vec)), rx_from_main);
     }
     else {
         manual_gamemode(is_automatic_gamemode, &mut rl, exail.clone());
