@@ -44,26 +44,45 @@ fn green_message_log(message: &str){
 }
 
 
-
-pub struct Command {
-    command: CommandEnum,
-    time: usize,
-    priority: usize
+#[derive(Clone)]
+pub struct ManagerThreadClient {
+    job: Job,
+    // rx: Receiver<ClockThreadMessage>,
+    tx: Sender<ThreadStatus>,
+    status: ThreadStatus,
 }
 
-pub enum CommandEnum {
-    ProductionIncreaseComponents,
-    ProductionIncreaseProducts,
-    CommercialIncreaseOrders,
-    CommercialFocusOrders,
-    IncreaseStorageRessources,
-    IncreaseProductionRessources,
-    IncreaseJobRessources(Job),
+#[derive(PartialEq, Clone)]
+pub enum ThreadStatus {
+    ThreadStatusIdle,
+    ThreadStatusRunning
 }
+
+#[derive(PartialEq)]
+pub enum ClockThreadMessage {   // CTM
+    ThreadWorkStart,        // started
+    ThreadCycleCompleted,   // in progress (month completed)
+    ThreadWorkDone          // finished
+}
+
+pub struct TeamManagerToClockMessage {  // TMTCM
+    job: Job,
+    message: ClockThreadMessage
+}
+
+pub fn get_tx(job: Job, threads: &Vec<Arc<RwLock<ManagerThreadClient>>>) -> Option<Sender<ThreadStatus>> {
+    for thread in threads {
+        if thread.read().unwrap().job == job {
+            return Some(thread.read().unwrap().tx.clone());
+        }
+    }
+    None
+}
+ 
 
 #[derive(Clone)]
-pub struct SDCommand{
-    job: Job,
+pub struct SDCommand {   // SDC
+    job: Job,                               // to identify which Job tx relates to in rustyline
     tx: Sender<ServiceDirectorDecision>,
 }
 
@@ -125,51 +144,81 @@ fn main() -> Result<()> {
     println!("{}", exail.read().unwrap());
     
     
-    
-    let handle = thread::spawn(move || {
-        // rustyline (commandes) ???
-    });
 
+    let (tx_to_clock, rx_tms_to_clock) = channel::<TeamManagerToClockMessage>();   // des TMs à la clock
+    let (tx_clock_to_tm_pm, rx_tm_pm_from_clock) = channel::<ThreadStatus>();    // de la clock au TM PM
+    let (tx_clock_to_tm_pa, rx_tm_pa_clock) = channel::<ThreadStatus>();
+    let (tx_clock_to_tm_hr, rx_tm_hr_clock) = channel::<ThreadStatus>();
+    let (tx_clock_to_tm_commercial, rx_tm_commercial_clock) = channel::<()>();
 
-    let (tx_to_clock, rx_from_tms) = channel::<()>();   // des TMs à la clock
+    let mut pm_thread = Arc::new(RwLock::new(ManagerThreadClient {
+        job: Job::PurchasingManager,
+        tx: tx_clock_to_tm_pm,
+        //rx: rx_from_pass_tm_pm,
+        status: ThreadStatus::ThreadStatusIdle,
+    }));
+    let mut manager_thread_vec: Vec<Arc<RwLock<ManagerThreadClient>>> = Vec::new();
+    manager_thread_vec.push(pm_thread.clone());
+
     let exail_clock_clone = exail.clone();
-    let mut wait = Arc::new(RwLock::new(false));
-    let rwl_clone = wait.clone();
     let clock = thread::spawn(move || {
         loop {
-            if let Ok(val) = rx_from_tms.recv() {
-                let mut rwl = wait.write().unwrap();
-                if *rwl {
-                    println!("next_month()");
-                    exail_clock_clone.write().unwrap().next_month();
-                    *rwl = false;
+            if let Ok(val) = rx_tms_to_clock.recv() {
+                let tx = get_tx(val.job, &manager_thread_vec);
+                if val.message == ClockThreadMessage::ThreadCycleCompleted || val.message == ClockThreadMessage::ThreadWorkDone {
+                    let mut are_all_done = true;
+                    for thread in &manager_thread_vec {
+                        if thread.read().unwrap().status == ThreadStatus::ThreadStatusRunning {
+                            are_all_done = false;
+                        }
+                    }
+                    if are_all_done {
+                        println!("next_month()");
+                        exail_clock_clone.write().unwrap().next_month();
+                        if val.message == ClockThreadMessage::ThreadWorkDone {
+                            tx.clone().unwrap().send(ThreadStatus::ThreadStatusIdle).unwrap();
+                        }
+                        else {
+                            tx.clone().unwrap().send(ThreadStatus::ThreadStatusRunning).unwrap();
+                        }
+                    }
+                }
+                else if val.message == ClockThreadMessage::ThreadWorkDone {
+                    tx.unwrap().send(ThreadStatus::ThreadStatusIdle).unwrap();
                 }
             }
         }
     });
-
-
-
-    let mut tx_vec = Vec::new();
     
-    let (tx_to_main, rx_from_rustyline) = channel::<ServiceDirectorDecision>(); // de rustyline a ici
-    let (tx_to_rustyline, rx_from_main) = channel::<core::result::Result<(), String>>();  // d'ici a rustyline
+
+
+
+    let mut tx_vec = Vec::new(); // to automatic_gamemode()
+    
+    //let (tx_to_main, rx_from_rustyline) = channel::<ServiceDirectorDecision>(); // de rustyline a ici
+    let (tx_to_rustyline, rx_from_main) = channel::<core::result::Result<(), String>>();  // d'ici/des TMs a rustyline
 
     let (tx_to_tm_pm, rx_from_pass_tm_pm) = channel::<ServiceDirectorDecision>(); // de rustyline au TM PM
     tx_vec.push(SDCommand{job: Job::PurchasingManager, tx: tx_to_tm_pm.clone()});
     
+    
     let exail_pm_clone = exail.clone();
     let tx_to_rustyline_pm = tx_to_rustyline.clone();
     let tx_to_clock_pm = tx_to_clock.clone();
+
+    let pm_thread_clone = pm_thread.clone();
     let handle = thread::spawn(move || {
         loop {
+            //let aaa = get_tx_pm(Job::PurchasingManager, &manager_thread_vec);
+            if let Ok(val) = rx_tm_pm_from_clock.recv() {}
             if let Ok(val) = rx_from_pass_tm_pm.recv() {
+                println!("ping!");
                 match val.decision {
                     ServiceDirectorDecisionType::ProductionIncreaseComponents(components) => {
                         let mut components_generated = 0;
                         while components_generated <= components {
-                            let mut rwl = rwl_clone.write().unwrap();
-                            if !*rwl {
+                            // if pm_thread_clone.write().unwrap().status == ThreadStatus::ThreadStatusRunning {
+                            if true { 
                                 let tm_worker = exail_pm_clone.read().unwrap().get_team_manager_by_job(Job::PurchasingManager);
                                 if let Some(tm_pm_worker) = tm_worker {
                                     if let WorkerEnum::TeamManager(tm) = &tm_pm_worker.read().unwrap().job {
@@ -195,8 +244,7 @@ fn main() -> Result<()> {
                                                     pm.status = PurchasingManagerStatus::ProspectSupplier;
                                                     pm.busy_for = PURCHASING_MANAGER_PROSPECT_TIME;
                                                 }
-                                                *rwl = true;
-                                                tx_to_clock_pm.send(()).unwrap();
+                                                tx_to_clock_pm.send(TeamManagerToClockMessage { job: Job::PurchasingManager, message: ClockThreadMessage::ThreadWorkDone }).unwrap();
                                             }
                                         }
                                     }
