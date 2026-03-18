@@ -48,7 +48,7 @@ fn green_message_log(message: &str){
 pub struct ManagerThreadClient {
     job: Job,
     // rx: Receiver<ClockThreadMessage>,
-    tx: Sender<ThreadStatus>,
+    tx: Sender<ToTMChannel>,
     status: ThreadStatus,
 }
 
@@ -70,7 +70,12 @@ pub struct TeamManagerToClockMessage {  // TMTCM
     message: ClockThreadMessage
 }
 
-pub fn get_tx(job: Job, threads: &Vec<Arc<RwLock<ManagerThreadClient>>>) -> Option<Sender<ThreadStatus>> {
+pub enum ToTMChannel {
+    Clock(ThreadStatus),
+    Rustyline(ServiceDirectorDecision)
+}
+
+pub fn get_tx(job: Job, threads: &Vec<Arc<RwLock<ManagerThreadClient>>>) -> Option<Sender<ToTMChannel>> {
     for thread in threads {
         if thread.read().unwrap().job == job {
             return Some(thread.read().unwrap().tx.clone());
@@ -83,7 +88,7 @@ pub fn get_tx(job: Job, threads: &Vec<Arc<RwLock<ManagerThreadClient>>>) -> Opti
 #[derive(Clone)]
 pub struct SDCommand {   // SDC
     job: Job,                               // to identify which Job tx relates to in rustyline
-    tx: Sender<ServiceDirectorDecision>,
+    tx: Sender<ToTMChannel>,
 }
 
 
@@ -146,14 +151,14 @@ fn main() -> Result<()> {
     
 
     let (tx_to_clock, rx_tms_to_clock) = channel::<TeamManagerToClockMessage>();   // des TMs à la clock
-    let (tx_clock_to_tm_pm, rx_tm_pm_from_clock) = channel::<ThreadStatus>();    // de la clock au TM PM
-    let (tx_clock_to_tm_pa, rx_tm_pa_clock) = channel::<ThreadStatus>();
-    let (tx_clock_to_tm_hr, rx_tm_hr_clock) = channel::<ThreadStatus>();
+    let (tx_bidirectionnal_clock_rustyline_to_tm_pm, rx_bidirectionnal_clock_rustyline_to_tm_pm) = channel::<ToTMChannel>();    // de la clock au TM PM  !!!ET!!! de rustyline au TM PM 
+    let (tx_clock_to_tm_pa, rx_tm_pa_clock) = channel::<ToTMChannel>();
+    let (tx_clock_to_tm_hr, rx_tm_hr_clock) = channel::<ToTMChannel>();
     let (tx_clock_to_tm_commercial, rx_tm_commercial_clock) = channel::<()>();
 
     let mut pm_thread = Arc::new(RwLock::new(ManagerThreadClient {
         job: Job::PurchasingManager,
-        tx: tx_clock_to_tm_pm,
+        tx: tx_bidirectionnal_clock_rustyline_to_tm_pm.clone(),
         //rx: rx_from_pass_tm_pm,
         status: ThreadStatus::ThreadStatusIdle,
     }));
@@ -163,28 +168,33 @@ fn main() -> Result<()> {
     let exail_clock_clone = exail.clone();
     let clock = thread::spawn(move || {
         loop {
+            println!("a");
             if let Ok(val) = rx_tms_to_clock.recv() {
+                println!("b");
                 let tx = get_tx(val.job, &manager_thread_vec);
                 if val.message == ClockThreadMessage::ThreadCycleCompleted || val.message == ClockThreadMessage::ThreadWorkDone {
+                    println!("c");
                     let mut are_all_done = true;
                     for thread in &manager_thread_vec {
+                        println!("d");
                         if thread.read().unwrap().status == ThreadStatus::ThreadStatusRunning {
+                            println!("e");
                             are_all_done = false;
                         }
                     }
                     if are_all_done {
                         println!("next_month()");
                         exail_clock_clone.write().unwrap().next_month();
+                        println!("rrrrrr");
                         if val.message == ClockThreadMessage::ThreadWorkDone {
-                            tx.clone().unwrap().send(ThreadStatus::ThreadStatusIdle).unwrap();
+                            println!("f");
+                            //tx.clone().unwrap().send(ToTMChannel::Clock(ThreadStatus::ThreadStatusIdle)).unwrap();
                         }
                         else {
-                            tx.clone().unwrap().send(ThreadStatus::ThreadStatusRunning).unwrap();
+                            println!("g");
+                            tx.clone().unwrap().send(ToTMChannel::Clock(ThreadStatus::ThreadStatusRunning)).unwrap();
                         }
                     }
-                }
-                else if val.message == ClockThreadMessage::ThreadWorkDone {
-                    tx.unwrap().send(ThreadStatus::ThreadStatusIdle).unwrap();
                 }
             }
         }
@@ -198,8 +208,8 @@ fn main() -> Result<()> {
     //let (tx_to_main, rx_from_rustyline) = channel::<ServiceDirectorDecision>(); // de rustyline a ici
     let (tx_to_rustyline, rx_from_main) = channel::<core::result::Result<(), String>>();  // d'ici/des TMs a rustyline
 
-    let (tx_to_tm_pm, rx_from_pass_tm_pm) = channel::<ServiceDirectorDecision>(); // de rustyline au TM PM
-    tx_vec.push(SDCommand{job: Job::PurchasingManager, tx: tx_to_tm_pm.clone()});
+    //let (tx_to_tm_pm, rx_from_pass_tm_pm) = channel::<ToTMChannel>(); // de rustyline au TM PM
+    tx_vec.push(SDCommand{job: Job::PurchasingManager, tx: tx_bidirectionnal_clock_rustyline_to_tm_pm.clone()});
     
     
     let exail_pm_clone = exail.clone();
@@ -209,52 +219,70 @@ fn main() -> Result<()> {
     let pm_thread_clone = pm_thread.clone();
     let handle = thread::spawn(move || {
         loop {
-            //let aaa = get_tx_pm(Job::PurchasingManager, &manager_thread_vec);
-            if let Ok(val) = rx_tm_pm_from_clock.recv() {}
-            if let Ok(val) = rx_from_pass_tm_pm.recv() {
+            if let Ok(val) = rx_bidirectionnal_clock_rustyline_to_tm_pm.recv() {
+                // rustyline
                 println!("ping!");
-                match val.decision {
-                    ServiceDirectorDecisionType::ProductionIncreaseComponents(components) => {
-                        let mut components_generated = 0;
-                        while components_generated <= components {
-                            // if pm_thread_clone.write().unwrap().status == ThreadStatus::ThreadStatusRunning {
-                            if true { 
-                                let tm_worker = exail_pm_clone.read().unwrap().get_team_manager_by_job(Job::PurchasingManager);
-                                if let Some(tm_pm_worker) = tm_worker {
-                                    if let WorkerEnum::TeamManager(tm) = &tm_pm_worker.read().unwrap().job {
-                                        for pm in &tm.subteam {
-                                            if let WorkerEnum::PurchasingManager(pm) = &mut pm.write().unwrap().job {
-                                                let eligible_supplier = exail_pm_clone.read().unwrap().get_unaffected_supplier(10);
-                                                if let Some(supplier) = eligible_supplier {
-                                                    if (10*COMPONENT_PRICE) as isize > *exail_pm_clone.read().unwrap().money.read().unwrap() {
-                                                        // err to rustyline
-                                                        tx_to_rustyline_pm.send(Err("not enough money".to_string())).unwrap();
-                                                        break;
-                                                    }
-                                                    else if exail_pm_clone.read().unwrap().can_store_components(10) && exail_pm_clone.read().unwrap().reserve_storage_slots(10).is_ok() && pm.status == PurchasingManagerStatus::Free {
-                                                        supplier.write().unwrap().quantity_available = 0;
-                                                        *supplier.write().unwrap().affected.write().unwrap() = true;
-                                                        pm.status = PurchasingManagerStatus::BuyComponents(10);
-                                                        pm.busy_for = PURCHASING_MANAGER_PROSPECT_TIME;
-                                                        components_generated += 10;
-                                                    }
-                                                }
-                                                else if pm.status == PurchasingManagerStatus::Free {
-                                                    // aucun supplier dispo donc on prospecte
-                                                    pm.status = PurchasingManagerStatus::ProspectSupplier;
-                                                    pm.busy_for = PURCHASING_MANAGER_PROSPECT_TIME;
-                                                }
-                                                tx_to_clock_pm.send(TeamManagerToClockMessage { job: Job::PurchasingManager, message: ClockThreadMessage::ThreadWorkDone }).unwrap();
-                                            }
+                
+                let mut components_generated = 0;
+                let mut components_needed = 0;
+                match val {
+                    ToTMChannel::Clock(_) => unreachable!(),
+                    ToTMChannel::Rustyline(val) => {
+                        if let ServiceDirectorDecisionType::ProductionIncreaseComponents(cpnts) = val.decision {
+                            components_needed = cpnts;
+                            println!("ping!");
+                        }
+                    }
+                }
+                while components_generated <= components_needed {
+                    let tm_worker = exail_pm_clone.read().unwrap().get_team_manager_by_job(Job::PurchasingManager);
+                    if let Some(tm_pm_worker) = tm_worker {
+                        if let WorkerEnum::TeamManager(tm) = &tm_pm_worker.read().unwrap().job {
+                            for pm in &tm.subteam {
+                                if let WorkerEnum::PurchasingManager(pm) = &mut pm.write().unwrap().job {
+                                    let eligible_supplier = exail_pm_clone.read().unwrap().get_unaffected_supplier(10);
+                                    if let Some(supplier) = eligible_supplier {
+                                        if (10*COMPONENT_PRICE) as isize > *exail_pm_clone.read().unwrap().money.read().unwrap() {
+                                            // err to rustyline
+                                            tx_to_rustyline_pm.send(Err("not enough money".to_string())).unwrap();
+                                            break;
                                         }
+                                        else if exail_pm_clone.read().unwrap().can_store_components(10) && exail_pm_clone.read().unwrap().reserve_storage_slots(10).is_ok() && pm.status == PurchasingManagerStatus::Free {
+                                            supplier.write().unwrap().quantity_available = 0;
+                                            *supplier.write().unwrap().affected.write().unwrap() = true;
+                                            pm.status = PurchasingManagerStatus::BuyComponents(10);
+                                            pm.busy_for = PURCHASING_MANAGER_BUY_TIME;
+                                            components_generated += 10;
+                                        }
+                                    }
+                                    else if pm.status == PurchasingManagerStatus::Free {
+                                        // aucun supplier dispo donc on prospecte
+                                        pm.status = PurchasingManagerStatus::ProspectSupplier;
+                                        pm.busy_for = PURCHASING_MANAGER_PROSPECT_TIME;
+                                    }
+                                    tx_to_clock_pm.send(TeamManagerToClockMessage { job: Job::PurchasingManager, message: ClockThreadMessage::ThreadCycleCompleted }).unwrap();
+                                }
+                            }
+                        }
+                        if let Ok(val) = rx_bidirectionnal_clock_rustyline_to_tm_pm.recv() {
+                            println!("pinggg!");
+                            // clock
+                            match val {
+                                ToTMChannel::Rustyline(_) => unreachable!(),
+                                ToTMChannel::Clock(val) => {
+                                    if val == ThreadStatus::ThreadStatusRunning {
+                                        continue;
+                                    }
+                                    else {
+                                        break;
                                     }
                                 }
                             }
                         }
-                        println!("done : {} {}", components, components_generated);
                     }
-                    _ => unreachable!()
                 }
+                println!("done : {} {}", components_needed, components_generated);
+                tx_to_clock_pm.send(TeamManagerToClockMessage { job: Job::PurchasingManager, message: ClockThreadMessage::ThreadWorkDone }).unwrap();
             }
         }
     });

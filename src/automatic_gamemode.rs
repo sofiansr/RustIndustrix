@@ -4,7 +4,7 @@ use rustyline::Editor;
 use rustyline::history::FileHistory;
 use std::thread;
 
-pub fn get_tx(job: Job, txs: &Vec<SDCommand>) -> Option<Sender<ServiceDirectorDecision>> {
+pub fn get_tx(job: Job, txs: &Vec<SDCommand>) -> Option<Sender<ToTMChannel>> {
     for tx in txs {
         if tx.job == job {
             return Some(tx.tx.clone());
@@ -70,7 +70,7 @@ pub fn automatic_gamemode(is_automatic_gamemode:bool, rl: &mut Editor<(), FileHi
                                     if let WorkerEnum::ServiceDirector(sd) = &mut w.job {
                                         sd.decisions.push(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::ProductionIncreaseComponents(components), priority: priority, time: 0 });
                                         let pm = get_tx(Job::PurchasingManager, &txs_to_tm.read().unwrap()).unwrap();
-                                        pm.send(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::ProductionIncreaseComponents(components), priority: priority, time: 0 }).unwrap();
+                                        pm.send(ToTMChannel::Rustyline(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::ProductionIncreaseComponents(components), priority: priority, time: 0 })).unwrap();
                                         green_message_log(&format!("A Service Director is now looking to increase components stock up to {} with a {} priority", components, priority));
                                         let _ = rl.add_history_entry(line.as_str());
                                     }
@@ -108,7 +108,7 @@ pub fn automatic_gamemode(is_automatic_gamemode:bool, rl: &mut Editor<(), FileHi
                                     if let WorkerEnum::ServiceDirector(sd) = &mut w.job {
                                         sd.decisions.push(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::ProductionIncreaseProducts(products), priority: priority, time: 0 });
                                         let pa = get_tx(Job::ProductionAgent, &txs_to_tm.read().unwrap()).unwrap();
-                                        pa.send(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::ProductionIncreaseProducts(products), priority: priority, time: 0 }).unwrap();
+                                        pa.send(ToTMChannel::Rustyline(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::ProductionIncreaseProducts(products), priority: priority, time: 0 })).unwrap();
                                         green_message_log(&format!("A Service Director is now looking to increase products stock up to {} with a {} priority", products, priority));
                                         let _ = rl.add_history_entry(line.as_str());
                                     }
@@ -132,8 +132,8 @@ pub fn automatic_gamemode(is_automatic_gamemode:bool, rl: &mut Editor<(), FileHi
                                     let mut w = worker.write().unwrap();
                                     if let WorkerEnum::ServiceDirector(sd) = &mut w.job {
                                         sd.decisions.push(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::CommercialIncreaseOrders(products_to_deliver), priority: priority, time: 0 });
-                                        let commercial: Sender<ServiceDirectorDecision> = get_tx(Job::Commercial, &txs_to_tm.read().unwrap()).unwrap();
-                                        commercial.send(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::CommercialIncreaseOrders(products_to_deliver), priority: priority, time: 0 }).unwrap();
+                                        let commercial: Sender<ToTMChannel> = get_tx(Job::Commercial, &txs_to_tm.read().unwrap()).unwrap();
+                                        commercial.send(ToTMChannel::Rustyline(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::CommercialIncreaseOrders(products_to_deliver), priority: priority, time: 0 })).unwrap();
                                         green_message_log(&format!("A Service Director is now looking to increase Orders up to {} products to deliver with a {} priority", products_to_deliver, priority));
                                         let _ = rl.add_history_entry(line.as_str());
                                     }
@@ -154,7 +154,7 @@ pub fn automatic_gamemode(is_automatic_gamemode:bool, rl: &mut Editor<(), FileHi
                                     if let WorkerEnum::ServiceDirector(sd) = &mut w.job {
                                         sd.decisions.push(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::CommercialFocusOrders, priority: priority, time: 0 });
                                         let commercial = get_tx(Job::Commercial, &txs_to_tm.read().unwrap()).unwrap();
-                                        commercial.send(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::CommercialFocusOrders, priority: priority, time: 0 }).unwrap();
+                                        commercial.send(ToTMChannel::Rustyline(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::CommercialFocusOrders, priority: priority, time: 0 })).unwrap();
                                         green_message_log(&format!("A Service Director is now looking to focus on delivering all Orders with a {} priority", priority));
                                         let _ = rl.add_history_entry(line.as_str());
                                     }
@@ -177,7 +177,7 @@ pub fn automatic_gamemode(is_automatic_gamemode:bool, rl: &mut Editor<(), FileHi
                                     if let WorkerEnum::ServiceDirector(sd) = &mut w.job {
                                         sd.decisions.push(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::IncreaseStorageRessources, priority: priority, time: 0 });
                                         let om = get_tx(Job::OfficeManager, &txs_to_tm.read().unwrap()).unwrap();
-                                        om.send(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::IncreaseStorageRessources, priority: priority, time: 0 }).unwrap();
+                                        om.send(ToTMChannel::Rustyline(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::IncreaseStorageRessources, priority: priority, time: 0 })).unwrap();
                                         green_message_log(&format!("A Service Director is now looking to focus on increasing Storage ressources with a {} priority", priority));
                                         let _ = rl.add_history_entry(line.as_str());
                                     }
@@ -198,9 +198,9 @@ pub fn automatic_gamemode(is_automatic_gamemode:bool, rl: &mut Editor<(), FileHi
                                     if let WorkerEnum::ServiceDirector(sd) = &mut w.job {
                                         sd.decisions.push(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::IncreaseProductionRessources, priority: priority, time: 0 });
                                         let hr = get_tx(Job::HumanResources, &txs_to_tm.read().unwrap()).unwrap();
-                                        hr.send(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::IncreaseProductionRessources, priority: priority, time: 0 }).unwrap();
+                                        hr.send(ToTMChannel::Rustyline(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::IncreaseProductionRessources, priority: priority, time: 0 })).unwrap();
                                         let om = get_tx(Job::OfficeManager, &txs_to_tm.read().unwrap()).unwrap();
-                                        om.send(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::IncreaseProductionRessources, priority: priority, time: 0 }).unwrap();
+                                        om.send(ToTMChannel::Rustyline(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::IncreaseProductionRessources, priority: priority, time: 0 })).unwrap();
                                         green_message_log(&format!("A Service Director is now looking to focus on increasing production capacity with a {} priority", priority));
                                         let _ = rl.add_history_entry(line.as_str());
                                     }
@@ -242,7 +242,7 @@ pub fn automatic_gamemode(is_automatic_gamemode:bool, rl: &mut Editor<(), FileHi
                                     if let WorkerEnum::ServiceDirector(sd) = &mut w.job && job.is_some() {
                                         sd.decisions.push(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::IncreaseJobRessources(job.clone().unwrap()), priority: priority, time: 0 });
                                         let hr = get_tx(Job::HumanResources, &txs_to_tm.read().unwrap()).unwrap();
-                                        hr.send(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::IncreaseJobRessources(job.clone().unwrap()), priority: priority, time: 0 }).unwrap();
+                                        hr.send(ToTMChannel::Rustyline(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::IncreaseJobRessources(job.clone().unwrap()), priority: priority, time: 0 })).unwrap();
                                         green_message_log(&format!("A Service Director is now looking to focus on hiring more {} with a {} priority", job.unwrap(), priority));
                                         let _ = rl.add_history_entry(line.as_str());
                                     }
