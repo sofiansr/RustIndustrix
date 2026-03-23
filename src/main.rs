@@ -275,20 +275,21 @@ fn main() -> Result<()> {
                                                 if pm.status != PurchasingManagerStatus::Free {
                                                     all_pm_free = false;
                                                 } else if components_generated < components_needed {
-                                                    let eligible_supplier = exail_pm_clone.read().unwrap().get_unaffected_supplier(10);
+                                                    let batch = std::cmp::min(10, components_needed - components_generated); // components_needed % 10 + R
+                                                    let eligible_supplier = exail_pm_clone.read().unwrap().get_unaffected_supplier(batch);
                                                     if let Some(supplier) = eligible_supplier {
-                                                        if (10*COMPONENT_PRICE) as isize > *exail_pm_clone.read().unwrap().money.read().unwrap() {
+                                                        if (batch*COMPONENT_PRICE) as isize > *exail_pm_clone.read().unwrap().money.read().unwrap() {
                                                             tx_to_rustyline_pm.send(Err("not enough money".to_string())).unwrap();
                                                             error_pm = true;
                                                             break;
                                                         }
-                                                        else if exail_pm_clone.read().unwrap().can_store_components(10) {
-                                                            if exail_pm_clone.read().unwrap().reserve_storage_slots(10).is_ok() {
+                                                        else if exail_pm_clone.read().unwrap().can_store_components(batch) {
+                                                            if exail_pm_clone.read().unwrap().reserve_storage_slots(batch).is_ok() {
                                                                 supplier.write().unwrap().quantity_available = 0;
                                                                 *supplier.write().unwrap().affected.write().unwrap() = true;
-                                                                pm.status = PurchasingManagerStatus::BuyComponents(10);
+                                                                pm.status = PurchasingManagerStatus::BuyComponents(batch);
                                                                 pm.busy_for = PURCHASING_MANAGER_BUY_TIME;
-                                                                components_generated += 10;
+                                                                components_generated += batch;
                                                                 all_pm_free = false;
                                                             }
                                                         }
