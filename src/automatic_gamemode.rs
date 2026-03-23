@@ -18,7 +18,7 @@ pub fn automatic_gamemode(is_automatic_gamemode:bool, rl: &mut Editor<(), FileHi
     
     let handle = thread::spawn(move || {
         loop {
-            if let Ok(val) = rx_from_main.try_recv() {
+            if let Ok(val) = rx_from_main.recv() {
                 println!("{}", val.unwrap_err());
             }
         }
@@ -55,7 +55,7 @@ pub fn automatic_gamemode(is_automatic_gamemode:bool, rl: &mut Editor<(), FileHi
                         MyCommand::ProductionIncreaseComponents(string_command) => {
                             if let Some(string) = string_command {
                                 log::info!("User ran ProductionIncreaseComponents {} Command", string);
-                                println!("{}", string);
+                                println!("pic {}", string);
                                 let mut iter = string.split_whitespace();
                                 let components: usize = iter.next().unwrap().parse().unwrap();
                                 let priority: usize = iter.next().unwrap().parse().unwrap();
@@ -93,7 +93,7 @@ pub fn automatic_gamemode(is_automatic_gamemode:bool, rl: &mut Editor<(), FileHi
                         MyCommand::ProductionIncreaseProducts(string_command) => {
                             if let Some(string) = string_command {
                                 log::info!("User ran ProductionIncreaseProducts {} Command", string);
-                                println!("{}", string);
+                                println!("pip {}", string);
                                 let mut iter = string.split_whitespace();
                                 let products: usize = iter.next().unwrap().parse().unwrap();
                                 let priority: usize = iter.next().unwrap().parse().unwrap();

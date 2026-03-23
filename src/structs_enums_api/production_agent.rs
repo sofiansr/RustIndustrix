@@ -4,7 +4,7 @@ pub struct ProductionAgent {
     pub busy_for: usize,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum ProductionAgentStatus{
     Free,
     ProduceProduct
