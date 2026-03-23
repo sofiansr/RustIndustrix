@@ -54,7 +54,7 @@ pub enum JobCategory {
     Technician,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Job{
     ServiceDirector,
     TeamManager,

@@ -54,7 +54,6 @@ impl Company {
                                                     match result{
                                                         Ok(components) =>{
                                                             let storage_try = self.store_components(components);
-                                                            println!("oooooo !");
                                                             match storage_try{
                                                                 Ok(_) => {
                                                                     // buy and store opperation sucess

@@ -199,20 +199,4 @@ impl PartialEq<WorkerEnum> for Job {
     }
 }
 
-impl PartialEq<Job> for Job {
-    fn eq(&self, other: &Job) -> bool {
-        match (self, other) {
-            (Job::ServiceDirector, Job::ServiceDirector) => true,
-            (Job::TeamManager, Job::TeamManager) => true,
-            (Job::PurchasingManager, Job::PurchasingManager) => true,
-            (Job::LogisticsAgent, Job::LogisticsAgent) => true,
-            (Job::ProductionAgent, Job::ProductionAgent) => true,
-            (Job::QualityManager, Job::QualityManager) => true,
-            (Job::HumanResources, Job::HumanResources) => true,
-            (Job::OfficeManager, Job::OfficeManager) => true,
-            (Job::Commercial, Job::Commercial) => true,
-            (Job::MarketingManager, Job::MarketingManager) => true,
-            _ => false,
-        }
-    }
-}
+// PartialEq for Job is derived in worker.rs
