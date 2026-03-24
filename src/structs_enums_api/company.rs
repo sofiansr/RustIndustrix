@@ -178,35 +178,19 @@ impl Company {
         }
         None
     }
-    /*
-    pub fn _get_free_customer(&self) -> Option<&Customer> {
-        /*
-        for customer in &self.customers {
-            if customer.get_order_copy().is_none() {
-                return Some(customer);
-            }
-        }
-        None
-        */
-        self.customers.iter().find(|&customer| customer.get_order_copy().is_none()).map(|v| v as _)
-    }
-    pub fn _get_customer(&self) -> Option<&Customer> {
-        // get a customer with an awaiting order
-        /*
-        for customer in &self.customers {
-            if customer.get_order_copy().is_some() {
-                return Some(customer);
-            }
-        }
-        None
-        */
-        self.customers.iter().find(|&customer| customer.get_order_copy().is_some()).map(|v| v as _)
-    }
-    */
     pub fn get_unaffected_customer_no_order(&self) -> Result<Arc<RwLock<Customer>>, String> {
         // get a customer with order, 
         for customer in self.customers.write().unwrap().iter() {
             if let None = customer.read().unwrap().get_order_copy() && !customer.read().unwrap().affected {
+                return Ok(customer.clone());
+            }
+        }
+        Err("No client found".to_string()) // todo: precise
+    }
+    pub fn get_unaffected_customer_with_order(&self) -> Result<Arc<RwLock<Customer>>, String> {
+        // get a customer with order, 
+        for customer in self.customers.write().unwrap().iter() {
+            if let Some(_) = customer.read().unwrap().get_order_copy() && !customer.read().unwrap().affected {
                 return Ok(customer.clone());
             }
         }

@@ -412,6 +412,7 @@ fn main() -> Result<()> {
 
     let exail_cm_clone = exail.clone();
     let tx_to_clock_cm = tx_to_clock.clone();
+    let tx_to_rustyline_cm = tx_to_rustyline.clone();
     let commercial_handle = thread::spawn(move || {
         loop {
             if let Ok(val) = rx_bidirectionnal_clock_rustyline_to_tm_cm.recv() {
@@ -471,6 +472,54 @@ fn main() -> Result<()> {
                             println!("done CM : {} {}", products_to_sell_needed, products_sold);
                             tx_to_clock_cm.send(TeamManagerToClockMessage { job: Job::Commercial, message: ClockThreadMessage::ThreadWorkDone }).unwrap();
                         }
+                        else if let ServiceDirectorDecisionType::CommercialFocusOrders = val.decision {
+                            tx_to_clock_cm.send(TeamManagerToClockMessage { job: Job::Commercial, message: ClockThreadMessage::ThreadWorkStart }).unwrap();
+                            'outer: loop {
+                                let tm_worker = exail_cm_clone.read().unwrap().get_team_manager_by_job(Job::Commercial);
+                                if let Some(tm_cm_worker) = tm_worker {
+                                    let mut all_cm_free = true;
+                                    if let WorkerEnum::TeamManager(tm) = &tm_cm_worker.read().unwrap().job {
+                                        for cm in &tm.subteam {
+                                            if let WorkerEnum::Commercial(cm) = &mut cm.write().unwrap().job {
+                                                if cm.status != CommercialStatus::Free {
+                                                    all_cm_free = false;
+                                                }
+                                                else {
+                                                    if let Ok(customer) = exail_cm_clone.read().unwrap().get_unaffected_customer_with_order() {
+                                                        {
+                                                            let customer_guard = customer.read().unwrap();
+                                                            let order_guard = customer_guard.order.read().unwrap();
+                                                            let order = order_guard.as_ref().unwrap();
+                                                            if !exail_cm_clone.read().unwrap().can_get_products(order.quantity) {
+                                                                tx_to_rustyline_cm.send(Err("Stopped: Not enough products for an Order".to_string())).unwrap();
+                                                                break 'outer;
+                                                            }
+                                                        }
+                                                        customer.write().unwrap().affected = true;
+                                                        cm.status = CommercialStatus::DeliverToCustomer(customer.read().unwrap().id);
+                                                        cm.busy_for = COMMERCIAL_DELIVER_TIME;
+                                                        all_cm_free = false;
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    if all_cm_free {
+                                        break;
+                                    }
+                                    // else, Ask clock for next_month()
+                                    tx_to_clock_cm.send(TeamManagerToClockMessage { job: Job::Commercial, message: ClockThreadMessage::ThreadCycleCompleted }).unwrap();
+                                    if let Ok(clock_val) = rx_bidirectionnal_clock_rustyline_to_tm_cm.recv() {
+                                        match clock_val {
+                                            ToTMChannel::Rustyline(_) => continue,
+                                            ToTMChannel::Clock(_) => continue,
+                                        }
+                                    }
+                                }
+                            }
+                            println!("done CM");
+                            tx_to_clock_cm.send(TeamManagerToClockMessage { job: Job::Commercial, message: ClockThreadMessage::ThreadWorkDone }).unwrap();
+                        }
                     }
                 }
             }
@@ -484,6 +533,13 @@ fn main() -> Result<()> {
     let handle = thread::spawn(move || {
         // thread manager
     });
+
+
+
+
+
+
+    
     let handle = thread::spawn(move || {
         // thread manager
     });
