@@ -260,7 +260,8 @@ impl Company {
                                         let customer = self.get_affected_customer_no_order_by_id(customer_id);
                                         match customer {
                                             Ok(customer) => {
-                                                c.sell(customer.clone(), self.months_passed);
+                                                let qty = c.sell(customer.clone(), self.months_passed);
+                                                *self.last_sold_quantities.write().unwrap() += qty;
                                                 customer.write().unwrap().is_first_order = false;
                                                 customer.write().unwrap().affected = false;
                                                 green_message_log("A Commercial just finished selling an Order to a Customer and is now free");

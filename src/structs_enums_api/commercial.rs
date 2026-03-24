@@ -11,7 +11,7 @@ pub struct Commercial {
     pub busy_for: usize,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum CommercialStatus{
     Free,
     ProspectCustomer,
@@ -41,7 +41,7 @@ impl Commercial {
         Customer::new(id)
     }
 
-    pub fn sell(&self, customer: Arc<RwLock<Customer>>, start_time: usize) {
+    pub fn sell(&self, customer: Arc<RwLock<Customer>>, start_time: usize) -> usize {
         let (quantity, deadline) = if customer.read().unwrap().is_first_order {
             (
                 rand::thread_rng().gen_range(
@@ -63,6 +63,7 @@ impl Commercial {
         };
         customer.read().unwrap().new_order(quantity, start_time, deadline, PRODUCT_PRICE as usize * quantity);
         customer.write().unwrap().no_order_since = 0;
+        quantity
     }
 
     pub fn deliver(&self, customer: Arc<RwLock<Customer>>, products: usize, time:usize) -> Result<isize,String>{

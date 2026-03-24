@@ -18,6 +18,7 @@ pub struct Company {
     pub customers: Arc<RwLock<Vec<Arc<RwLock<Customer>>>>>,
     pub suppliers: RwLock<Vec<Arc<RwLock<Supplier>>>>,
     pub months_passed: usize,
+    pub last_sold_quantities: Arc<RwLock<usize>>,
 }
 
 
@@ -203,6 +204,15 @@ impl Company {
         self.customers.iter().find(|&customer| customer.get_order_copy().is_some()).map(|v| v as _)
     }
     */
+    pub fn get_unaffected_customer_no_order(&self) -> Result<Arc<RwLock<Customer>>, String> {
+        // get a customer with order, 
+        for customer in self.customers.write().unwrap().iter() {
+            if let None = customer.read().unwrap().get_order_copy() && !customer.read().unwrap().affected {
+                return Ok(customer.clone());
+            }
+        }
+        Err("No client found".to_string()) // todo: precise
+    }
     pub fn get_unaffected_customer_no_order_by_id(&self, id: usize) -> Result<Arc<RwLock<Customer>>, String> {
         // get a customer without order, 
         for customer in self.customers.read().unwrap().iter() {

@@ -33,6 +33,7 @@ pub fn manual_gamemode_game_start() -> Company {
         customers: Arc::new(RwLock::new(Vec::new())),
         suppliers: RwLock::new(Vec::new()),
         months_passed: 0,
+        last_sold_quantities: Arc::new(RwLock::new(0)),
     };
     // --
     exail.buildings.write().unwrap()[0].write().unwrap().workers.push(exail.workers.write().unwrap()[0].clone());
@@ -92,6 +93,7 @@ pub fn automatic_gamemode_game_start() -> Company {
         customers: Arc::new(RwLock::new(Vec::new())),
         suppliers: RwLock::new(Vec::new()),
         months_passed: 0,
+        last_sold_quantities: Arc::new(RwLock::new(0)),
     };
     // --
     exail.buildings.write().unwrap()[0].write().unwrap().workers.push(exail.workers.write().unwrap()[0].clone());
