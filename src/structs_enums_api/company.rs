@@ -1,9 +1,8 @@
-use std::{cell::RefCell, fmt::{self}, mem::discriminant, rc::Rc, sync::RwLock};
-use crate::{green_message, green_message_log, red_error, red_error_log, structs_enums_api::{
-    building::{self, *}, commercial::*, customer::*, human_resources::*, logistics_agent::*, marketing_manager::*, office_manager::*, production_agent::*, purchasing_manager::*, quality_manager::*, service_director::*, supplier::*, team_manager::*, worker::*
+use std::{fmt::{self}, mem::discriminant, sync::RwLock};
+use crate::{structs_enums_api::{
+    building::*, commercial::*, customer::*, human_resources::*, logistics_agent::*, marketing_manager::*, office_manager::*, production_agent::*, purchasing_manager::*, quality_manager::*, service_director::*, supplier::*, team_manager::*, worker::*
 }};
 use std::sync::Arc;
-use std::sync::Mutex;
 
 
 

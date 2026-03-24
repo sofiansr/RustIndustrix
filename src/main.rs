@@ -145,7 +145,7 @@ fn main() -> Result<()> {
         }
     }
     
-    let mut exail = Arc::new(RwLock::new(comp.unwrap()));
+    let exail = Arc::new(RwLock::new(comp.unwrap()));
     print!("\x1B[2J\x1B[1;1H"); // "clear" screen
     println!("{}", exail.read().unwrap());
     
@@ -156,26 +156,19 @@ fn main() -> Result<()> {
     let (tx_bidirectionnal_clock_rustyline_to_tm_pa, rx_bidirectionnal_clock_rustyline_to_tm_pa) = channel::<ToTMChannel>();    // de la clock au TM PA  !!!ET!!! de rustyline au TM PA 
     let (tx_bidirectionnal_clock_rustyline_to_tm_cm, rx_bidirectionnal_clock_rustyline_to_tm_cm) = channel::<ToTMChannel>();    // de la clock au TM Commercial et etc 
 
-    let (tx_clock_to_tm_pa, rx_tm_pa_clock) = channel::<ToTMChannel>();
-    let (tx_clock_to_tm_hr, rx_tm_hr_clock) = channel::<ToTMChannel>();
-    let (tx_clock_to_tm_commercial, rx_tm_commercial_clock) = channel::<()>();
-
     let pm_thread = Arc::new(RwLock::new(ManagerThreadClient {
         job: Job::PurchasingManager,
         tx: tx_bidirectionnal_clock_rustyline_to_tm_pm.clone(),
-        //rx: rx_from_pass_tm_pm,
         status: ThreadStatus::ThreadStatusIdle,
     }));
     let pa_thread = Arc::new(RwLock::new(ManagerThreadClient {
         job: Job::ProductionAgent,
         tx: tx_bidirectionnal_clock_rustyline_to_tm_pa.clone(),
-        //rx: rx_from_pass_tm_pm,
         status: ThreadStatus::ThreadStatusIdle,
     }));
     let commercial_thread = Arc::new(RwLock::new(ManagerThreadClient {
         job: Job::Commercial,
         tx: tx_bidirectionnal_clock_rustyline_to_tm_cm.clone(),
-        //rx: rx_from_pass_tm_pm,
         status: ThreadStatus::ThreadStatusIdle,
     }));
     let mut manager_thread_vec: Vec<Arc<RwLock<ManagerThreadClient>>> = Vec::new();
@@ -433,7 +426,6 @@ fn main() -> Result<()> {
                             // make the thread active to the clock
                             tx_to_clock_cm.send(TeamManagerToClockMessage { job: Job::Commercial, message: ClockThreadMessage::ThreadWorkStart }).unwrap();
                             loop {
-
                                 let tm_worker = exail_cm_clone.read().unwrap().get_team_manager_by_job(Job::Commercial);
                                 if let Some(tm_cm_worker) = tm_worker {
                                     let mut all_cm_free = true;
