@@ -199,7 +199,7 @@ impl Company {
                                             }
                                             Err(err) =>{
                                                 println!("{}", err);
-                                                log::warn!("{}", &format!("User tried to RentOffice a {} but doesn't have enough money", office_wanted));
+                                                log::warn!("{}", &format!("User tried to RentOffice a {} but doesn't have enough money ({})", office_wanted, self.money.read().unwrap()));
                                             }
                                         }
                                     }
@@ -219,7 +219,7 @@ impl Company {
                                                     },
                                                     Err(err) => {
                                                         println!("{}", err);
-                                                        log::warn!("{}", &format!("User tried to FurnishOffice a {} but doesn't have enough money", building_category_wanted));
+                                                        log::warn!("{}", &format!("User tried to FurnishOffice a {} but doesn't have enough money ({})", building_category_wanted, self.money.read().unwrap()));
                                                         break
                                                     }
                                                 }

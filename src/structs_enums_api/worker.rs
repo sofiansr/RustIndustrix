@@ -336,7 +336,7 @@ impl fmt::Display for Worker {
             },
             WorkerEnum::OfficeManager(om) =>  {
                 if let OfficeManagerStatus::RentOffice(office) = &om.status{
-                    let _ = write!(f, "OfficeManager : Reting a {}, {} months left", office, om.busy_for);
+                    let _ = write!(f, "OfficeManager : Renting a {}, {} months left", office, om.busy_for);
                 }
                 else if let OfficeManagerStatus::FurnishOffice(office) = &om.status{
                     let _ = write!(f, "OfficeManager : Furnishing a {}, {} months left", office, om.busy_for);

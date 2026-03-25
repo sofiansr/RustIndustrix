@@ -155,6 +155,8 @@ fn main() -> Result<()> {
     let (tx_bidirectionnal_clock_rustyline_to_tm_pm, rx_bidirectionnal_clock_rustyline_to_tm_pm) = channel::<ToTMChannel>();    // de la clock au TM PM  !!!ET!!! de rustyline au TM PM 
     let (tx_bidirectionnal_clock_rustyline_to_tm_pa, rx_bidirectionnal_clock_rustyline_to_tm_pa) = channel::<ToTMChannel>();    // de la clock au TM PA  !!!ET!!! de rustyline au TM PA 
     let (tx_bidirectionnal_clock_rustyline_to_tm_cm, rx_bidirectionnal_clock_rustyline_to_tm_cm) = channel::<ToTMChannel>();    // de la clock au TM Commercial et etc 
+    let (tx_bidirectionnal_clock_rustyline_to_tm_om, rx_bidirectionnal_clock_rustyline_to_tm_om) = channel::<ToTMChannel>();    // de la clock au TM OM et etc 
+    let (tx_bidirectionnal_clock_rustyline_to_tm_rh, rx_bidirectionnal_clock_rustyline_to_tm_rh) = channel::<ToTMChannel>();    // de la clock au TM HR et etc 
 
     let pm_thread = Arc::new(RwLock::new(ManagerThreadClient {
         job: Job::PurchasingManager,
@@ -171,10 +173,22 @@ fn main() -> Result<()> {
         tx: tx_bidirectionnal_clock_rustyline_to_tm_cm.clone(),
         status: ThreadStatus::ThreadStatusIdle,
     }));
+    let om_thread = Arc::new(RwLock::new(ManagerThreadClient {
+        job: Job::OfficeManager,
+        tx: tx_bidirectionnal_clock_rustyline_to_tm_om.clone(),
+        status: ThreadStatus::ThreadStatusIdle,
+    }));
+    let hr_thread = Arc::new(RwLock::new(ManagerThreadClient {
+        job: Job::HumanResources,
+        tx: tx_bidirectionnal_clock_rustyline_to_tm_rh.clone(),
+        status: ThreadStatus::ThreadStatusIdle,
+    }));
     let mut manager_thread_vec: Vec<Arc<RwLock<ManagerThreadClient>>> = Vec::new();
     manager_thread_vec.push(pm_thread.clone());
     manager_thread_vec.push(pa_thread.clone());
     manager_thread_vec.push(commercial_thread.clone());
+    manager_thread_vec.push(om_thread.clone());
+    manager_thread_vec.push(hr_thread.clone());
 
 
 
@@ -247,6 +261,8 @@ fn main() -> Result<()> {
     tx_vec.push(SDCommand{job: Job::PurchasingManager, tx: tx_bidirectionnal_clock_rustyline_to_tm_pm.clone()});
     tx_vec.push(SDCommand{job: Job::ProductionAgent, tx: tx_bidirectionnal_clock_rustyline_to_tm_pa.clone()});
     tx_vec.push(SDCommand{job: Job::Commercial, tx: tx_bidirectionnal_clock_rustyline_to_tm_cm.clone()});
+    tx_vec.push(SDCommand{job: Job::OfficeManager, tx: tx_bidirectionnal_clock_rustyline_to_tm_om.clone()});
+    tx_vec.push(SDCommand{job: Job::HumanResources, tx: tx_bidirectionnal_clock_rustyline_to_tm_rh.clone()});
 
     
     
@@ -529,9 +545,91 @@ fn main() -> Result<()> {
 
 
 
-
-    let handle = thread::spawn(move || {
-        // thread manager
+    let exail_om_clone = exail.clone();
+    let tx_to_clock_om = tx_to_clock.clone();
+    let tx_to_rustyline_om = tx_to_rustyline.clone();
+    let (tx_om_to_hr, rx_hr_from_om) = channel::<Job>();    // OM to HR
+    let om_handle = thread::spawn(move || {
+        loop {
+            if let Ok(val) = rx_bidirectionnal_clock_rustyline_to_tm_om.recv() {
+                println!("{:?}", val);
+                println!("ping OM");
+                match val {
+                    ToTMChannel::Clock(_) => continue,
+                    ToTMChannel::Rustyline(val) => {
+                        if let ServiceDirectorDecisionType::IncreaseStorageRessources = val.decision {
+                            // make the thread active to the clock
+                            let mut ping_hr = false;
+                            tx_to_clock_om.send(TeamManagerToClockMessage { job: Job::OfficeManager, message: ClockThreadMessage::ThreadWorkStart }).unwrap();
+                            'outer: loop {
+                                if *exail_om_clone.read().unwrap().money.read().unwrap() <= 0 {
+                                    tx_to_rustyline_om.send(Err("Not enough money to rent storage".to_string())).unwrap();
+                                    break;
+                                }
+                                let tm_worker = exail_om_clone.read().unwrap().get_team_manager_by_job(Job::OfficeManager);
+                                if let Some(tm_om_worker) = tm_worker {
+                                    let mut all_om_free = true;
+                                    if let WorkerEnum::TeamManager(tm) = &tm_om_worker.read().unwrap().job {
+                                        for om in &tm.subteam {
+                                            if let WorkerEnum::OfficeManager(om) = &mut om.write().unwrap().job {
+                                                if std::mem::discriminant(&om.status) != std::mem::discriminant(&OfficeManagerStatus::Free) {
+                                                    all_om_free = false;
+                                                }
+                                                else {
+                                                    if *exail_om_clone.read().unwrap().money.read().unwrap() - ((STORAGE_MENSUAL_COST + STORAGE_ONESHOT_COST) as isize) < 0 {
+                                                        tx_to_rustyline_om.send(Err("Not enough money to rent storage".to_string())).unwrap();
+                                                        break 'outer;
+                                                    }
+                                                    if let Ok(building_storage) = exail_om_clone.read().unwrap().is_there_an_unfurnished_storage() {
+                                                        // furnish 
+                                                        if *exail_om_clone.read().unwrap().money.read().unwrap() - ((STORAGE_MENSUAL_COST + STORAGE_ONESHOT_COST) as isize) < 0 {
+                                                            tx_to_rustyline_om.send(Err("Not enough money to furnish storage".to_string())).unwrap();
+                                                            break 'outer;
+                                                        }
+                                                        *building_storage.write().unwrap().affected.write().unwrap() = true;
+                                                        om.status = OfficeManagerStatus::FurnishOffice(BuildingCategory::Storage(None));
+                                                        om.busy_for = OFFICE_MANAGER_FURNISH_TIME;
+                                                        all_om_free = false;
+                                                        ping_hr = true;
+                                                    }
+                                                    else if !ping_hr {
+                                                        // rent
+                                                        om.status = OfficeManagerStatus::RentOffice(BuildingCategory::Storage(None));
+                                                        om.busy_for = OFFICE_MANAGER_RENT_TIME;
+                                                        all_om_free = false;
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    // end when rent+furnish done (ie work fully done)
+                                    if all_om_free && ping_hr {
+                                        break;
+                                    }
+                                    // else, Ask clock for next_month()
+                                    tx_to_clock_om.send(TeamManagerToClockMessage { job: Job::OfficeManager, message: ClockThreadMessage::ThreadCycleCompleted }).unwrap();
+                                    if let Ok(clock_val) = rx_bidirectionnal_clock_rustyline_to_tm_om.recv() {
+                                        match clock_val {
+                                            ToTMChannel::Rustyline(_) => {
+                                                continue;
+                                            }
+                                            ToTMChannel::Clock(_) => {
+                                                continue;
+                                            },
+                                        }
+                                    }
+                                }
+                            }
+                            println!("done OM");
+                            tx_to_clock_om.send(TeamManagerToClockMessage { job: Job::OfficeManager, message: ClockThreadMessage::ThreadWorkDone }).unwrap();
+                            if ping_hr {
+                                tx_om_to_hr.send(Job::LogisticsAgent).unwrap();
+                            }
+                        }
+                    }
+                }
+            }
+        }
     });
 
 
@@ -539,10 +637,74 @@ fn main() -> Result<()> {
 
 
 
-    
-    let handle = thread::spawn(move || {
-        // thread manager
+    let exail_hr_clone = exail.clone();
+    let tx_to_clock_hr = tx_to_clock.clone();
+    let tx_to_rustyline_hr = tx_to_rustyline.clone();
+    let hr_handle = thread::spawn(move || {
+        loop {
+            if let Ok(val) = rx_hr_from_om.recv() {
+                println!("ping HR");
+                tx_to_clock_hr.send(TeamManagerToClockMessage { job: Job::HumanResources, message: ClockThreadMessage::ThreadWorkStart }).unwrap();
+                let mut hired = false;
+                'outer: loop { // ?
+                    let tm_worker = exail_hr_clone.read().unwrap().get_team_manager_by_job(Job::HumanResources);
+                    if let Some(tm_hr_worker) = tm_worker {
+                        let mut all_hr_free = true;
+                        if let WorkerEnum::TeamManager(tm) = &tm_hr_worker.read().unwrap().job {
+                            for hr in &tm.subteam {
+                                if let WorkerEnum::HumanResources(hr) = &mut hr.write().unwrap().job {
+                                    if std::mem::discriminant(&hr.status) != std::mem::discriminant(&HumanResourcesStatus::Free) {
+                                        all_hr_free = false;
+                                    }
+                                    else if !hired {
+                                        if let Some(profile) = exail_hr_clone.read().unwrap().get_profile(&val) {
+                                            // hire
+                                            if !exail_hr_clone.read().unwrap().can_attribute_profile_to_office(&val) {
+                                                tx_to_rustyline_hr.send(Err("Can't attribute Job to Office".to_string())).unwrap();
+                                                break 'outer; 
+                                            }
+                                            hr.status = HumanResourcesStatus::HireProfile(val.clone(), None, None);
+                                            hr.busy_for = HUMAN_RESOURCES_HIRE_TIME;
+                                            *profile.0.write().unwrap().hired_in_progress.write().unwrap() = true;
+                                            all_hr_free = false;
+                                            hired = true;
+                                        }
+                                        else {
+                                            hr.status = HumanResourcesStatus::ProspectProfiles(vec![val.clone()]);
+                                            hr.busy_for = HUMAN_RESOURCES_PROSPECT_TIME;
+                                            all_hr_free = false;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if all_hr_free {
+                            break;
+                        }
+                        tx_to_clock_hr.send(TeamManagerToClockMessage { job: Job::HumanResources, message: ClockThreadMessage::ThreadCycleCompleted }).unwrap();
+                        if let Ok(clock_val) = rx_bidirectionnal_clock_rustyline_to_tm_rh.recv() {
+                            match clock_val {
+                                ToTMChannel::Rustyline(_) => {
+                                    continue;
+                                }
+                                ToTMChannel::Clock(_) => {
+                                    continue;
+                                },
+                            }
+                        }
+                    }
+                }
+                println!("done HR");
+                tx_to_clock_hr.send(TeamManagerToClockMessage { job: Job::HumanResources, message: ClockThreadMessage::ThreadWorkDone }).unwrap();
+                break;
+            }
+        }
     });
+
+
+
+
+
 
     if is_automatic_gamemode {
         automatic_gamemode(is_automatic_gamemode, &mut rl, exail, Arc::new(RwLock::new(tx_vec)), rx_from_main);

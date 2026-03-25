@@ -76,16 +76,18 @@ pub fn automatic_gamemode_game_start() -> Company {
                 Arc::new(RwLock::new(Worker::new_new(3, Job::ProductionAgent).unwrap())),
                 Arc::new(RwLock::new(Worker::new_new(4, Job::HumanResources).unwrap())),
                 Arc::new(RwLock::new(Worker::new_new(5, Job::Commercial).unwrap())),
+                Arc::new(RwLock::new(Worker::new_new(6, Job::OfficeManager).unwrap())),
                 // --
-                Arc::new(RwLock::new(Worker::new_manager(6, Job::PurchasingManager))),
-                Arc::new(RwLock::new(Worker::new_manager(7, Job::LogisticsAgent))),
-                Arc::new(RwLock::new(Worker::new_manager(8, Job::ProductionAgent))),
-                Arc::new(RwLock::new(Worker::new_manager(9, Job::HumanResources))),
-                Arc::new(RwLock::new(Worker::new_manager(10, Job::Commercial))),
+                Arc::new(RwLock::new(Worker::new_manager(7, Job::PurchasingManager))),
+                Arc::new(RwLock::new(Worker::new_manager(8, Job::LogisticsAgent))),
+                Arc::new(RwLock::new(Worker::new_manager(9, Job::ProductionAgent))),
+                Arc::new(RwLock::new(Worker::new_manager(10, Job::HumanResources))),
+                Arc::new(RwLock::new(Worker::new_manager(11, Job::Commercial))),
+                Arc::new(RwLock::new(Worker::new_manager(12, Job::OfficeManager))),
                 // --
-                Arc::new(RwLock::new(Worker::new_director(11, JobService::Operations))),
-                Arc::new(RwLock::new(Worker::new_director(12, JobService::Commercial))),
-                Arc::new(RwLock::new(Worker::new_director(13, JobService::General))),
+                Arc::new(RwLock::new(Worker::new_director(13, JobService::Operations))),
+                Arc::new(RwLock::new(Worker::new_director(14, JobService::Commercial))),
+                Arc::new(RwLock::new(Worker::new_director(15, JobService::General))),
                 
             ]))},
         storages:Arc::new(RwLock::new(Vec::new())),
@@ -98,7 +100,7 @@ pub fn automatic_gamemode_game_start() -> Company {
     exail.buildings.write().unwrap()[0].write().unwrap().workers.push(exail.workers.write().unwrap()[0].clone());
     exail.buildings.write().unwrap()[2].write().unwrap().workers.push(exail.workers.write().unwrap()[1].clone());
     exail.buildings.write().unwrap()[1].write().unwrap().workers.push(exail.workers.write().unwrap()[2].clone());
-    for i in 3..13 {
+    for i in 3..15 {
         exail.buildings.write().unwrap()[0].write().unwrap().workers.push(exail.workers.write().unwrap()[i].clone());
     }
     //--
@@ -116,33 +118,36 @@ pub fn automatic_gamemode_game_start() -> Company {
     // we connect all workers to their managers
     {
         let ouais = exail.workers.read().unwrap();
-        if let WorkerEnum::TeamManager(ref mut tm) = ouais[5].write().unwrap().job {
+        if let WorkerEnum::TeamManager(ref mut tm) = ouais[6].write().unwrap().job {
             tm.add_in_subteam(exail.workers.read().unwrap()[0].clone());
         }
-        if let WorkerEnum::TeamManager(ref mut tm) = ouais[6].write().unwrap().job {
+        if let WorkerEnum::TeamManager(ref mut tm) = ouais[7].write().unwrap().job {
             tm.add_in_subteam(exail.workers.read().unwrap()[1].clone());
         }
-        if let WorkerEnum::TeamManager(ref mut tm) = ouais[7].write().unwrap().job {
+        if let WorkerEnum::TeamManager(ref mut tm) = ouais[8].write().unwrap().job {
             tm.add_in_subteam(exail.workers.read().unwrap()[2].clone());
         }
-        if let WorkerEnum::TeamManager(ref mut tm) = ouais[8].write().unwrap().job {
+        if let WorkerEnum::TeamManager(ref mut tm) = ouais[9].write().unwrap().job {
             tm.add_in_subteam(exail.workers.read().unwrap()[3].clone());
         }
-        if let WorkerEnum::TeamManager(ref mut tm) = ouais[9].write().unwrap().job {
+        if let WorkerEnum::TeamManager(ref mut tm) = ouais[10].write().unwrap().job {
             tm.add_in_subteam(exail.workers.read().unwrap()[4].clone());
+        }
+        if let WorkerEnum::TeamManager(ref mut tm) = ouais[11].write().unwrap().job {
+            tm.add_in_subteam(exail.workers.read().unwrap()[5].clone());
         }
         // --
         // and all managers to their service director
-        if let WorkerEnum::ServiceDirector(ref mut sd) = ouais[10].write().unwrap().job {
-            sd.add_in_subteam(exail.workers.read().unwrap()[5].clone());
-            sd.add_in_subteam(exail.workers.read().unwrap()[6].clone());
+        if let WorkerEnum::ServiceDirector(ref mut sd) = ouais[12].write().unwrap().job {
             sd.add_in_subteam(exail.workers.read().unwrap()[7].clone());
-        }
-        if let WorkerEnum::ServiceDirector(ref mut sd) = ouais[11].write().unwrap().job {
+            sd.add_in_subteam(exail.workers.read().unwrap()[8].clone());
             sd.add_in_subteam(exail.workers.read().unwrap()[9].clone());
         }
-        if let WorkerEnum::ServiceDirector(ref mut sd) = ouais[12].write().unwrap().job {
-            sd.add_in_subteam(exail.workers.read().unwrap()[8].clone());
+        if let WorkerEnum::ServiceDirector(ref mut sd) = ouais[13].write().unwrap().job {
+            sd.add_in_subteam(exail.workers.read().unwrap()[11].clone());
+        }
+        if let WorkerEnum::ServiceDirector(ref mut sd) = ouais[14].write().unwrap().job {
+            sd.add_in_subteam(exail.workers.read().unwrap()[10].clone());
         }
     }
 

@@ -1,7 +1,7 @@
 use std::{fmt::{self}, mem::discriminant, sync::RwLock};
-use crate::{structs_enums_api::{
+use crate::structs_enums_api::{
     building::*, commercial::*, customer::*, human_resources::*, logistics_agent::*, marketing_manager::*, office_manager::*, production_agent::*, purchasing_manager::*, quality_manager::*, service_director::*, supplier::*, team_manager::*, worker::*
-}};
+};
 use std::sync::Arc;
 
 
@@ -626,6 +626,16 @@ impl Company {
             }
         }
         Err("All buildings of the type you specified are already furnished".to_string())
+    }
+    pub fn is_there_an_unfurnished_storage(&self) -> Result<Arc<RwLock<Building>>, String> {
+        for building in self.buildings.read().unwrap().iter() {
+            if let BuildingCategory::Storage(_) = &building.read().unwrap().category {
+                if !building.read().unwrap().is_furnished && !*building.read().unwrap().affected.read().unwrap() {
+                    return Ok(building.clone());
+                }
+            }
+        }
+        Err("No unfurnished storage".to_string())
     }
 }
 
