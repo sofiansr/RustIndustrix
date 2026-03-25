@@ -626,6 +626,78 @@ fn main() -> Result<()> {
                                 tx_om_to_hr.send(Job::LogisticsAgent).unwrap();
                             }
                         }
+                        else if let ServiceDirectorDecisionType::IncreaseProductionRessources = val.decision {
+                            // make the thread active to the clock
+                            let mut ping_hr = false;
+                            tx_to_clock_om.send(TeamManagerToClockMessage { job: Job::OfficeManager, message: ClockThreadMessage::ThreadWorkStart }).unwrap();
+                            'outer: loop {
+                                if *exail_om_clone.read().unwrap().money.read().unwrap() <= 0 {
+                                    tx_to_rustyline_om.send(Err("Not enough money to continue".to_string())).unwrap();
+                                    break;
+                                }
+                                let tm_worker = exail_om_clone.read().unwrap().get_team_manager_by_job(Job::OfficeManager);
+                                if let Some(tm_om_worker) = tm_worker {
+                                    let mut all_om_free = true;
+                                    if let WorkerEnum::TeamManager(tm) = &tm_om_worker.read().unwrap().job {
+                                        for om in &tm.subteam {
+                                            if let WorkerEnum::OfficeManager(om) = &mut om.write().unwrap().job {
+                                                if std::mem::discriminant(&om.status) != std::mem::discriminant(&OfficeManagerStatus::Free) {
+                                                    all_om_free = false;
+                                                }
+                                                else {
+                                                    if exail_om_clone.read().unwrap().can_attribute_profile_to_office(&Job::ProductionAgent) {
+                                                        // tell HR to prospect then hire
+                                                        ping_hr = true;
+                                                    }
+                                                    else {
+                                                        // no Workshop available, let's rent+furnish one
+                                                        if let Ok(building_workshop) = exail_om_clone.read().unwrap().is_there_an_unfurnished_workshop() {
+                                                            // furnish 
+                                                            if *exail_om_clone.read().unwrap().money.read().unwrap() - ((WORKSHOP_MENSUAL_COST + WORKSHOP_ONESHOT_COST) as isize) < 0 {
+                                                                tx_to_rustyline_om.send(Err("Not enough money to furnish Workshop".to_string())).unwrap();
+                                                                break 'outer;
+                                                            }
+                                                            *building_workshop.write().unwrap().affected.write().unwrap() = true;
+                                                            om.status = OfficeManagerStatus::FurnishOffice(BuildingCategory::Workshop);
+                                                            om.busy_for = OFFICE_MANAGER_FURNISH_TIME;
+                                                            all_om_free = false;
+                                                            ping_hr = true;     // Workshop now available, tell HR to prospect then hire
+                                                        }
+                                                        else if !ping_hr {
+                                                            // rent
+                                                            om.status = OfficeManagerStatus::RentOffice(BuildingCategory::Workshop);
+                                                            om.busy_for = OFFICE_MANAGER_RENT_TIME;
+                                                            all_om_free = false;
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    // end when rent+furnish done or asked HR (ie work fully done)
+                                    if all_om_free && ping_hr /*|| all_om_free */ {
+                                        break;
+                                    }
+                                    // else, Ask clock for next_month()
+                                    tx_to_clock_om.send(TeamManagerToClockMessage { job: Job::OfficeManager, message: ClockThreadMessage::ThreadCycleCompleted }).unwrap();
+                                    if let Ok(clock_val) = rx_bidirectionnal_clock_rustyline_to_tm_om.recv() {
+                                        match clock_val {
+                                            ToTMChannel::Rustyline(_) => {
+                                                continue;
+                                            }
+                                            ToTMChannel::Clock(_) => {
+                                                continue;
+                                            },
+                                        }
+                                    }
+                                }
+                            }
+                            println!("done OM");
+                            tx_to_clock_om.send(TeamManagerToClockMessage { job: Job::OfficeManager, message: ClockThreadMessage::ThreadWorkDone }).unwrap();
+                            if ping_hr {
+                                tx_om_to_hr.send(Job::ProductionAgent).unwrap();
+                            }
+                        }
                     }
                 }
             }
@@ -696,7 +768,7 @@ fn main() -> Result<()> {
                 }
                 println!("done HR");
                 tx_to_clock_hr.send(TeamManagerToClockMessage { job: Job::HumanResources, message: ClockThreadMessage::ThreadWorkDone }).unwrap();
-                break;
+                //break;
             }
         }
     });

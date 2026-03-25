@@ -637,6 +637,16 @@ impl Company {
         }
         Err("No unfurnished storage".to_string())
     }
+    pub fn is_there_an_unfurnished_workshop(&self) -> Result<Arc<RwLock<Building>>, String> {
+        for building in self.buildings.read().unwrap().iter() {
+            if let BuildingCategory::Workshop = &building.read().unwrap().category {
+                if !building.read().unwrap().is_furnished && !*building.read().unwrap().affected.read().unwrap() {
+                    return Ok(building.clone());
+                }
+            }
+        }
+        Err("No unfurnished workshop".to_string())
+    }
 }
 
 

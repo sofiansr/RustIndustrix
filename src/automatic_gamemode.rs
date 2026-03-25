@@ -197,8 +197,8 @@ pub fn automatic_gamemode(is_automatic_gamemode:bool, rl: &mut Editor<(), FileHi
                                     let mut w = worker.write().unwrap();
                                     if let WorkerEnum::ServiceDirector(sd) = &mut w.job {
                                         sd.decisions.push(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::IncreaseProductionRessources, priority: priority, time: 0 });
-                                        let hr = get_tx(Job::HumanResources, &txs_to_tm.read().unwrap()).unwrap();
-                                        hr.send(ToTMChannel::Rustyline(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::IncreaseProductionRessources, priority: priority, time: 0 })).unwrap();
+                                        //let hr = get_tx(Job::OfficeManager, &txs_to_tm.read().unwrap()).unwrap();
+                                        //hr.send(ToTMChannel::Rustyline(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::IncreaseProductionRessources, priority: priority, time: 0 })).unwrap();
                                         let om = get_tx(Job::OfficeManager, &txs_to_tm.read().unwrap()).unwrap();
                                         om.send(ToTMChannel::Rustyline(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::IncreaseProductionRessources, priority: priority, time: 0 })).unwrap();
                                         green_message_log(&format!("A Service Director is now looking to focus on increasing production capacity with a {} priority", priority));
