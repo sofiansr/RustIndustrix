@@ -675,7 +675,7 @@ fn main() -> Result<()> {
                                                 if let Ok(building_workshop) = exail_om_clone.read().unwrap().check_if_office_unfurnished(&BuildingCategory::Workshop) {
                                                     // furnish 
                                                     if *exail_om_clone.read().unwrap().money.read().unwrap() - ((WORKSHOP_MENSUAL_COST + WORKSHOP_ONESHOT_COST) as isize) < 0 {
-                                                        tx_to_rustyline_om.send(Err("Not enough money to furnish Workshop".to_string())).unwrap();
+                                                        tx_to_rustyline_om.send(Err("Not enough money to rent/furnish Workshop".to_string())).unwrap();
                                                         break 'outer;
                                                     }
                                                     *building_workshop.write().unwrap().affected.write().unwrap() = true;

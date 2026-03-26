@@ -44,7 +44,7 @@ pub fn automatic_gamemode(is_automatic_gamemode:bool, rl: &mut Editor<(), FileHi
                     match command {
                         MyCommand::Help => {
                             log::info!("User ran Help Command");
-                            println!("{}", help());
+                            println!("{}", help_automatic_gamemode());
                             let _ = rl.add_history_entry(line.as_str());
                         }
                         MyCommand::Display => {
