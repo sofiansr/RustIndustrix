@@ -336,12 +336,15 @@ pub fn validate(tokens: Vec<Token>, is_automatic_gamemode: bool) -> std::result:
                             let option_one   = get(1);      // what Job user wants to hire 
                             let option_two   = get(2);      // priority
                             let option_three = get(3);       // quick check to see if user provided more than 2 args
-                            if !option_three.is_empty() {          // ""
+                            if !option_three.is_empty() {
                                 log::warn!("User provided more than 2 args in the IncreaseJobRessources Command");
                                 return Err("Please give a Job to hire and a priority".to_string());
                             }
-                            let full_str = format!("{} {} {}", option_one, option_two, option_three);
-                            full_str
+                            if option_one.is_empty() || option_two.is_empty() {
+                                log::warn!("User did not provide both a Job and a priority in the IncreaseJobRessources Command");
+                                return Err("Please give a Job to hire and a priority".to_string());
+                            }
+                            format!("{} {}", option_one, option_two)
                         }))),
                         None =>{
                             log::warn!("User provided no args at all in the IncreaseJobRessources Command");

@@ -1,6 +1,6 @@
 use std::{fmt::{self}, mem::discriminant, sync::RwLock};
 use crate::structs_enums_api::{
-    building::*, commercial::*, customer::*, human_resources::*, logistics_agent::*, marketing_manager::*, office_manager::*, production_agent::*, purchasing_manager::*, quality_manager::*, service_director::*, supplier::*, team_manager::*, worker::*
+    building::{self, *}, commercial::*, customer::*, human_resources::*, logistics_agent::*, marketing_manager::*, office_manager::*, production_agent::*, purchasing_manager::*, quality_manager::*, service_director::*, supplier::*, team_manager::*, worker::*
 };
 use std::sync::Arc;
 
@@ -527,6 +527,7 @@ impl Company {
         Err("No suitable building available".to_string())
     }
     pub fn can_attribute_profile_to_office(&self, profile: &Job) -> bool{
+        println!("can_attribute_profile_to_office");
         for building in self.buildings.read().unwrap().iter() {
             let building_rwl = building.read().unwrap();
             match &profile {
@@ -543,6 +544,7 @@ impl Company {
                             let mut total_directors_space = 0;
                             let mut total_executive_space = 0;
                             for worker in &building_rwl.workers{
+                                println!("{}", worker.read().unwrap());
                                 match worker.read().unwrap().category{
                                     JobCategory::Director => total_directors_space += OFFICE_SPACE_PER_WORKER,
                                     JobCategory::Executive => total_executive_space += OPENSPACE_SPACE_PER_WORKER,
@@ -626,26 +628,6 @@ impl Company {
             }
         }
         Err("All buildings of the type you specified are already furnished".to_string())
-    }
-    pub fn is_there_an_unfurnished_storage(&self) -> Result<Arc<RwLock<Building>>, String> {
-        for building in self.buildings.read().unwrap().iter() {
-            if let BuildingCategory::Storage(_) = &building.read().unwrap().category {
-                if !building.read().unwrap().is_furnished && !*building.read().unwrap().affected.read().unwrap() {
-                    return Ok(building.clone());
-                }
-            }
-        }
-        Err("No unfurnished storage".to_string())
-    }
-    pub fn is_there_an_unfurnished_workshop(&self) -> Result<Arc<RwLock<Building>>, String> {
-        for building in self.buildings.read().unwrap().iter() {
-            if let BuildingCategory::Workshop = &building.read().unwrap().category {
-                if !building.read().unwrap().is_furnished && !*building.read().unwrap().affected.read().unwrap() {
-                    return Ok(building.clone());
-                }
-            }
-        }
-        Err("No unfurnished workshop".to_string())
     }
 }
 

@@ -209,13 +209,27 @@ pub fn automatic_gamemode(is_automatic_gamemode:bool, rl: &mut Editor<(), FileHi
                         }
                         MyCommand::IncreaseJobRessources(string_command) => {
                             if let Some(string) = string_command {
-                                let priority: usize = string.parse().unwrap_or(6);
-                                if priority > 5 {
-                                    red_error("The priority provided is not valid");
-                                    log::warn!("The priority provided by user ({}) is not valid for IncreaseJobRessources Command", priority);
-                                    return;
+                                let parts: Vec<&str> = string.split_whitespace().collect();
+                                if parts.len() != 2 {
+                                    red_error("Usage: ijr <job> <priority>");
+                                    log::warn!("Invalid number of args for IncreaseJobRessources: {}", string);
+                                    continue;
                                 }
-                                let job: Option<Job> = match string.to_lowercase().as_str(){
+                                let job_str = parts[0];
+                                let priority: usize = match parts[1].parse() {
+                                    Ok(p) => p,
+                                    Err(_) => {
+                                        red_error("The priority must be a number (1-5)");
+                                        log::warn!("The priority provided by user ({}) is not a valid number for IncreaseJobRessources Command", parts[1]);
+                                        continue;
+                                    }
+                                };
+                                if priority < 1 || priority > 5 {
+                                    red_error("The priority provided is not valid (must be 1-5)");
+                                    log::warn!("The priority provided by user ({}) is not valid for IncreaseJobRessources Command", priority);
+                                    continue;
+                                }
+                                let job: Option<Job> = match job_str.to_lowercase().as_str(){
                                     "teammanager" | "tm" => {
                                         todo!()
                                     },
@@ -241,8 +255,8 @@ pub fn automatic_gamemode(is_automatic_gamemode:bool, rl: &mut Editor<(), FileHi
                                     let mut w = worker.write().unwrap();
                                     if let WorkerEnum::ServiceDirector(sd) = &mut w.job && job.is_some() {
                                         sd.decisions.push(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::IncreaseJobRessources(job.clone().unwrap()), priority: priority, time: 0 });
-                                        let hr = get_tx(Job::HumanResources, &txs_to_tm.read().unwrap()).unwrap();
-                                        hr.send(ToTMChannel::Rustyline(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::IncreaseJobRessources(job.clone().unwrap()), priority: priority, time: 0 })).unwrap();
+                                        let om = get_tx(Job::OfficeManager, &txs_to_tm.read().unwrap()).unwrap();
+                                        om.send(ToTMChannel::Rustyline(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::IncreaseJobRessources(job.clone().unwrap()), priority: priority, time: 0 })).unwrap();
                                         green_message_log(&format!("A Service Director is now looking to focus on hiring more {} with a {} priority", job.unwrap(), priority));
                                         let _ = rl.add_history_entry(line.as_str());
                                     }
