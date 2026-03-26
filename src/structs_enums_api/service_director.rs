@@ -34,9 +34,9 @@ pub enum ServiceDirectorDecisionType {
     ProductionIncreaseProducts(usize),
     CommercialIncreaseOrders(usize),
     CommercialFocusOrders,
-    IncreaseStorageRessources,
-    IncreaseProductionRessources,
-    IncreaseJobRessources(Job)
+    IncreaseStorageResources,
+    IncreaseProductionResources,
+    IncreaseJobResources(Job)
 }
 
 

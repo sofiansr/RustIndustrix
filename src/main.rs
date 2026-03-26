@@ -1,21 +1,11 @@
-// use std::vec;
-// use std::{cell::RefCell, rc::Rc}; // smartPointers
-use std::sync::Arc;
-use std::sync::RwLock;
-use std::thread;
-use std::sync::mpsc::{Receiver, Sender, channel};
-
+use std::{sync::{mpsc::{channel, Receiver, Sender},Arc, RwLock,},thread};
 // Files import (src/structs_enum_api) :
 mod structs_enums_api;
-use structs_enums_api::*;
 mod help;
-use crate::help::*;
 mod game_start_init;
-use crate::game_start_init::*;
 mod manual_gamemode;
-use crate::manual_gamemode::*;
 mod automatic_gamemode;
-use crate::automatic_gamemode::*;
+use crate::{automatic_gamemode::*,game_start_init::*,help::*,manual_gamemode::*,structs_enums_api::*,};
 // Rustyline (CLI) :
 use colorize::AnsiColor;
 use rustyline::error::ReadlineError;
@@ -49,7 +39,7 @@ pub struct ManagerThreadClient {
     job: Job,
     // rx: Receiver<ClockThreadMessage>,
     tx: Sender<ToTMChannel>,
-    status: ThreadStatus,
+    _status: ThreadStatus, // useless
 }
 
 #[derive(PartialEq, Clone, Debug)]
@@ -161,27 +151,27 @@ fn main() -> Result<()> {
     let pm_thread = Arc::new(RwLock::new(ManagerThreadClient {
         job: Job::PurchasingManager,
         tx: tx_bidirectionnal_clock_rustyline_to_tm_pm.clone(),
-        status: ThreadStatus::ThreadStatusIdle,
+        _status: ThreadStatus::ThreadStatusIdle,
     }));
     let pa_thread = Arc::new(RwLock::new(ManagerThreadClient {
         job: Job::ProductionAgent,
         tx: tx_bidirectionnal_clock_rustyline_to_tm_pa.clone(),
-        status: ThreadStatus::ThreadStatusIdle,
+        _status: ThreadStatus::ThreadStatusIdle,
     }));
     let commercial_thread = Arc::new(RwLock::new(ManagerThreadClient {
         job: Job::Commercial,
         tx: tx_bidirectionnal_clock_rustyline_to_tm_cm.clone(),
-        status: ThreadStatus::ThreadStatusIdle,
+        _status: ThreadStatus::ThreadStatusIdle,
     }));
     let om_thread = Arc::new(RwLock::new(ManagerThreadClient {
         job: Job::OfficeManager,
         tx: tx_bidirectionnal_clock_rustyline_to_tm_om.clone(),
-        status: ThreadStatus::ThreadStatusIdle,
+        _status: ThreadStatus::ThreadStatusIdle,
     }));
     let hr_thread = Arc::new(RwLock::new(ManagerThreadClient {
         job: Job::HumanResources,
         tx: tx_bidirectionnal_clock_rustyline_to_tm_rh.clone(),
-        status: ThreadStatus::ThreadStatusIdle,
+        _status: ThreadStatus::ThreadStatusIdle,
     }));
     let mut manager_thread_vec: Vec<Arc<RwLock<ManagerThreadClient>>> = Vec::new();
     manager_thread_vec.push(pm_thread.clone());
@@ -269,8 +259,6 @@ fn main() -> Result<()> {
     let exail_pm_clone = exail.clone();
     let tx_to_rustyline_pm = tx_to_rustyline.clone();
     let tx_to_clock_pm = tx_to_clock.clone();
-
-    let pm_thread_clone = pm_thread.clone();
     let handle_pm = thread::spawn(move || {
         loop {
             if let Ok(val) = rx_bidirectionnal_clock_rustyline_to_tm_pm.recv() {
@@ -571,7 +559,7 @@ fn main() -> Result<()> {
                 match val {
                     ToTMChannel::Clock(_) => continue,
                     ToTMChannel::Rustyline(val) => {
-                        if let ServiceDirectorDecisionType::IncreaseStorageRessources = val.decision {
+                        if let ServiceDirectorDecisionType::IncreaseStorageResources = val.decision {
                             // make the thread active to the clock
                             let mut ping_hr = false;
                             tx_to_clock_om.send(TeamManagerToClockMessage { job: Job::OfficeManager, message: ClockThreadMessage::ThreadWorkStart }).unwrap();
@@ -640,7 +628,7 @@ fn main() -> Result<()> {
                                 tx_om_to_hr.send(Job::LogisticsAgent).unwrap();
                             }
                         }
-                        else if let ServiceDirectorDecisionType::IncreaseProductionRessources = val.decision {
+                        else if let ServiceDirectorDecisionType::IncreaseProductionResources = val.decision {
                             // make the thread active to the clock
                             let mut ping_hr = false;
                             tx_to_clock_om.send(TeamManagerToClockMessage { job: Job::OfficeManager, message: ClockThreadMessage::ThreadWorkStart }).unwrap();
@@ -723,7 +711,7 @@ fn main() -> Result<()> {
                                 tx_om_to_hr.send(Job::ProductionAgent).unwrap();
                             }
                         }
-                        else if let ServiceDirectorDecisionType::IncreaseJobRessources(job_wanted) = val.decision {
+                        else if let ServiceDirectorDecisionType::IncreaseJobResources(job_wanted) = val.decision {
                             // make the thread active to the clock
                             let mut ping_hr = false;
                             tx_to_clock_om.send(TeamManagerToClockMessage { job: Job::OfficeManager, message: ClockThreadMessage::ThreadWorkStart }).unwrap();

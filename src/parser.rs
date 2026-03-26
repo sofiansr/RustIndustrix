@@ -19,9 +19,9 @@ pub enum MyCommand {
     ProductionIncreaseProducts(Option<String>),
     CommercialIncreaseOrders(Option<String>),
     CommercialFocusOrders(Option<String>),
-    IncreaseStorageRessources(Option<String>),
-    IncreaseProductionRessources(Option<String>),
-    IncreaseJobRessources(Option<String>)
+    IncreaseStorageResources(Option<String>),
+    IncreaseProductionResources(Option<String>),
+    IncreaseJobResources(Option<String>)
 }
 
 pub enum Token {
@@ -292,9 +292,9 @@ pub fn validate(tokens: Vec<Token>, is_automatic_gamemode: bool) -> std::result:
                         }
                     }
                 },
-                "increasestorageressources" | "isr" => {
+                "increasestorageresources" | "isr" => {
                     match option {
-                        Some(_) => Ok(MyCommand::IncreaseStorageRessources(Some({
+                        Some(_) => Ok(MyCommand::IncreaseStorageResources(Some({
                             let options = if let Token::Value(val) = &tokens[1] {
                                 val
                                 }
@@ -304,14 +304,14 @@ pub fn validate(tokens: Vec<Token>, is_automatic_gamemode: bool) -> std::result:
                             options.to_string()
                         }))),
                         None => {
-                            log::warn!("User provided no args at all in the IncreaseStorageRessources Command");
+                            log::warn!("User provided no args at all in the IncreaseStorageResources Command");
                             Err("Please enter a priority between 1 and 5".to_string())
                         }
                     }
                 },
-                "increaseproductionressources" | "ipr" => {
+                "increaseproductionresources" | "ipr" => {
                     match option {
-                        Some(_) => Ok(MyCommand::IncreaseProductionRessources(Some({
+                        Some(_) => Ok(MyCommand::IncreaseProductionResources(Some({
                             let options = if let Token::Value(val) = &tokens[1] {
                                 val
                                 }
@@ -321,14 +321,14 @@ pub fn validate(tokens: Vec<Token>, is_automatic_gamemode: bool) -> std::result:
                             options.to_string()
                         }))),
                         None => {
-                            log::warn!("User provided no args at all in the IncreaseProductionRessources Command");
+                            log::warn!("User provided no args at all in the IncreaseProductionResources Command");
                             Err("Please enter a priority between 1 and 5".to_string())
                         }
                     }
                 },
-                "increasejobressources" | "ijr" => {
+                "increasejobresources" | "ijr" => {
                     match option{
-                        Some(_) => Ok(MyCommand::IncreaseJobRessources(Some({
+                        Some(_) => Ok(MyCommand::IncreaseJobResources(Some({
                             let get = |i| match tokens.get(i) {
                                 Some(Token::Value(val)) => val,
                                 _ => "",
@@ -337,17 +337,17 @@ pub fn validate(tokens: Vec<Token>, is_automatic_gamemode: bool) -> std::result:
                             let option_two   = get(2);      // priority
                             let option_three = get(3);       // quick check to see if user provided more than 2 args
                             if !option_three.is_empty() {
-                                log::warn!("User provided more than 2 args in the IncreaseJobRessources Command");
+                                log::warn!("User provided more than 2 args in the IncreaseJobResources Command");
                                 return Err("Please give a Job to hire and a priority".to_string());
                             }
                             if option_one.is_empty() || option_two.is_empty() {
-                                log::warn!("User did not provide both a Job and a priority in the IncreaseJobRessources Command");
+                                log::warn!("User did not provide both a Job and a priority in the IncreaseJobResources Command");
                                 return Err("Please give a Job to hire and a priority".to_string());
                             }
                             format!("{} {}", option_one, option_two)
                         }))),
                         None =>{
-                            log::warn!("User provided no args at all in the IncreaseJobRessources Command");
+                            log::warn!("User provided no args at all in the IncreaseJobResources Command");
                             Err("Please give a Job to hire and a priority".to_string())
                         }
                     }

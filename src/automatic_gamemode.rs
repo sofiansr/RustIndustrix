@@ -150,45 +150,45 @@ pub fn automatic_gamemode(is_automatic_gamemode:bool, rl: &mut Editor<(), FileHi
                             }
                             // let _ = rl.add_history_entry(line.as_str());
                         }
-                        MyCommand::IncreaseStorageRessources(string_command) => {
+                        MyCommand::IncreaseStorageResources(string_command) => {
                             if let Some(string) = string_command {
                                 let priority: usize = string.parse().unwrap_or(6);
                                 if priority > 5 {
                                     red_error("The priority provided is not valid");
-                                    log::warn!("The priority provided by user ({}) is not valid for IncreaseStorageRessources Command", priority);
+                                    log::warn!("The priority provided by user ({}) is not valid for IncreaseStorageResources Command", priority);
                                 }
                                 else {
                                     let worker = exail.read().unwrap().get_service_director_by_service(JobService::General);
                                     if let Some(worker) = worker {
                                         let mut w = worker.write().unwrap();
                                         if let WorkerEnum::ServiceDirector(sd) = &mut w.job {
-                                            sd.decisions.push(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::IncreaseStorageRessources, priority: priority, time: 0 });
+                                            sd.decisions.push(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::IncreaseStorageResources, priority: priority, time: 0 });
                                             let om = get_tx(Job::OfficeManager, &txs_to_tm.read().unwrap()).unwrap();
-                                            om.send(ToTMChannel::Rustyline(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::IncreaseStorageRessources, priority: priority, time: 0 })).unwrap();
-                                            green_message_log(&format!("A Service Director is now looking to focus on increasing Storage ressources with a {} priority", priority));
+                                            om.send(ToTMChannel::Rustyline(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::IncreaseStorageResources, priority: priority, time: 0 })).unwrap();
+                                            green_message_log(&format!("A Service Director is now looking to focus on increasing Storage resources with a {} priority", priority));
                                             let _ = rl.add_history_entry(line.as_str());
                                         }
                                     }
                                 }
                             }
                         }
-                        MyCommand::IncreaseProductionRessources(string_command) => {
+                        MyCommand::IncreaseProductionResources(string_command) => {
                             if let Some(string) = string_command {
                                 let priority: usize = string.parse().unwrap_or(6);
                                 if priority > 5 {
                                     red_error("The priority provided is not valid");
-                                    log::warn!("The priority provided by user ({}) is not valid for IncreaseProductionRessources Command", priority);
+                                    log::warn!("The priority provided by user ({}) is not valid for IncreaseProductionResources Command", priority);
                                 }
                                 else {
                                     let worker = exail.read().unwrap().get_service_director_by_service(JobService::General);
                                     if let Some(worker) = worker {
                                         let mut w = worker.write().unwrap();
                                         if let WorkerEnum::ServiceDirector(sd) = &mut w.job {
-                                            sd.decisions.push(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::IncreaseProductionRessources, priority: priority, time: 0 });
+                                            sd.decisions.push(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::IncreaseProductionResources, priority: priority, time: 0 });
                                             //let hr = get_tx(Job::OfficeManager, &txs_to_tm.read().unwrap()).unwrap();
-                                            //hr.send(ToTMChannel::Rustyline(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::IncreaseProductionRessources, priority: priority, time: 0 })).unwrap();
+                                            //hr.send(ToTMChannel::Rustyline(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::IncreaseProductionResources, priority: priority, time: 0 })).unwrap();
                                             let om = get_tx(Job::OfficeManager, &txs_to_tm.read().unwrap()).unwrap();
-                                            om.send(ToTMChannel::Rustyline(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::IncreaseProductionRessources, priority: priority, time: 0 })).unwrap();
+                                            om.send(ToTMChannel::Rustyline(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::IncreaseProductionResources, priority: priority, time: 0 })).unwrap();
                                             green_message_log(&format!("A Service Director is now looking to focus on increasing production capacity with a {} priority", priority));
                                             let _ = rl.add_history_entry(line.as_str());
                                         }
@@ -196,13 +196,13 @@ pub fn automatic_gamemode(is_automatic_gamemode:bool, rl: &mut Editor<(), FileHi
                                 }
                             }
                         }
-                        MyCommand::IncreaseJobRessources(string_command) => {
+                        MyCommand::IncreaseJobResources(string_command) => {
                             let mut ok = true;
                             if let Some(string) = string_command {
                                 let parts: Vec<&str> = string.split_whitespace().collect();
                                 if parts.len() != 2 {
                                     red_error("Usage: ijr <job> <priority>");
-                                    log::warn!("Invalid number of args for IncreaseJobRessources: {}", string);
+                                    log::warn!("Invalid number of args for IncreaseJobResources: {}", string);
                                     ok = false;
                                 }
                                 let job_str = parts[0];
@@ -210,14 +210,14 @@ pub fn automatic_gamemode(is_automatic_gamemode:bool, rl: &mut Editor<(), FileHi
                                     Ok(p) => p,
                                     Err(_) => {
                                         red_error("The priority must be a number (1-5)");
-                                        log::warn!("The priority provided by user ({}) is not a valid number for IncreaseJobRessources Command", parts[1]);
+                                        log::warn!("The priority provided by user ({}) is not a valid number for IncreaseJobResources Command", parts[1]);
                                         ok = false;
                                         0
                                     }
                                 };
                                 if priority < 1 || priority > 5 {
                                     red_error("The priority provided is not valid (must be 1-5)");
-                                    log::warn!("The priority provided by user ({}) is not valid for IncreaseJobRessources Command", priority);
+                                    log::warn!("The priority provided by user ({}) is not valid for IncreaseJobResources Command", priority);
                                     ok = false;
                                 }
                                 let job: Option<Job> = match job_str.to_lowercase().as_str(){
@@ -247,9 +247,9 @@ pub fn automatic_gamemode(is_automatic_gamemode:bool, rl: &mut Editor<(), FileHi
                                     if let Some(worker) = worker {
                                         let mut w = worker.write().unwrap();
                                         if let WorkerEnum::ServiceDirector(sd) = &mut w.job && job.is_some() {
-                                            sd.decisions.push(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::IncreaseJobRessources(job.clone().unwrap()), priority: priority, time: 0 });
+                                            sd.decisions.push(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::IncreaseJobResources(job.clone().unwrap()), priority: priority, time: 0 });
                                             let om = get_tx(Job::OfficeManager, &txs_to_tm.read().unwrap()).unwrap();
-                                            om.send(ToTMChannel::Rustyline(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::IncreaseJobRessources(job.clone().unwrap()), priority: priority, time: 0 })).unwrap();
+                                            om.send(ToTMChannel::Rustyline(ServiceDirectorDecision { decision: ServiceDirectorDecisionType::IncreaseJobResources(job.clone().unwrap()), priority: priority, time: 0 })).unwrap();
                                             green_message_log(&format!("A Service Director is now looking to focus on hiring more {} with a {} priority", job.unwrap(), priority));
                                             let _ = rl.add_history_entry(line.as_str());
                                         }

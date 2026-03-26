@@ -117,36 +117,36 @@ pub fn automatic_gamemode_game_start() -> Company {
     // --
     // we connect all workers to their managers
     {
-        let ouais = exail.workers.read().unwrap();
-        if let WorkerEnum::TeamManager(ref mut tm) = ouais[6].write().unwrap().job {
+        let workers_guard = exail.workers.read().unwrap();
+        if let WorkerEnum::TeamManager(ref mut tm) = workers_guard[6].write().unwrap().job {
             tm.add_in_subteam(exail.workers.read().unwrap()[0].clone());
         }
-        if let WorkerEnum::TeamManager(ref mut tm) = ouais[7].write().unwrap().job {
+        if let WorkerEnum::TeamManager(ref mut tm) = workers_guard[7].write().unwrap().job {
             tm.add_in_subteam(exail.workers.read().unwrap()[1].clone());
         }
-        if let WorkerEnum::TeamManager(ref mut tm) = ouais[8].write().unwrap().job {
+        if let WorkerEnum::TeamManager(ref mut tm) = workers_guard[8].write().unwrap().job {
             tm.add_in_subteam(exail.workers.read().unwrap()[2].clone());
         }
-        if let WorkerEnum::TeamManager(ref mut tm) = ouais[9].write().unwrap().job {
+        if let WorkerEnum::TeamManager(ref mut tm) = workers_guard[9].write().unwrap().job {
             tm.add_in_subteam(exail.workers.read().unwrap()[3].clone());
         }
-        if let WorkerEnum::TeamManager(ref mut tm) = ouais[10].write().unwrap().job {
+        if let WorkerEnum::TeamManager(ref mut tm) = workers_guard[10].write().unwrap().job {
             tm.add_in_subteam(exail.workers.read().unwrap()[4].clone());
         }
-        if let WorkerEnum::TeamManager(ref mut tm) = ouais[11].write().unwrap().job {
+        if let WorkerEnum::TeamManager(ref mut tm) = workers_guard[11].write().unwrap().job {
             tm.add_in_subteam(exail.workers.read().unwrap()[5].clone());
         }
         // --
         // and all managers to their service director
-        if let WorkerEnum::ServiceDirector(ref mut sd) = ouais[12].write().unwrap().job {
+        if let WorkerEnum::ServiceDirector(ref mut sd) = workers_guard[12].write().unwrap().job {
             sd.add_in_subteam(exail.workers.read().unwrap()[7].clone());
             sd.add_in_subteam(exail.workers.read().unwrap()[8].clone());
             sd.add_in_subteam(exail.workers.read().unwrap()[9].clone());
         }
-        if let WorkerEnum::ServiceDirector(ref mut sd) = ouais[13].write().unwrap().job {
+        if let WorkerEnum::ServiceDirector(ref mut sd) = workers_guard[13].write().unwrap().job {
             sd.add_in_subteam(exail.workers.read().unwrap()[11].clone());
         }
-        if let WorkerEnum::ServiceDirector(ref mut sd) = ouais[14].write().unwrap().job {
+        if let WorkerEnum::ServiceDirector(ref mut sd) = workers_guard[14].write().unwrap().job {
             sd.add_in_subteam(exail.workers.read().unwrap()[10].clone());
         }
     }
