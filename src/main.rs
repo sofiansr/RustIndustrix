@@ -639,37 +639,48 @@ fn main() -> Result<()> {
                                 if let Some(tm_om_worker) = tm_worker {
                                     let mut all_om_free = true;
                                     if let WorkerEnum::TeamManager(tm) = &tm_om_worker.read().unwrap().job {
-                                        for om in &tm.subteam {
-                                            if let WorkerEnum::OfficeManager(om) = &mut om.write().unwrap().job {
-                                                if std::mem::discriminant(&om.status) != std::mem::discriminant(&OfficeManagerStatus::Free) {
-                                                    all_om_free = false;
+                                        for om_arc in &tm.subteam {
+                                            let is_free = {
+                                                let om_read = om_arc.read().unwrap();
+                                                if let WorkerEnum::OfficeManager(om) = &om_read.job {
+                                                    std::mem::discriminant(&om.status) == std::mem::discriminant(&OfficeManagerStatus::Free)
+                                                } else {
+                                                    false
                                                 }
-                                                else {
-                                                    if exail_om_clone.read().unwrap().can_attribute_profile_to_office(&Job::ProductionAgent) {
-                                                        // tell HR to prospect then hire
-                                                        ping_hr = true;
+                                            };
+                                            if !is_free {
+                                                all_om_free = false;
+                                                continue;
+                                            }
+                                            if exail_om_clone.read().unwrap().can_attribute_profile_to_office(&Job::ProductionAgent) {
+                                                // tell HR to prospect then hire
+                                                ping_hr = true;
+                                            }
+                                            else {
+                                                // no Workshop available, let's rent+furnish one
+                                                if let Ok(building_workshop) = exail_om_clone.read().unwrap().check_if_office_unfurnished(&BuildingCategory::Workshop) {
+                                                    // furnish 
+                                                    if *exail_om_clone.read().unwrap().money.read().unwrap() - ((WORKSHOP_MENSUAL_COST + WORKSHOP_ONESHOT_COST) as isize) < 0 {
+                                                        tx_to_rustyline_om.send(Err("Not enough money to furnish Workshop".to_string())).unwrap();
+                                                        break 'outer;
                                                     }
-                                                    else {
-                                                        // no Workshop available, let's rent+furnish one
-                                                        if let Ok(building_workshop) = exail_om_clone.read().unwrap().check_if_office_unfurnished(&BuildingCategory::Workshop) {
-                                                            // furnish 
-                                                            if *exail_om_clone.read().unwrap().money.read().unwrap() - ((WORKSHOP_MENSUAL_COST + WORKSHOP_ONESHOT_COST) as isize) < 0 {
-                                                                tx_to_rustyline_om.send(Err("Not enough money to furnish Workshop".to_string())).unwrap();
-                                                                break 'outer;
-                                                            }
-                                                            *building_workshop.write().unwrap().affected.write().unwrap() = true;
-                                                            om.status = OfficeManagerStatus::FurnishOffice(BuildingCategory::Workshop);
-                                                            om.busy_for = OFFICE_MANAGER_FURNISH_TIME;
-                                                            all_om_free = false;
-                                                            ping_hr = true;     // Workshop now available, tell HR to prospect then hire
-                                                        }
-                                                        else if !ping_hr {
-                                                            // rent
-                                                            om.status = OfficeManagerStatus::RentOffice(BuildingCategory::Workshop);
-                                                            om.busy_for = OFFICE_MANAGER_RENT_TIME;
-                                                            all_om_free = false;
-                                                        }
+                                                    *building_workshop.write().unwrap().affected.write().unwrap() = true;
+                                                    let mut om_write = om_arc.write().unwrap();
+                                                    if let WorkerEnum::OfficeManager(om) = &mut om_write.job {
+                                                        om.status = OfficeManagerStatus::FurnishOffice(BuildingCategory::Workshop);
+                                                        om.busy_for = OFFICE_MANAGER_FURNISH_TIME;
                                                     }
+                                                    all_om_free = false;
+                                                    ping_hr = true;     // Workshop now available, tell HR to prospect then hire
+                                                }
+                                                else if !ping_hr {
+                                                    // rent
+                                                    let mut om_write = om_arc.write().unwrap();
+                                                    if let WorkerEnum::OfficeManager(om) = &mut om_write.job {
+                                                        om.status = OfficeManagerStatus::RentOffice(BuildingCategory::Workshop);
+                                                        om.busy_for = OFFICE_MANAGER_RENT_TIME;
+                                                    }
+                                                    all_om_free = false;
                                                 }
                                             }
                                         }
@@ -711,52 +722,57 @@ fn main() -> Result<()> {
                                 if let Some(tm_om_worker) = tm_worker {
                                     let mut all_om_free = true;
                                     if let WorkerEnum::TeamManager(tm) = &tm_om_worker.read().unwrap().job {
-                                        for om in &tm.subteam {
-                                            if let WorkerEnum::OfficeManager(om) = &mut om.write().unwrap().job {
-                                                if std::mem::discriminant(&om.status) != std::mem::discriminant(&OfficeManagerStatus::Free) {
-                                                    all_om_free = false;
+                                        for om_arc in &tm.subteam {
+                                            let is_free = {
+                                                let om_read = om_arc.read().unwrap();
+                                                if let WorkerEnum::OfficeManager(om) = &om_read.job {
+                                                    std::mem::discriminant(&om.status) == std::mem::discriminant(&OfficeManagerStatus::Free)
+                                                } else {
+                                                    false
                                                 }
-                                                else {
-                                                    println!("OFDSIOFOJ");
-                                                    if exail_om_clone.read().unwrap().can_attribute_profile_to_office(&job_wanted) {
-                                                        println!("ça rentre pas dedans c pas normal");
-                                                        // tell HR to prospect then hire
-                                                        ping_hr = true;
+                                            };
+                                            if !is_free {
+                                                all_om_free = false;
+                                                continue;
+                                            }
+                                            if exail_om_clone.read().unwrap().can_attribute_profile_to_office(&job_wanted) {
+                                                ping_hr = true;
+                                            }
+                                            else {
+                                                let category = match &job_wanted {
+                                                    Job::LogisticsAgent => BuildingCategory::Storage(None),
+                                                    Job::ProductionAgent => BuildingCategory::Workshop,
+                                                    _ => BuildingCategory::Office,
+                                                };
+                                                if let Ok(building_workshop) = exail_om_clone.read().unwrap().check_if_office_unfurnished(&category) {
+                                                    if *exail_om_clone.read().unwrap().money.read().unwrap() - ((OFFICE_MENSUAL_COST + OFFICE_ONESHOT_COST) as isize) < 0 {
+                                                        tx_to_rustyline_om.send(Err("Not enough money to furnish the building".to_string())).unwrap();
+                                                        break 'outer;
                                                     }
-                                                    else {
-                                                        // no Workshop available, let's rent+furnish one
-                                                        let category = match &job_wanted {
-                                                            Job::LogisticsAgent => BuildingCategory::Storage(None),
-                                                            Job::ProductionAgent => BuildingCategory::Workshop,
-                                                            _ => BuildingCategory::Office,
-                                                        };
-                                                        if let Ok(building_workshop) = exail_om_clone.read().unwrap().check_if_office_unfurnished(&category) {
-                                                            // furnish 
-                                                            if *exail_om_clone.read().unwrap().money.read().unwrap() - ((OFFICE_MENSUAL_COST + OFFICE_ONESHOT_COST) as isize) < 0 {
-                                                                tx_to_rustyline_om.send(Err("Not enough money to furnish the building".to_string())).unwrap();
-                                                                break 'outer;
-                                                            }
-                                                            *building_workshop.write().unwrap().affected.write().unwrap() = true;
-                                                            match &job_wanted {
-                                                                Job::LogisticsAgent => om.status = OfficeManagerStatus::FurnishOffice(BuildingCategory::Storage(None)),
-                                                                Job::ProductionAgent => om.status = OfficeManagerStatus::FurnishOffice(BuildingCategory::Workshop),
-                                                                _ => om.status = OfficeManagerStatus::FurnishOffice(BuildingCategory::Office),
-                                                            }
-                                                            om.busy_for = OFFICE_MANAGER_FURNISH_TIME;
-                                                            all_om_free = false;
-                                                            ping_hr = true;     // Building now available, tell HR to prospect then hire
+                                                    *building_workshop.write().unwrap().affected.write().unwrap() = true;
+                                                    let mut om_write = om_arc.write().unwrap();
+                                                    if let WorkerEnum::OfficeManager(om) = &mut om_write.job {
+                                                        match &job_wanted {
+                                                            Job::LogisticsAgent => om.status = OfficeManagerStatus::FurnishOffice(BuildingCategory::Storage(None)),
+                                                            Job::ProductionAgent => om.status = OfficeManagerStatus::FurnishOffice(BuildingCategory::Workshop),
+                                                            _ => om.status = OfficeManagerStatus::FurnishOffice(BuildingCategory::Office),
                                                         }
-                                                        else if !ping_hr {
-                                                            // rent
-                                                            match &job_wanted {
-                                                                Job::LogisticsAgent => om.status = OfficeManagerStatus::RentOffice(BuildingCategory::Storage(None)),
-                                                                Job::ProductionAgent => om.status = OfficeManagerStatus::RentOffice(BuildingCategory::Workshop),
-                                                                _ => om.status = OfficeManagerStatus::RentOffice(BuildingCategory::Office),
-                                                            }
-                                                            om.busy_for = OFFICE_MANAGER_RENT_TIME;
-                                                            all_om_free = false;
-                                                        }
+                                                        om.busy_for = OFFICE_MANAGER_FURNISH_TIME;
                                                     }
+                                                    all_om_free = false;
+                                                    ping_hr = true;
+                                                }
+                                                else if !ping_hr {
+                                                    let mut om_write = om_arc.write().unwrap();
+                                                    if let WorkerEnum::OfficeManager(om) = &mut om_write.job {
+                                                        match &job_wanted {
+                                                            Job::LogisticsAgent => om.status = OfficeManagerStatus::RentOffice(BuildingCategory::Storage(None)),
+                                                            Job::ProductionAgent => om.status = OfficeManagerStatus::RentOffice(BuildingCategory::Workshop),
+                                                            _ => om.status = OfficeManagerStatus::RentOffice(BuildingCategory::Office),
+                                                        }
+                                                        om.busy_for = OFFICE_MANAGER_RENT_TIME;
+                                                    }
+                                                    all_om_free = false;
                                                 }
                                             }
                                         }
@@ -810,29 +826,42 @@ fn main() -> Result<()> {
                     if let Some(tm_hr_worker) = tm_worker {
                         let mut all_hr_free = true;
                         if let WorkerEnum::TeamManager(tm) = &tm_hr_worker.read().unwrap().job {
-                            for hr in &tm.subteam {
-                                if let WorkerEnum::HumanResources(hr) = &mut hr.write().unwrap().job {
-                                    if std::mem::discriminant(&hr.status) != std::mem::discriminant(&HumanResourcesStatus::Free) {
-                                        all_hr_free = false;
+                            for hr_arc in &tm.subteam {
+                                let is_free = {
+                                    let hr_read = hr_arc.read().unwrap();
+                                    if let WorkerEnum::HumanResources(hr) = &hr_read.job {
+                                        std::mem::discriminant(&hr.status) == std::mem::discriminant(&HumanResourcesStatus::Free)
+                                    } else {
+                                        false
                                     }
-                                    else if !hired {
-                                        if let Some(profile) = exail_hr_clone.read().unwrap().get_profile(&val) {
-                                            // hire
-                                            if !exail_hr_clone.read().unwrap().can_attribute_profile_to_office(&val) {
-                                                tx_to_rustyline_hr.send(Err("Can't attribute Job to Office".to_string())).unwrap();
-                                                break 'outer; 
-                                            }
+                                };
+                                if !is_free {
+                                    all_hr_free = false;
+                                    continue;
+                                }
+                                if !hired {
+                                    if let Some(profile) = exail_hr_clone.read().unwrap().get_profile(&val) {
+                                        // hire
+                                        if !exail_hr_clone.read().unwrap().can_attribute_profile_to_office(&val) {
+                                            tx_to_rustyline_hr.send(Err("Can't attribute Job to Office".to_string())).unwrap();
+                                            break 'outer; 
+                                        }
+                                        let mut hr_write = hr_arc.write().unwrap();
+                                        if let WorkerEnum::HumanResources(hr) = &mut hr_write.job {
                                             hr.status = HumanResourcesStatus::HireProfile(val.clone(), None, None);
                                             hr.busy_for = HUMAN_RESOURCES_HIRE_TIME;
-                                            *profile.0.write().unwrap().hired_in_progress.write().unwrap() = true;
-                                            all_hr_free = false;
-                                            hired = true;
                                         }
-                                        else {
+                                        *profile.0.write().unwrap().hired_in_progress.write().unwrap() = true;
+                                        all_hr_free = false;
+                                        hired = true;
+                                    }
+                                    else {
+                                        let mut hr_write = hr_arc.write().unwrap();
+                                        if let WorkerEnum::HumanResources(hr) = &mut hr_write.job {
                                             hr.status = HumanResourcesStatus::ProspectProfiles(vec![val.clone()]);
                                             hr.busy_for = HUMAN_RESOURCES_PROSPECT_TIME;
-                                            all_hr_free = false;
                                         }
+                                        all_hr_free = false;
                                     }
                                 }
                             }

@@ -527,7 +527,6 @@ impl Company {
         Err("No suitable building available".to_string())
     }
     pub fn can_attribute_profile_to_office(&self, profile: &Job) -> bool{
-        println!("can_attribute_profile_to_office");
         for building in self.buildings.read().unwrap().iter() {
             let building_rwl = building.read().unwrap();
             match &profile {
@@ -544,7 +543,6 @@ impl Company {
                             let mut total_directors_space = 0;
                             let mut total_executive_space = 0;
                             for worker in &building_rwl.workers{
-                                println!("{}", worker.read().unwrap());
                                 match worker.read().unwrap().category{
                                     JobCategory::Director => total_directors_space += OFFICE_SPACE_PER_WORKER,
                                     JobCategory::Executive => total_executive_space += OPENSPACE_SPACE_PER_WORKER,
