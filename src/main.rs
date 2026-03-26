@@ -311,6 +311,16 @@ fn main() -> Result<()> {
                                                                 components_generated += batch;
                                                                 all_pm_free = false;
                                                             }
+                                                            else {
+                                                                tx_to_rustyline_pm.send(Err("not enough storage".to_string())).unwrap();
+                                                                error_pm = true;
+                                                                break;
+                                                            }
+                                                        }
+                                                        else {
+                                                            tx_to_rustyline_pm.send(Err("not enough storage".to_string())).unwrap();
+                                                            error_pm = true;
+                                                            break;
                                                         }
                                                     }
                                                     else {
@@ -515,6 +525,10 @@ fn main() -> Result<()> {
                                                         cm.status = CommercialStatus::DeliverToCustomer(customer.read().unwrap().id);
                                                         cm.busy_for = COMMERCIAL_DELIVER_TIME;
                                                         all_cm_free = false;
+                                                    }
+                                                    else {
+                                                        tx_to_rustyline_cm.send(Err("no customers".to_string())).unwrap();
+                                                        break 'outer;
                                                     }
                                                 }
                                             }
