@@ -28,13 +28,13 @@ pub fn automatic_gamemode(is_automatic_gamemode:bool, rl: &mut Editor<(), FileHi
     let mut old_money = MANUAL_GAMEMODE_INITIAL_MONEY as isize;  // var needed for that gamerule
 
     loop {
-        if old_money > *exail.write().unwrap().money.read().unwrap() {
+        if old_money > *exail.read().unwrap().money.read().unwrap() {
             no_profit_months_counter+=1;
         }
         else{
             no_profit_months_counter = 0;
         }
-        old_money = *exail.write().unwrap().money.read().unwrap();
+        old_money = *exail.read().unwrap().money.read().unwrap();
         let readline = rl.readline(">> ");
         match readline {
             Ok(line) => {

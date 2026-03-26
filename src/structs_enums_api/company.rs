@@ -103,11 +103,14 @@ impl Company {
     }
     pub fn get_logistics_agent(&self) -> Option<Arc<RwLock<Worker>>> {
         for worker in self.workers.read().unwrap().iter() {
-            if let WorkerEnum::LogisticsAgent(la) = &worker.read().unwrap().job {
-                if std::mem::discriminant(&la.status) != std::mem::discriminant(&LogisticsAgentStatus::Free) {
-                    continue;
+            // todo?: don't use LA in next_month()/CommercialStatus::DeliverToCustomer instead of try_read()
+            if let Ok(w) = worker.try_read() {
+                if let WorkerEnum::LogisticsAgent(la) = &w.job {
+                    if std::mem::discriminant(&la.status) != std::mem::discriminant(&LogisticsAgentStatus::Free) {
+                        continue;
+                    }
+                    return Some(worker.clone());
                 }
-                return Some(worker.clone());
             }
         }
         None
@@ -180,7 +183,7 @@ impl Company {
     }
     pub fn get_unaffected_customer_no_order(&self) -> Result<Arc<RwLock<Customer>>, String> {
         // get a customer with order, 
-        for customer in self.customers.write().unwrap().iter() {
+        for customer in self.customers.read().unwrap().iter() {
             if let None = customer.read().unwrap().get_order_copy() && !customer.read().unwrap().affected {
                 return Ok(customer.clone());
             }
@@ -189,7 +192,7 @@ impl Company {
     }
     pub fn get_unaffected_customer_with_order(&self) -> Result<Arc<RwLock<Customer>>, String> {
         // get a customer with order, 
-        for customer in self.customers.write().unwrap().iter() {
+        for customer in self.customers.read().unwrap().iter() {
             if let Some(_) = customer.read().unwrap().get_order_copy() && !customer.read().unwrap().affected {
                 return Ok(customer.clone());
             }
