@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 impl Company {
     pub fn next_month(&mut self) {
-        self.months_passed += 1;
+        *self.months_passed.write().unwrap() += 1;
         *self.money.write().unwrap() -= *self.monthly_costs.read().unwrap() as isize;
         let mut components_used = 0;
         let mut money_spent = 0;
@@ -258,7 +258,7 @@ impl Company {
                                         let customer = self.get_affected_customer_no_order_by_id(customer_id);
                                         match customer {
                                             Ok(customer) => {
-                                                let qty = c.sell(customer.clone(), self.months_passed);
+                                                let qty = c.sell(customer.clone(), *self.months_passed.read().unwrap());
                                                 *self.last_sold_quantities.write().unwrap() += qty;
                                                 customer.write().unwrap().is_first_order = false;
                                                 customer.write().unwrap().affected = false;
@@ -284,7 +284,7 @@ impl Company {
                                                             // safe unwrap because get_customer checked if there is an order in customer
                                                             match products{
                                                                 Ok(products) =>{
-                                                                    let delivery = c.deliver(customer.clone(), products, self.months_passed);
+                                                                    let delivery = c.deliver(customer.clone(), products, *self.months_passed.read().unwrap());
                                                                     match delivery {
                                                                         Ok(money) => {
                                                                             customer.write().unwrap().affected = false;
@@ -401,7 +401,7 @@ impl Company {
             match order_rwl_write {
                 Some(order) => {
                     // *customer.deadline_exceeded_counter is incremented (if needed) in deliver() called by a Commercial in next_month()
-                    if self.months_passed >= order.start_time + 24 {
+                    if *self.months_passed.read().unwrap() >= order.start_time + 24 {
                         println!("The deadline for Customer n°{} has been exceeded by 2 years. Therefore this Customer has been lost.", customer_rwl_write.id);
                         log::warn!("{}", &format!("The deadline for Customer n°{} has been exceeded by 2 years. Therefore this Customer has been lost.", customer_rwl_write.id));
                         customer_rwl_write.deadline_exceeded_counter += 1;

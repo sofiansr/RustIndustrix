@@ -16,8 +16,10 @@ pub struct Company {
     pub workers: Arc<RwLock<Vec<Arc<RwLock<Worker>>>>>,
     pub customers: Arc<RwLock<Vec<Arc<RwLock<Customer>>>>>,
     pub suppliers: RwLock<Vec<Arc<RwLock<Supplier>>>>,
-    pub months_passed: usize,
+    pub months_passed: Arc<RwLock<usize>>,
     pub last_sold_quantities: Arc<RwLock<usize>>,
+    pub old_money: Arc<RwLock<isize>>,
+    pub no_profit_months_counter: Arc<RwLock<usize>>
 }
 
 
@@ -640,14 +642,14 @@ use colorize::AnsiColor;
 #[allow(clippy::print_in_format_impl)]
 impl fmt::Display for Company {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        println!();
-        println!();
-        println!("========================= RustIndustrix =========================");
-        println!("                         © Sofiane NISAR                      ");
-        println!();
-        println!("{}", format!("TIME = {}", self.months_passed).blue());
-        println!("{}", format!("MONEY = {}", self.money.read().unwrap()).green());
-        println!("{}", format!("MONTHLY COSTS = {}", self.monthly_costs.read().unwrap()).green());
+        writeln!(f)?;
+        writeln!(f)?;
+        writeln!(f, "========================= RustIndustrix =========================")?;
+        writeln!(f, "                         © Sofiane NISAR                      ")?;
+        writeln!(f)?;
+        writeln!(f, "{}", format!("TIME = {}", self.months_passed.read().unwrap()).blue())?;
+        writeln!(f, "{}", format!("MONEY = {}", self.money.read().unwrap()).green())?;
+        writeln!(f, "{}", format!("MONTHLY COSTS = {}", self.monthly_costs.read().unwrap()).green())?;
 
         let mut total_office = 0;
         let mut total_furnished_office = 0;
@@ -682,9 +684,9 @@ impl fmt::Display for Company {
                 },
             };
         }
-        println!("{}", format!("{} OFFICES               {} furnished", total_office, total_furnished_office).red());
-        println!("{}", format!("{} WORKSHOPS             {} furnished", total_workshop, total_furnished_workshop).red());
-        println!("{}", format!("{} STORAGES              {} furnished, {} assigned", total_storage, total_furnished_storage, total_assigned_storages).red());
+        writeln!(f, "{}", format!("{} OFFICES               {} furnished", total_office, total_furnished_office).red())?;
+        writeln!(f, "{}", format!("{} WORKSHOPS             {} furnished", total_workshop, total_furnished_workshop).red())?;
+        writeln!(f, "{}", format!("{} STORAGES              {} furnished, {} assigned", total_storage, total_furnished_storage, total_assigned_storages).red())?;
 
         // components & products
         let mut total_components = 0;
@@ -697,9 +699,9 @@ impl fmt::Display for Company {
                 total_storage_left += storage.read().unwrap().storage_left;
             }
         }
-        println!("{}", format!("{} storage left :", total_storage_left).cyan());
-        println!("{}", format!("    {} components", total_components).cyan());
-        println!("{}", format!("    {} products", total_products).cyan());
+        writeln!(f, "{}", format!("{} storage left :", total_storage_left).cyan())?;
+        writeln!(f, "{}", format!("    {} components", total_components).cyan())?;
+        writeln!(f, "{}", format!("    {} products", total_products).cyan())?;
 
         let mut sd_workers_lst: Vec<Arc<RwLock<Worker>>> = Vec::new();
         let mut tm_workers_lst: Vec<Arc<RwLock<Worker>>> = Vec::new();
@@ -757,7 +759,7 @@ impl fmt::Display for Company {
         all_workers_ordered_lst.extend(c_workers_lst);
         all_workers_ordered_lst.extend(mm_workers_lst);
         for worker in all_workers_ordered_lst{
-            println!("{}", format!("{}", worker.read().unwrap()).magenta());
+            writeln!(f, "{}", format!("{}", worker.read().unwrap()).magenta())?;
         }        
         
         let mut total_suppliers_free = 0;
@@ -768,12 +770,12 @@ impl fmt::Display for Company {
                 total_components_available += supplier.write().unwrap().quantity_available;
             }
         }
-        println!("{}", format!("{} suppliers, {} with components, {} components available to buy", self.suppliers.read().unwrap().len(), total_suppliers_free, total_components_available).b_blue());
+        writeln!(f, "{}", format!("{} suppliers, {} with components, {} components available to buy", self.suppliers.read().unwrap().len(), total_suppliers_free, total_components_available).b_blue())?;
         
-        println!("{}", format!("{} customers :", self.customers.read().unwrap().len()).black());
+        writeln!(f, "{}", format!("{} customers :", self.customers.read().unwrap().len()).black())?;
         for customer in self.customers.read().unwrap().iter(){
             if let Some(order) = &*customer.read().unwrap().order.read().unwrap() {
-                println!("{}", format!("    ID : {} / Products wanted : {} / Date of Order : {} / To deliver within {} months / Price : {} / Deadline exceeded {} times", customer.read().unwrap().id, order.quantity, order.start_time, order.deadline, order.price, customer.read().unwrap().deadline_exceeded_counter).black());
+                writeln!(f, "{}", format!("    ID : {} / Products wanted : {} / Date of Order : {} / To deliver within {} months / Price : {} / Deadline exceeded {} times", customer.read().unwrap().id, order.quantity, order.start_time, order.deadline, order.price, customer.read().unwrap().deadline_exceeded_counter).black())?;
             }
             else if customer.read().unwrap().order.read().unwrap().is_none(){
                 let text = if customer.read().unwrap().is_first_order {
@@ -782,21 +784,21 @@ impl fmt::Display for Company {
                     ""
                 };
 
-                println!("{}", format!("    ID : {} / Customer without Order / {}No order since {} months / Deadline exceeded {} times", customer.read().unwrap().id, text, customer.read().unwrap().no_order_since, customer.read().unwrap().deadline_exceeded_counter).black());
+                writeln!(f, "{}", format!("    ID : {} / Customer without Order / {}No order since {} months / Deadline exceeded {} times", customer.read().unwrap().id, text, customer.read().unwrap().no_order_since, customer.read().unwrap().deadline_exceeded_counter).black())?;
             }
         }
 
-        println!("{}", format!("{} profiles : ", self.profiles.read().unwrap().len()).yellow());
+        writeln!(f, "{}", format!("{} profiles : ", self.profiles.read().unwrap().len()).yellow())?;
         for profile in self.profiles.read().unwrap().iter() {
             let prf = profile.read().unwrap();
             if !*prf.hired_in_progress.read().unwrap() {
-                println!("    {}", format!("{} (not hired since {} months)", prf.potential_job, prf.not_hired_since_months).yellow());
+                writeln!(f, "    {}", format!("{} (not hired since {} months)", prf.potential_job, prf.not_hired_since_months).yellow())?;
             }
         }
         
 
 
-        println!();
+        writeln!(f)?;
         write!(f, "")
     }
 }

@@ -617,7 +617,7 @@ pub fn manual_gamemode(is_automatic_gamemode: bool, rl: &mut Editor<(), FileHist
                                 println!();
                                 // break
                             }
-                            if exail.months_passed == 30*12{
+                            if *exail.months_passed.read().unwrap() == 30*12{
                                 // gamerule : win if the business alive since 30 years
                                 log::info!("User won the game");
                                 println!();
@@ -634,7 +634,7 @@ pub fn manual_gamemode(is_automatic_gamemode: bool, rl: &mut Editor<(), FileHist
                             }
                             println!("{}", exail);
                             let _ = rl.add_history_entry(line.as_str());
-                            log::info!("Month {} started", exail.months_passed);
+                            log::info!("Month {} started", exail.months_passed.read().unwrap());
                         }
                         MyCommand::Exit =>{
                             log::info!("User ran Exit Command");

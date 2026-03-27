@@ -15,8 +15,7 @@ pub fn get_tx(job: Job, txs: &Vec<SDCommand>) -> Option<Sender<ToTMChannel>> {
 
 
 pub fn automatic_gamemode(is_automatic_gamemode:bool, rl: &mut Editor<(), FileHistory>, exail: Arc<RwLock<Company>>, txs_to_tm: Arc<RwLock<Vec<SDCommand>>>, rx_from_main: Receiver<core::result::Result<(), String>> ) {
-    
-    let handle = thread::spawn(move || {
+    let err_handle = thread::spawn(move || {
         loop {
             if let Ok(val) = rx_from_main.recv() {
                 println!("{}", val.unwrap_err());
@@ -24,18 +23,62 @@ pub fn automatic_gamemode(is_automatic_gamemode:bool, rl: &mut Editor<(), FileHi
         }
     });
 
-    let mut no_profit_months_counter = 0; // gamerule : game lost if no profit since 36 months
-    let mut old_money = MANUAL_GAMEMODE_INITIAL_MONEY as isize;  // var needed for that gamerule
+    *exail.read().unwrap().no_profit_months_counter.write().unwrap() = 0; // gamerule : game lost if no profit since 36 months
+    *exail.read().unwrap().old_money.write().unwrap() = MANUAL_GAMEMODE_INITIAL_MONEY as isize;  // var needed for that gamerule
 
     loop {
-        if old_money > *exail.read().unwrap().money.read().unwrap() {
-            no_profit_months_counter+=1;
+        if *exail.read().unwrap().old_money.read().unwrap() > *exail.read().unwrap().money.read().unwrap() {
+            *exail.read().unwrap().no_profit_months_counter.write().unwrap() += 1;
         }
         else{
-            no_profit_months_counter = 0;
+            *exail.read().unwrap().no_profit_months_counter.write().unwrap() = 0;
         }
-        old_money = *exail.read().unwrap().money.read().unwrap();
-        let readline = rl.readline(">> ");
+        *exail.read().unwrap().old_money.write().unwrap() = *exail.read().unwrap().money.read().unwrap();
+        if *exail.read().unwrap().months_passed.read().unwrap() == 12*30 {
+            log::info!("User won the game");
+            println!();
+            println!("{}", "You win !".to_string().green());
+            println!("{}", "Here is a recap of the progress made so far by your business :".to_string().red());
+            println!("{}", exail.read().unwrap());
+            println!();
+            println!("{}", "Thanks for playing !".to_string().cyan());
+            println!();
+            println!();
+            println!("=================================================================");
+            println!();
+            break;
+        }
+        else if *exail.read().unwrap().no_profit_months_counter.write().unwrap() == 36 {
+            log::info!("User lose the game");
+            println!();
+            println!("{}","You lost !".to_string().red());
+            println!("{}", "You made no profit since 36 months".to_string().red());
+            println!("{}", "Here is a recap of the progress made so far by your business :".to_string().red());
+            println!("{}", exail.read().unwrap());
+            println!();
+            println!("{}", "Thanks for playing !".to_string().green());
+            println!();
+            println!();
+            println!("=================================================================");
+            println!();
+            break;
+        }
+        else if *exail.read().unwrap().money.read().unwrap() < 0 {
+            log::info!("User lose the game");
+            println!();
+            println!("{}","You lost !".to_string().red());
+            println!("{}", "Your monthly expenses were higher than your balance, so you are now bankrupt".to_string().red());
+            println!("{}", "Here is a recap of the progress made so far by your business :".to_string().red());
+            println!("{}", exail.read().unwrap());
+            println!();
+            println!("{}", "Thanks for playing !".to_string().green());
+            println!();
+            println!();
+            println!("=================================================================");
+            println!();
+            break;
+        }
+        let readline = rl.readline(">>> ");
         match readline {
             Ok(line) => {
                 let tokens_lst = tokenize_input(&line); // [ Token{Command("Help")} ]

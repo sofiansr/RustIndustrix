@@ -63,7 +63,8 @@ pub struct TeamManagerToClockMessage {  // TMTCM
 #[derive(Debug)]
 pub enum ToTMChannel {
     Clock(ThreadStatus),
-    Rustyline(ServiceDirectorDecision)
+    Rustyline(ServiceDirectorDecision),
+    Shutdown
 }
 
 pub fn get_tx(job: Job, threads: &Vec<Arc<RwLock<ManagerThreadClient>>>) -> Option<Sender<ToTMChannel>> {
@@ -96,8 +97,6 @@ fn main() -> Result<()> {
     }
     log::info!("Rustyline initialized");
 
-    let mut no_profit_months_counter = 0; // gamerule : game lost if no profit since 36 months
-    let mut old_money = MANUAL_GAMEMODE_INITIAL_MONEY as isize;  // var needed for that gamerule
     let mut is_automatic_gamemode = false;
 
     let mut comp: Option<Company> = None;
@@ -110,7 +109,6 @@ fn main() -> Result<()> {
                 let x: usize = line.parse().unwrap_or(0);
                 if x==2 {
                     is_automatic_gamemode = true;
-                    old_money = AUTOMATIC_GAMEMODE_INITIAL_MONEY as isize;
                     comp = Some(automatic_gamemode_game_start());
                     log::info!("User choose the automatic gamemode");
                     log::info!("Game initialized");
@@ -233,7 +231,26 @@ fn main() -> Result<()> {
                             }
                             cycle_ready.clear();
                         }
+                        println!("{}", exail_clock_clone.read().unwrap()); // print after a Decision ends
                     }
+                }
+                if *exail_clock_clone.read().unwrap().no_profit_months_counter.read().unwrap() == 36 || *exail_clock_clone.read().unwrap().months_passed.read().unwrap() >= 12*30 || *exail_clock_clone.read().unwrap().money.read().unwrap() < 0 {
+                    for job in &active_threads {
+                        let tx = get_tx(job.clone(), &manager_thread_vec);
+                        if let Some(tx) = tx {
+                            tx.send(ToTMChannel::Shutdown).unwrap();
+                        }
+                    }
+                    for job in &cycle_ready {
+                        let tx = get_tx(job.clone(), &manager_thread_vec);
+                        if let Some(tx) = tx {
+                            tx.send(ToTMChannel::Shutdown).unwrap();
+                        }
+                    }
+                    break;
+                }
+                else {
+                    // println!("{}", exail_clock_clone.read().unwrap());
                 }
             }
         }
@@ -260,7 +277,7 @@ fn main() -> Result<()> {
     let tx_to_rustyline_pm = tx_to_rustyline.clone();
     let tx_to_clock_pm = tx_to_clock.clone();
     let handle_pm = thread::spawn(move || {
-        loop {
+        'outer: loop {
             if let Ok(val) = rx_bidirectionnal_clock_rustyline_to_tm_pm.recv() {
                 println!("{:?}", val);
                 println!("ping PM");
@@ -270,7 +287,7 @@ fn main() -> Result<()> {
                         if let ServiceDirectorDecisionType::ProductionIncreaseComponents(components_needed) = val.decision {
                             let mut components_generated = 0;
                             // make the thread active to the clock
-                            tx_to_clock_pm.send(TeamManagerToClockMessage { job: Job::PurchasingManager, message: ClockThreadMessage::ThreadWorkStart }).unwrap();
+                            tx_to_clock_pm.send(TeamManagerToClockMessage { job: Job::PurchasingManager, message: ClockThreadMessage::ThreadWorkStart }).unwrap_or_else(|_| println!("SendUnwrapError"));
                             let mut error_pm = false;
                             loop {
                                 let tm_worker = exail_pm_clone.read().unwrap().get_team_manager_by_job(Job::PurchasingManager);
@@ -326,19 +343,21 @@ fn main() -> Result<()> {
                                         break;
                                     }
                                     // else, Ask clock for next_month()
-                                    tx_to_clock_pm.send(TeamManagerToClockMessage { job: Job::PurchasingManager, message: ClockThreadMessage::ThreadCycleCompleted }).unwrap();
+                                    tx_to_clock_pm.send(TeamManagerToClockMessage { job: Job::PurchasingManager, message: ClockThreadMessage::ThreadCycleCompleted }).unwrap_or_else(|_| println!("SendUnwrapError"));
                                     if let Ok(clock_val) = rx_bidirectionnal_clock_rustyline_to_tm_pm.recv() {
                                         match clock_val {
                                             ToTMChannel::Rustyline(_) => continue,
                                             ToTMChannel::Clock(_) => continue,
+                                            ToTMChannel::Shutdown => break 'outer,
                                         }
                                     }
                                 }
                             }
                             println!("done PM : {} {}", components_needed, components_generated);
-                            tx_to_clock_pm.send(TeamManagerToClockMessage { job: Job::PurchasingManager, message: ClockThreadMessage::ThreadWorkDone }).unwrap();
+                            tx_to_clock_pm.send(TeamManagerToClockMessage { job: Job::PurchasingManager, message: ClockThreadMessage::ThreadWorkDone }).unwrap_or_else(|_| println!("SendUnwrapError"));
                         }
                     }
+                    ToTMChannel::Shutdown => break
                 }
             }
         }
@@ -349,18 +368,17 @@ fn main() -> Result<()> {
     let tx_to_clock_pa = tx_to_clock.clone();
 
     let handle_pa = thread::spawn(move || {
-        loop {
+        'outer: loop {
             if let Ok(val) = rx_bidirectionnal_clock_rustyline_to_tm_pa.recv() {
                 println!("{:?}", val);
                 println!("ping PA");
-                
                 match val {
                     ToTMChannel::Clock(_) => continue,
                     ToTMChannel::Rustyline(val) => {
                         if let ServiceDirectorDecisionType::ProductionIncreaseProducts(products_needed) = val.decision {
                             let mut products_generated = 0;
                             // make the thread active to the clock
-                            tx_to_clock_pa.send(TeamManagerToClockMessage { job: Job::ProductionAgent, message: ClockThreadMessage::ThreadWorkStart }).unwrap();
+                            tx_to_clock_pa.send(TeamManagerToClockMessage { job: Job::ProductionAgent, message: ClockThreadMessage::ThreadWorkStart }).unwrap_or_else(|_| println!("SendUnwrapError"));
                             let mut error_pa = false;
                             loop {
                                 let tm_worker = exail_pa_clone.read().unwrap().get_team_manager_by_job(Job::ProductionAgent);
@@ -403,19 +421,21 @@ fn main() -> Result<()> {
                                         break;
                                     }
                                     // ask clock for next_month()
-                                    tx_to_clock_pa.send(TeamManagerToClockMessage { job: Job::ProductionAgent, message: ClockThreadMessage::ThreadCycleCompleted }).unwrap();
+                                    tx_to_clock_pa.send(TeamManagerToClockMessage { job: Job::ProductionAgent, message: ClockThreadMessage::ThreadCycleCompleted }).unwrap_or_else(|_| println!("SendUnwrapError"));
                                     if let Ok(clock_val) = rx_bidirectionnal_clock_rustyline_to_tm_pa.recv() {
                                         match clock_val {
                                             ToTMChannel::Rustyline(_) => continue,
                                             ToTMChannel::Clock(_) => continue,
+                                            ToTMChannel::Shutdown => break 'outer,
                                         }
                                     }
                                 }
                             }
                             println!("done PA : {} {}", products_needed, products_generated);
-                            tx_to_clock_pa.send(TeamManagerToClockMessage { job: Job::ProductionAgent, message: ClockThreadMessage::ThreadWorkDone }).unwrap();
+                            tx_to_clock_pa.send(TeamManagerToClockMessage { job: Job::ProductionAgent, message: ClockThreadMessage::ThreadWorkDone }).unwrap_or_else(|_| println!("SendUnwrapError"));
                         }
                     }
+                    ToTMChannel::Shutdown => break
                 }
             }
         }
@@ -428,18 +448,19 @@ fn main() -> Result<()> {
     let tx_to_clock_cm = tx_to_clock.clone();
     let tx_to_rustyline_cm = tx_to_rustyline.clone();
     let commercial_handle = thread::spawn(move || {
-        loop {
+        'first_outer: loop {
             if let Ok(val) = rx_bidirectionnal_clock_rustyline_to_tm_cm.recv() {
                 println!("{:?}", val);
                 println!("ping Commercial");
                 match val {
+                    ToTMChannel::Shutdown => break,
                     ToTMChannel::Clock(_) => continue,
                     ToTMChannel::Rustyline(val) => {
                         if let ServiceDirectorDecisionType::CommercialIncreaseOrders(products_to_sell_needed) = val.decision {
                             let mut products_sold = 0;
                             *exail_cm_clone.read().unwrap().last_sold_quantities.write().unwrap() = 0;      // reset the shared counter
                             // make the thread active to the clock
-                            tx_to_clock_cm.send(TeamManagerToClockMessage { job: Job::Commercial, message: ClockThreadMessage::ThreadWorkStart }).unwrap();
+                            tx_to_clock_cm.send(TeamManagerToClockMessage { job: Job::Commercial, message: ClockThreadMessage::ThreadWorkStart }).unwrap_or_else(|_| println!("SendUnwrapError"));
                             loop {
                                 let tm_worker = exail_cm_clone.read().unwrap().get_team_manager_by_job(Job::Commercial);
                                 if let Some(tm_cm_worker) = tm_worker {
@@ -474,20 +495,21 @@ fn main() -> Result<()> {
                                         break;
                                     }
                                     // else, Ask clock for next_month()
-                                    tx_to_clock_cm.send(TeamManagerToClockMessage { job: Job::Commercial, message: ClockThreadMessage::ThreadCycleCompleted }).unwrap();
+                                    tx_to_clock_cm.send(TeamManagerToClockMessage { job: Job::Commercial, message: ClockThreadMessage::ThreadCycleCompleted }).unwrap_or_else(|_| println!("SendUnwrapError"));
                                     if let Ok(clock_val) = rx_bidirectionnal_clock_rustyline_to_tm_cm.recv() {
                                         match clock_val {
                                             ToTMChannel::Rustyline(_) => continue,
                                             ToTMChannel::Clock(_) => continue,
+                                            ToTMChannel::Shutdown => break 'first_outer,
                                         }
                                     }
                                 }
                             }
                             println!("done CM : {} {}", products_to_sell_needed, products_sold);
-                            tx_to_clock_cm.send(TeamManagerToClockMessage { job: Job::Commercial, message: ClockThreadMessage::ThreadWorkDone }).unwrap();
+                            tx_to_clock_cm.send(TeamManagerToClockMessage { job: Job::Commercial, message: ClockThreadMessage::ThreadWorkDone }).unwrap_or_else(|_| println!("SendUnwrapError"));
                         }
                         else if let ServiceDirectorDecisionType::CommercialFocusOrders = val.decision {
-                            tx_to_clock_cm.send(TeamManagerToClockMessage { job: Job::Commercial, message: ClockThreadMessage::ThreadWorkStart }).unwrap();
+                            tx_to_clock_cm.send(TeamManagerToClockMessage { job: Job::Commercial, message: ClockThreadMessage::ThreadWorkStart }).unwrap_or_else(|_| println!("SendUnwrapError"));
                             'outer: loop {
                                 let tm_worker = exail_cm_clone.read().unwrap().get_team_manager_by_job(Job::Commercial);
                                 if let Some(tm_cm_worker) = tm_worker {
@@ -526,9 +548,10 @@ fn main() -> Result<()> {
                                         break;
                                     }
                                     // else, Ask clock for next_month()
-                                    tx_to_clock_cm.send(TeamManagerToClockMessage { job: Job::Commercial, message: ClockThreadMessage::ThreadCycleCompleted }).unwrap();
+                                    tx_to_clock_cm.send(TeamManagerToClockMessage { job: Job::Commercial, message: ClockThreadMessage::ThreadCycleCompleted }).unwrap_or_else(|_| println!("SendUnwrapError"));
                                     if let Ok(clock_val) = rx_bidirectionnal_clock_rustyline_to_tm_cm.recv() {
                                         match clock_val {
+                                            ToTMChannel::Shutdown => break 'first_outer,
                                             ToTMChannel::Rustyline(_) => continue,
                                             ToTMChannel::Clock(_) => continue,
                                         }
@@ -536,7 +559,7 @@ fn main() -> Result<()> {
                                 }
                             }
                             println!("done CM");
-                            tx_to_clock_cm.send(TeamManagerToClockMessage { job: Job::Commercial, message: ClockThreadMessage::ThreadWorkDone }).unwrap();
+                            tx_to_clock_cm.send(TeamManagerToClockMessage { job: Job::Commercial, message: ClockThreadMessage::ThreadWorkDone }).unwrap_or_else(|_| println!("SendUnwrapError"));
                         }
                     }
                 }
@@ -552,17 +575,18 @@ fn main() -> Result<()> {
     let tx_to_rustyline_om = tx_to_rustyline.clone();
     let (tx_om_to_hr, rx_hr_from_om) = channel::<Job>();    // OM to HR
     let om_handle = thread::spawn(move || {
-        loop {
+        'first_outer: loop {
             if let Ok(val) = rx_bidirectionnal_clock_rustyline_to_tm_om.recv() {
                 println!("{:?}", val);
                 println!("ping OM");
                 match val {
+                    ToTMChannel::Shutdown => break 'first_outer,
                     ToTMChannel::Clock(_) => continue,
                     ToTMChannel::Rustyline(val) => {
                         if let ServiceDirectorDecisionType::IncreaseStorageResources = val.decision {
                             // make the thread active to the clock
                             let mut ping_hr = false;
-                            tx_to_clock_om.send(TeamManagerToClockMessage { job: Job::OfficeManager, message: ClockThreadMessage::ThreadWorkStart }).unwrap();
+                            tx_to_clock_om.send(TeamManagerToClockMessage { job: Job::OfficeManager, message: ClockThreadMessage::ThreadWorkStart }).unwrap_or_else(|_| println!("SendUnwrapError"));
                             'outer: loop {
                                 if *exail_om_clone.read().unwrap().money.read().unwrap() <= 0 {
                                     tx_to_rustyline_om.send(Err("Not enough money to rent storage".to_string())).unwrap();
@@ -609,7 +633,7 @@ fn main() -> Result<()> {
                                         break;
                                     }
                                     // else, Ask clock for next_month()
-                                    tx_to_clock_om.send(TeamManagerToClockMessage { job: Job::OfficeManager, message: ClockThreadMessage::ThreadCycleCompleted }).unwrap();
+                                    tx_to_clock_om.send(TeamManagerToClockMessage { job: Job::OfficeManager, message: ClockThreadMessage::ThreadCycleCompleted }).unwrap_or_else(|_| println!("SendUnwrapError"));
                                     if let Ok(clock_val) = rx_bidirectionnal_clock_rustyline_to_tm_om.recv() {
                                         match clock_val {
                                             ToTMChannel::Rustyline(_) => {
@@ -618,12 +642,13 @@ fn main() -> Result<()> {
                                             ToTMChannel::Clock(_) => {
                                                 continue;
                                             },
+                                            ToTMChannel::Shutdown => break 'first_outer,
                                         }
                                     }
                                 }
                             }
                             println!("done OM");
-                            tx_to_clock_om.send(TeamManagerToClockMessage { job: Job::OfficeManager, message: ClockThreadMessage::ThreadWorkDone }).unwrap();
+                            tx_to_clock_om.send(TeamManagerToClockMessage { job: Job::OfficeManager, message: ClockThreadMessage::ThreadWorkDone }).unwrap_or_else(|_| println!("SendUnwrapError"));
                             if ping_hr {
                                 tx_om_to_hr.send(Job::LogisticsAgent).unwrap();
                             }
@@ -692,7 +717,7 @@ fn main() -> Result<()> {
                                         break;
                                     }
                                     // else, Ask clock for next_month()
-                                    tx_to_clock_om.send(TeamManagerToClockMessage { job: Job::OfficeManager, message: ClockThreadMessage::ThreadCycleCompleted }).unwrap();
+                                    tx_to_clock_om.send(TeamManagerToClockMessage { job: Job::OfficeManager, message: ClockThreadMessage::ThreadCycleCompleted }).unwrap_or_else(|_| println!("SendUnwrapError"));
                                     if let Ok(clock_val) = rx_bidirectionnal_clock_rustyline_to_tm_om.recv() {
                                         match clock_val {
                                             ToTMChannel::Rustyline(_) => {
@@ -701,12 +726,13 @@ fn main() -> Result<()> {
                                             ToTMChannel::Clock(_) => {
                                                 continue;
                                             },
+                                            ToTMChannel::Shutdown => break 'first_outer,
                                         }
                                     }
                                 }
                             }
                             println!("done OM");
-                            tx_to_clock_om.send(TeamManagerToClockMessage { job: Job::OfficeManager, message: ClockThreadMessage::ThreadWorkDone }).unwrap();
+                            tx_to_clock_om.send(TeamManagerToClockMessage { job: Job::OfficeManager, message: ClockThreadMessage::ThreadWorkDone }).unwrap_or_else(|_| println!("SendUnwrapError"));
                             if ping_hr {
                                 tx_om_to_hr.send(Job::ProductionAgent).unwrap();
                             }
@@ -714,7 +740,7 @@ fn main() -> Result<()> {
                         else if let ServiceDirectorDecisionType::IncreaseJobResources(job_wanted) = val.decision {
                             // make the thread active to the clock
                             let mut ping_hr = false;
-                            tx_to_clock_om.send(TeamManagerToClockMessage { job: Job::OfficeManager, message: ClockThreadMessage::ThreadWorkStart }).unwrap();
+                            tx_to_clock_om.send(TeamManagerToClockMessage { job: Job::OfficeManager, message: ClockThreadMessage::ThreadWorkStart }).unwrap_or_else(|_| println!("SendUnwrapError"));
                             'outer: loop {
                                 if *exail_om_clone.read().unwrap().money.read().unwrap() <= 0 {
                                     tx_to_rustyline_om.send(Err("Not enough money to continue".to_string())).unwrap();
@@ -784,7 +810,7 @@ fn main() -> Result<()> {
                                         break;
                                     }
                                     // else, Ask clock for next_month()
-                                    tx_to_clock_om.send(TeamManagerToClockMessage { job: Job::OfficeManager, message: ClockThreadMessage::ThreadCycleCompleted }).unwrap();
+                                    tx_to_clock_om.send(TeamManagerToClockMessage { job: Job::OfficeManager, message: ClockThreadMessage::ThreadCycleCompleted }).unwrap_or_else(|_| println!("SendUnwrapError"));
                                     if let Ok(clock_val) = rx_bidirectionnal_clock_rustyline_to_tm_om.recv() {
                                         match clock_val {
                                             ToTMChannel::Rustyline(_) => {
@@ -793,12 +819,13 @@ fn main() -> Result<()> {
                                             ToTMChannel::Clock(_) => {
                                                 continue;
                                             },
+                                            ToTMChannel::Shutdown => break 'first_outer,
                                         }
                                     }
                                 }
                             }
                             println!("done OM");
-                            tx_to_clock_om.send(TeamManagerToClockMessage { job: Job::OfficeManager, message: ClockThreadMessage::ThreadWorkDone }).unwrap();
+                            tx_to_clock_om.send(TeamManagerToClockMessage { job: Job::OfficeManager, message: ClockThreadMessage::ThreadWorkDone }).unwrap_or_else(|_| println!("SendUnwrapError"));
                             if ping_hr {
                                 tx_om_to_hr.send(job_wanted).unwrap();
                             }
@@ -818,10 +845,10 @@ fn main() -> Result<()> {
     let tx_to_clock_hr = tx_to_clock.clone();
     let tx_to_rustyline_hr = tx_to_rustyline.clone();
     let hr_handle = thread::spawn(move || {
-        loop {
+        'first_outer: loop {
             if let Ok(val) = rx_hr_from_om.recv() {
                 println!("ping HR");
-                tx_to_clock_hr.send(TeamManagerToClockMessage { job: Job::HumanResources, message: ClockThreadMessage::ThreadWorkStart }).unwrap();
+                tx_to_clock_hr.send(TeamManagerToClockMessage { job: Job::HumanResources, message: ClockThreadMessage::ThreadWorkStart }).unwrap_or_else(|_| println!("SendUnwrapError"));
                 let mut hired = false;
                 'outer: loop { // ?
                     let tm_worker = exail_hr_clone.read().unwrap().get_team_manager_by_job(Job::HumanResources);
@@ -871,7 +898,7 @@ fn main() -> Result<()> {
                         if all_hr_free {
                             break;
                         }
-                        tx_to_clock_hr.send(TeamManagerToClockMessage { job: Job::HumanResources, message: ClockThreadMessage::ThreadCycleCompleted }).unwrap();
+                        tx_to_clock_hr.send(TeamManagerToClockMessage { job: Job::HumanResources, message: ClockThreadMessage::ThreadCycleCompleted }).unwrap_or_else(|_| println!("SendUnwrapError"));
                         if let Ok(clock_val) = rx_bidirectionnal_clock_rustyline_to_tm_rh.recv() {
                             match clock_val {
                                 ToTMChannel::Rustyline(_) => {
@@ -880,12 +907,13 @@ fn main() -> Result<()> {
                                 ToTMChannel::Clock(_) => {
                                     continue;
                                 },
+                                ToTMChannel::Shutdown => break 'first_outer,
                             }
                         }
                     }
                 }
                 println!("done HR");
-                tx_to_clock_hr.send(TeamManagerToClockMessage { job: Job::HumanResources, message: ClockThreadMessage::ThreadWorkDone }).unwrap();
+                tx_to_clock_hr.send(TeamManagerToClockMessage { job: Job::HumanResources, message: ClockThreadMessage::ThreadWorkDone }).unwrap_or_else(|_| println!("SendUnwrapError"));
                 //break;
             }
         }

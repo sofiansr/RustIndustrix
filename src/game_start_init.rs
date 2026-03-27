@@ -31,8 +31,10 @@ pub fn manual_gamemode_game_start() -> Company {
         storages: Arc::new(RwLock::new(Vec::new())),
         customers: Arc::new(RwLock::new(Vec::new())),
         suppliers: RwLock::new(Vec::new()),
-        months_passed: 0,
+        months_passed: Arc::new(RwLock::new(0)),
         last_sold_quantities: Arc::new(RwLock::new(0)),
+        old_money: Arc::new(RwLock::new(MANUAL_GAMEMODE_INITIAL_MONEY as isize)),
+        no_profit_months_counter: Arc::new(RwLock::new(0))
     };
     // --
     exail.buildings.write().unwrap()[0].write().unwrap().workers.push(exail.workers.write().unwrap()[0].clone());
@@ -93,8 +95,10 @@ pub fn automatic_gamemode_game_start() -> Company {
         storages:Arc::new(RwLock::new(Vec::new())),
         customers: Arc::new(RwLock::new(Vec::new())),
         suppliers: RwLock::new(Vec::new()),
-        months_passed: 0,
+        months_passed: Arc::new(RwLock::new(0)),
         last_sold_quantities: Arc::new(RwLock::new(0)),
+        old_money: Arc::new(RwLock::new(AUTOMATIC_GAMEMODE_INITIAL_MONEY as isize)),
+        no_profit_months_counter: Arc::new(RwLock::new(0))
     };
     // --
     exail.buildings.write().unwrap()[0].write().unwrap().workers.push(exail.workers.write().unwrap()[0].clone());
