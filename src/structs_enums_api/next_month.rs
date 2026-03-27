@@ -370,7 +370,7 @@ impl Company {
             green_message(&format!("You spent {} euros", money_spent));
             log::info!("{}", &format!("User spent {} euros this month", money_spent));
         }
-        println!("next_month() done");
+        // println!("next_month() done");
     }
 
     pub fn update_profiles(&mut self){

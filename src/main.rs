@@ -134,6 +134,7 @@ fn main() -> Result<()> {
     }
     
     let exail = Arc::new(RwLock::new(comp.unwrap()));
+    exail.read().unwrap()._debug_store(20, 20);
     print!("\x1B[2J\x1B[1;1H"); // "clear" screen
     println!("{}", exail.read().unwrap());
     
@@ -189,17 +190,17 @@ fn main() -> Result<()> {
                         if !active_threads.contains(&val.job) {
                             active_threads.push(val.job.clone());
                         }
-                        println!("[clock] {} started", val.job);
+                        // println!("[clock] {} started", val.job);
                     }
                     ClockThreadMessage::ThreadCycleCompleted => {
                         // thread finished its cycle => wait for all active threads to end before next_month()
                         if !cycle_ready.contains(&val.job) {
                             cycle_ready.push(val.job.clone());
                         }
-                        println!("[clock] {} cycle done", val.job);
+                        // println!("[clock] {} cycle done", val.job);
                         if !active_threads.is_empty() && cycle_ready.len() == active_threads.len() {
                             // all active threads are done => next_month()
-                            println!("[clock] next_month() (ThreadCycleCompleted)");
+                            // println!("[clock] next_month() (ThreadCycleCompleted)");
                             exail_clock_clone.write().unwrap().next_month();
                             // ask all actives threads to restart so they can continue their work
                             for job in &active_threads {
@@ -215,10 +216,10 @@ fn main() -> Result<()> {
                         // a thread finished all its work => remove from the vec
                         active_threads.retain(|j| *j != val.job);
                         cycle_ready.retain(|j| *j != val.job);
-                        println!("[clock] {} done", val.job);
+                        // println!("[clock] {} done", val.job);
                         // if other threads are still waiting for this one to complete the cycle, check again
                         if !active_threads.is_empty() && cycle_ready.len() == active_threads.len() {
-                            println!("[clock] next_month() (ThreadWorkDone)");
+                            // println!("[clock] next_month() (ThreadWorkDone)");
                             exail_clock_clone.write().unwrap().next_month();
                             for job in &active_threads {
                                 let tx = get_tx(job.clone(), &manager_thread_vec);
@@ -276,8 +277,8 @@ fn main() -> Result<()> {
     let _handle_pm = thread::spawn(move || {
         'outer: loop {
             if let Ok(val) = rx_bidirectionnal_clock_rustyline_to_tm_pm.recv() {
-                println!("{:?}", val);
-                println!("ping PM");
+                // println!("{:?}", val);
+                // println!("ping PM");
                 match val {
                     ToTMChannel::Clock(_) => continue,
                     ToTMChannel::Rustyline(val) => {
@@ -350,7 +351,7 @@ fn main() -> Result<()> {
                                     }
                                 }
                             }
-                            println!("done PM : {} {}", components_needed, components_generated);
+                            // println!("done PM : {} {}", components_needed, components_generated);
                             tx_to_clock_pm.send(TeamManagerToClockMessage { job: Job::PurchasingManager, message: ClockThreadMessage::ThreadWorkDone }).unwrap_or_else(|_| println!("SendUnwrapError"));
                         }
                     }
@@ -367,8 +368,8 @@ fn main() -> Result<()> {
     let _handle_pa = thread::spawn(move || {
         'outer: loop {
             if let Ok(val) = rx_bidirectionnal_clock_rustyline_to_tm_pa.recv() {
-                println!("{:?}", val);
-                println!("ping PA");
+                // println!("{:?}", val);
+                // println!("ping PA");
                 match val {
                     ToTMChannel::Clock(_) => continue,
                     ToTMChannel::Rustyline(val) => {
@@ -423,7 +424,7 @@ fn main() -> Result<()> {
                                     }
                                 }
                             }
-                            println!("done PA : {} {}", products_needed, products_generated);
+                            // println!("done PA : {} {}", products_needed, products_generated);
                             tx_to_clock_pa.send(TeamManagerToClockMessage { job: Job::ProductionAgent, message: ClockThreadMessage::ThreadWorkDone }).unwrap_or_else(|_| println!("SendUnwrapError"));
                         }
                     }
@@ -442,8 +443,8 @@ fn main() -> Result<()> {
     let _commercial_handle = thread::spawn(move || {
         'first_outer: loop {
             if let Ok(val) = rx_bidirectionnal_clock_rustyline_to_tm_cm.recv() {
-                println!("{:?}", val);
-                println!("ping Commercial");
+                // println!("{:?}", val);
+                // println!("ping Commercial");
                 match val {
                     ToTMChannel::Shutdown => break,
                     ToTMChannel::Clock(_) => continue,
@@ -497,7 +498,7 @@ fn main() -> Result<()> {
                                     }
                                 }
                             }
-                            println!("done CM : {} {}", products_to_sell_needed, products_sold);
+                            // println!("done CM : {} {}", products_to_sell_needed, products_sold);
                             tx_to_clock_cm.send(TeamManagerToClockMessage { job: Job::Commercial, message: ClockThreadMessage::ThreadWorkDone }).unwrap_or_else(|_| println!("SendUnwrapError"));
                         }
                         else if let ServiceDirectorDecisionType::CommercialFocusOrders = val.decision {
@@ -548,7 +549,7 @@ fn main() -> Result<()> {
                                     }
                                 }
                             }
-                            println!("done CM");
+                            // println!("done CM");
                             tx_to_clock_cm.send(TeamManagerToClockMessage { job: Job::Commercial, message: ClockThreadMessage::ThreadWorkDone }).unwrap_or_else(|_| println!("SendUnwrapError"));
                         }
                     }
@@ -567,8 +568,8 @@ fn main() -> Result<()> {
     let _om_handle = thread::spawn(move || {
         'first_outer: loop {
             if let Ok(val) = rx_bidirectionnal_clock_rustyline_to_tm_om.recv() {
-                println!("{:?}", val);
-                println!("ping OM");
+                // println!("{:?}", val);
+                // println!("ping OM");
                 match val {
                     ToTMChannel::Shutdown => break 'first_outer,
                     ToTMChannel::Clock(_) => continue,
@@ -637,7 +638,7 @@ fn main() -> Result<()> {
                                     }
                                 }
                             }
-                            println!("done OM");
+                            // println!("done OM");
                             tx_to_clock_om.send(TeamManagerToClockMessage { job: Job::OfficeManager, message: ClockThreadMessage::ThreadWorkDone }).unwrap_or_else(|_| println!("SendUnwrapError"));
                             if ping_hr {
                                 tx_om_to_hr.send(Job::LogisticsAgent).unwrap();
@@ -721,7 +722,7 @@ fn main() -> Result<()> {
                                     }
                                 }
                             }
-                            println!("done OM");
+                            // println!("done OM");
                             tx_to_clock_om.send(TeamManagerToClockMessage { job: Job::OfficeManager, message: ClockThreadMessage::ThreadWorkDone }).unwrap_or_else(|_| println!("SendUnwrapError"));
                             if ping_hr {
                                 tx_om_to_hr.send(Job::ProductionAgent).unwrap();
@@ -814,7 +815,7 @@ fn main() -> Result<()> {
                                     }
                                 }
                             }
-                            println!("done OM");
+                            // println!("done OM");
                             tx_to_clock_om.send(TeamManagerToClockMessage { job: Job::OfficeManager, message: ClockThreadMessage::ThreadWorkDone }).unwrap_or_else(|_| println!("SendUnwrapError"));
                             if ping_hr {
                                 tx_om_to_hr.send(job_wanted).unwrap();
@@ -837,7 +838,7 @@ fn main() -> Result<()> {
     let _hr_handle = thread::spawn(move || {
         'first_outer: loop {
             if let Ok(val) = rx_hr_from_om.recv() {
-                println!("ping HR");
+                // println!("ping HR");
                 tx_to_clock_hr.send(TeamManagerToClockMessage { job: Job::HumanResources, message: ClockThreadMessage::ThreadWorkStart }).unwrap_or_else(|_| println!("SendUnwrapError"));
                 let mut hired = false;
                 'outer: loop { // ?
@@ -902,7 +903,7 @@ fn main() -> Result<()> {
                         }
                     }
                 }
-                println!("done HR");
+                // println!("done HR");
                 tx_to_clock_hr.send(TeamManagerToClockMessage { job: Job::HumanResources, message: ClockThreadMessage::ThreadWorkDone }).unwrap_or_else(|_| println!("SendUnwrapError"));
                 //break;
             }
