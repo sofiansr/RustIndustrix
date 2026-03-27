@@ -339,7 +339,6 @@ impl Company {
             for storage in self.storages.read().unwrap().iter(){
                 if storage.read().unwrap().storage_left.checked_sub(quantity).is_some() {
                     storage.write().unwrap().storage_left -= quantity;
-                    // println!("reserve_storage_slots {}", storage.read().unwrap().storage_left);
                     return Ok(());
                 }
             }

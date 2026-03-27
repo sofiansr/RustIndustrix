@@ -58,7 +58,7 @@ pub fn manual_gamemode_game_start() -> Company {
 }
 pub fn automatic_gamemode_game_start() -> Company {
     let exail = Company {
-        money: Arc::new(RwLock::new(AUTOMATIC_GAMEMODE_INITIAL_MONEY as isize)),
+        money: Arc::new(RwLock::new(AUTOMATIC_GAMEMODE_INITIAL_MONEY as isize *2)),
         monthly_costs: Arc::new(RwLock::new(OFFICE_MENSUAL_COST+WORKSHOP_MENSUAL_COST+STORAGE_MENSUAL_COST
                         + PURCHASING_MANAGER_SALARY+LOGISTICS_AGENT_SALARY+PRODUCTION_AGENT_SALARY+HUMAN_RESOURCES_SALARY+COMMERCIAL_SALARY
                         + 5*TEAM_MANAGER_SALARY + 3*SERVICE_DIRECTOR_SALARY)),
