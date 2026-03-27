@@ -43,7 +43,7 @@ impl Company {
         }
         None
     }
-    pub fn buy(&mut self, money: isize) {
+    pub fn _buy(&mut self, money: isize) {
         *self.money.write().unwrap() -= money;
     }
     // pub fn pub fn next_month(&mut self)
@@ -63,20 +63,16 @@ impl Company {
     }
     pub fn get_service_director_by_service(&self, service: JobService) -> Option<Arc<RwLock<Worker>>> {
         for worker in self.workers.read().unwrap().iter() {
-            if let WorkerEnum::ServiceDirector(sd) = &worker.read().unwrap().job {
-                if std::mem::discriminant(&sd.service) == std::mem::discriminant(&service) {
-                    return Some(worker.clone()); 
-                }
+            if let WorkerEnum::ServiceDirector(sd) = &worker.read().unwrap().job && std::mem::discriminant(&sd.service) == std::mem::discriminant(&service) {
+                return Some(worker.clone()); 
             }
         }
         None
     }
     pub fn get_team_manager_by_job(&self, job: Job) -> Option<Arc<RwLock<Worker>>> {
         for worker in self.workers.read().unwrap().iter() {
-            if let WorkerEnum::TeamManager(tm) = &worker.read().unwrap().job {
-                if std::mem::discriminant(&tm.job_managed) == std::mem::discriminant(&job) {
-                    return Some(worker.clone());
-                }
+            if let WorkerEnum::TeamManager(tm) = &worker.read().unwrap().job && std::mem::discriminant(&tm.job_managed) == std::mem::discriminant(&job) {
+                return Some(worker.clone());
             }
         }
         None
@@ -106,13 +102,11 @@ impl Company {
     pub fn get_logistics_agent(&self) -> Option<Arc<RwLock<Worker>>> {
         for worker in self.workers.read().unwrap().iter() {
             // todo?: don't use LA in next_month()/CommercialStatus::DeliverToCustomer instead of try_read()
-            if let Ok(w) = worker.try_read() {
-                if let WorkerEnum::LogisticsAgent(la) = &w.job {
-                    if std::mem::discriminant(&la.status) != std::mem::discriminant(&LogisticsAgentStatus::Free) {
-                        continue;
-                    }
-                    return Some(worker.clone());
+            if let Ok(w) = worker.try_read() && let WorkerEnum::LogisticsAgent(la) = &w.job {
+                if std::mem::discriminant(&la.status) != std::mem::discriminant(&LogisticsAgentStatus::Free) {
+                    continue;
                 }
+                return Some(worker.clone());
             }
         }
         None
@@ -389,11 +383,9 @@ impl Company {
     pub fn attribute_worker_to_manager(&self, new_worker: Arc<RwLock<Worker>>) -> Result<(), String> {
         for worker in self.workers.read().unwrap().iter() {
             let mut worker_ref = worker.write().unwrap();
-            if let WorkerEnum::TeamManager(tm) = &mut worker_ref.job {
-                if tm.job_managed == new_worker.read().unwrap().job && tm.subteam.len() < 4 {
-                    tm.add_in_subteam(new_worker);
+            if let WorkerEnum::TeamManager(tm) = &mut worker_ref.job && tm.job_managed == new_worker.read().unwrap().job && tm.subteam.len() < 4 {
+                tm.add_in_subteam(new_worker);
                     return Ok(());
-                }
             }
         }
         Err("All managers subteams are full for this worker, or there is no manager of this Job".to_string())
@@ -401,10 +393,8 @@ impl Company {
     pub fn can_attribute_profile_to_manager(&self, job: &Job) -> bool {
         for worker in self.workers.read().unwrap().iter() {
             let mut worker_ref = worker.write().unwrap();
-            if let WorkerEnum::TeamManager(tm) = &mut worker_ref.job {
-                if tm.job_managed == *job && tm.subteam.len() < 4 {
-                    return true;
-                }
+            if let WorkerEnum::TeamManager(tm) = &mut worker_ref.job && tm.job_managed == *job && tm.subteam.len() < 4{
+                return true;
             }
         }
         false
@@ -412,11 +402,9 @@ impl Company {
     pub fn attribute_manager_to_service_director(&self, new_worker: Arc<RwLock<Worker>>) -> Result<(), String> {
         for worker in self.workers.read().unwrap().iter() {
             let mut worker_ref = worker.write().unwrap();
-            if let WorkerEnum::ServiceDirector(sd) = &mut worker_ref.job {
-                if new_worker.read().unwrap().service == sd.service && sd.managers.len() <= 5 {
-                    sd.add_in_subteam(new_worker);
-                    return Ok(());
-                }
+            if let WorkerEnum::ServiceDirector(sd) = &mut worker_ref.job && new_worker.read().unwrap().service == sd.service && sd.managers.len() <= 5{
+                sd.add_in_subteam(new_worker);
+                return Ok(());
             }
         }
         Err("All ServiceDirectors subteams are full for this manager, or there is no ServiceDirector of this JobService".to_string())
@@ -424,10 +412,8 @@ impl Company {
     pub fn can_attribute_manager_to_service_director(&self, service: &JobService) -> bool {
         for worker in self.workers.read().unwrap().iter() {
             let mut worker_ref = worker.write().unwrap();
-            if let WorkerEnum::ServiceDirector(sd) = &mut worker_ref.job {
-                if sd.service == *service && sd.managers.len() <= 5 {
-                    return true;
-                }
+            if let WorkerEnum::ServiceDirector(sd) = &mut worker_ref.job && sd.service == *service && sd.managers.len() <= 5{
+                return true;
             }
         }
         false

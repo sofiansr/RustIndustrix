@@ -171,17 +171,14 @@ fn main() -> Result<()> {
         tx: tx_bidirectionnal_clock_rustyline_to_tm_rh.clone(),
         _status: ThreadStatus::ThreadStatusIdle,
     }));
-    let mut manager_thread_vec: Vec<Arc<RwLock<ManagerThreadClient>>> = Vec::new();
-    manager_thread_vec.push(pm_thread.clone());
-    manager_thread_vec.push(pa_thread.clone());
-    manager_thread_vec.push(commercial_thread.clone());
-    manager_thread_vec.push(om_thread.clone());
-    manager_thread_vec.push(hr_thread.clone());
+    let manager_thread_vec: Vec<Arc<RwLock<ManagerThreadClient>>> = vec![
+        pm_thread.clone(), pa_thread.clone(), commercial_thread.clone(), om_thread.clone(), hr_thread.clone()
+    ];
 
 
 
     let exail_clock_clone = exail.clone();
-    let clock = thread::spawn(move || {
+    let _clock = thread::spawn(move || {
         let mut active_threads: Vec<Job> = Vec::new();          // threads currently working
         let mut cycle_ready: Vec<Job> = Vec::new();             // threads that have finished their current cycle
         loop {
@@ -276,7 +273,7 @@ fn main() -> Result<()> {
     let exail_pm_clone = exail.clone();
     let tx_to_rustyline_pm = tx_to_rustyline.clone();
     let tx_to_clock_pm = tx_to_clock.clone();
-    let handle_pm = thread::spawn(move || {
+    let _handle_pm = thread::spawn(move || {
         'outer: loop {
             if let Ok(val) = rx_bidirectionnal_clock_rustyline_to_tm_pm.recv() {
                 println!("{:?}", val);
@@ -367,7 +364,7 @@ fn main() -> Result<()> {
     let tx_to_rustyline_pa = tx_to_rustyline.clone();
     let tx_to_clock_pa = tx_to_clock.clone();
 
-    let handle_pa = thread::spawn(move || {
+    let _handle_pa = thread::spawn(move || {
         'outer: loop {
             if let Ok(val) = rx_bidirectionnal_clock_rustyline_to_tm_pa.recv() {
                 println!("{:?}", val);
@@ -395,12 +392,7 @@ fn main() -> Result<()> {
                                                         error_pa = true;
                                                         break;
                                                     }
-                                                    else if !exail_pa_clone.read().unwrap().can_store_products(1) {
-                                                        tx_to_rustyline_pa.send(Err("not enough storage".to_string())).unwrap();
-                                                        error_pa = true;
-                                                        break;
-                                                    }
-                                                    else if exail_pa_clone.read().unwrap().reserve_storage_slots(PRODUCT_SIZE).is_err() {
+                                                    else if !exail_pa_clone.read().unwrap().can_store_products(1) || exail_pa_clone.read().unwrap().reserve_storage_slots(PRODUCT_SIZE).is_err() {
                                                         tx_to_rustyline_pa.send(Err("not enough storage".to_string())).unwrap();
                                                         error_pa = true;
                                                         break;
@@ -447,7 +439,7 @@ fn main() -> Result<()> {
     let exail_cm_clone = exail.clone();
     let tx_to_clock_cm = tx_to_clock.clone();
     let tx_to_rustyline_cm = tx_to_rustyline.clone();
-    let commercial_handle = thread::spawn(move || {
+    let _commercial_handle = thread::spawn(move || {
         'first_outer: loop {
             if let Ok(val) = rx_bidirectionnal_clock_rustyline_to_tm_cm.recv() {
                 println!("{:?}", val);
@@ -520,26 +512,24 @@ fn main() -> Result<()> {
                                                 if cm.status != CommercialStatus::Free {
                                                     all_cm_free = false;
                                                 }
-                                                else {
-                                                    if let Ok(customer) = exail_cm_clone.read().unwrap().get_unaffected_customer_with_order() {
-                                                        {
-                                                            let customer_guard = customer.read().unwrap();
-                                                            let order_guard = customer_guard.order.read().unwrap();
-                                                            let order = order_guard.as_ref().unwrap();
-                                                            if !exail_cm_clone.read().unwrap().can_get_products(order.quantity) {
-                                                                tx_to_rustyline_cm.send(Err("Stopped: Not enough products for an Order".to_string())).unwrap();
-                                                                break 'outer;
-                                                            }
+                                                else if let Ok(customer) = exail_cm_clone.read().unwrap().get_unaffected_customer_with_order() {
+                                                    {
+                                                        let customer_guard = customer.read().unwrap();
+                                                        let order_guard = customer_guard.order.read().unwrap();
+                                                        let order = order_guard.as_ref().unwrap();
+                                                        if !exail_cm_clone.read().unwrap().can_get_products(order.quantity) {
+                                                            tx_to_rustyline_cm.send(Err("Stopped: Not enough products for an Order".to_string())).unwrap();
+                                                            break 'outer;
                                                         }
-                                                        customer.write().unwrap().affected = true;
-                                                        cm.status = CommercialStatus::DeliverToCustomer(customer.read().unwrap().id);
-                                                        cm.busy_for = COMMERCIAL_DELIVER_TIME;
-                                                        all_cm_free = false;
                                                     }
-                                                    else {
-                                                        tx_to_rustyline_cm.send(Err("no customers".to_string())).unwrap();
-                                                        break 'outer;
-                                                    }
+                                                    customer.write().unwrap().affected = true;
+                                                    cm.status = CommercialStatus::DeliverToCustomer(customer.read().unwrap().id);
+                                                    cm.busy_for = COMMERCIAL_DELIVER_TIME;
+                                                    all_cm_free = false;
+                                                }
+                                                else {
+                                                    tx_to_rustyline_cm.send(Err("no customers".to_string())).unwrap();
+                                                    break 'outer;
                                                 }
                                             }
                                         }
@@ -574,7 +564,7 @@ fn main() -> Result<()> {
     let tx_to_clock_om = tx_to_clock.clone();
     let tx_to_rustyline_om = tx_to_rustyline.clone();
     let (tx_om_to_hr, rx_hr_from_om) = channel::<Job>();    // OM to HR
-    let om_handle = thread::spawn(move || {
+    let _om_handle = thread::spawn(move || {
         'first_outer: loop {
             if let Ok(val) = rx_bidirectionnal_clock_rustyline_to_tm_om.recv() {
                 println!("{:?}", val);
@@ -844,7 +834,7 @@ fn main() -> Result<()> {
     let exail_hr_clone = exail.clone();
     let tx_to_clock_hr = tx_to_clock.clone();
     let tx_to_rustyline_hr = tx_to_rustyline.clone();
-    let hr_handle = thread::spawn(move || {
+    let _hr_handle = thread::spawn(move || {
         'first_outer: loop {
             if let Ok(val) = rx_hr_from_om.recv() {
                 println!("ping HR");

@@ -337,10 +337,8 @@ impl Company {
                             println!("{}", err);
                         }
                     }
-                    else if (Job::TeamManager != worker.read().unwrap().job) && (Job::ServiceDirector != worker.read().unwrap().job){
-                        if let Err(err) = self.attribute_worker_to_manager(worker.clone()) {
-                            println!("{}", err);
-                        }
+                    else if (Job::TeamManager != worker.read().unwrap().job) && (Job::ServiceDirector != worker.read().unwrap().job) && let Err(err) = self.attribute_worker_to_manager(worker.clone()){
+                        println!("{}", err);
                     }
                     *self.monthly_costs.write().unwrap() += worker.read().unwrap().salary;
                     // removing that profile from Company list

@@ -53,80 +53,75 @@ pub fn manual_gamemode(is_automatic_gamemode: bool, rl: &mut Editor<(), FileHist
                                 }
                             }
                         }
-                        MyCommand::SellToCustomer(string) => {
-                            if let Some(string) = string {
-                                log::info!("User ran SellToCustomer {} Command", string);
-                                let client_id = string.parse().unwrap_or_default(); // 0
-                                let worker = exail.get_commercial();
-                                match worker {
-                                    Some(worker) => {
-                                        let mut w = worker.write().unwrap();
-                                        if let WorkerEnum::Commercial(c) = &mut w.job{
-                                            // now checking if the Customer specified doesn't have an Order :
-                                            match exail.get_unaffected_customer_no_order_by_id(client_id){
-                                                Ok(customer) =>{
-                                                    c.status = CommercialStatus::SellToCustomer(client_id);
-                                                    c.busy_for = COMMERCIAL_SELL_TIME;
-                                                    customer.write().unwrap().affected = true;
-                                                    green_message_log(&format!("A Commercial is now selling an Order to Customer n°{} for {} month", client_id, COMMERCIAL_SELL_TIME));
-                                                    let _ = rl.add_history_entry(line.as_str());
-                                                }
-                                                Err(_) =>{
-                                                    red_error("No Customer with that ID");
-                                                    log::warn!("User tried to SellToCustomer to Customer n°{} but this Customer doesn't exists or already have an order", client_id);
-                                                }
+                        MyCommand::SellToCustomer(Some(string)) => {
+                            log::info!("User ran SellToCustomer {} Command", string);
+                            let client_id = string.parse().unwrap_or_default(); // 0
+                            let worker = exail.get_commercial();
+                            match worker {
+                                Some(worker) => {
+                                    let mut w = worker.write().unwrap();
+                                    if let WorkerEnum::Commercial(c) = &mut w.job{
+                                        // now checking if the Customer specified doesn't have an Order :
+                                        match exail.get_unaffected_customer_no_order_by_id(client_id){
+                                            Ok(customer) =>{
+                                                c.status = CommercialStatus::SellToCustomer(client_id);
+                                                c.busy_for = COMMERCIAL_SELL_TIME;
+                                                customer.write().unwrap().affected = true;
+                                                green_message_log(&format!("A Commercial is now selling an Order to Customer n°{} for {} month", client_id, COMMERCIAL_SELL_TIME));
+                                                let _ = rl.add_history_entry(line.as_str());
+                                            }
+                                            Err(_) =>{
+                                                red_error("No Customer with that ID");
+                                                log::warn!("User tried to SellToCustomer to Customer n°{} but this Customer doesn't exists or already have an order", client_id);
                                             }
                                         }
                                     }
-                                    None => {
-                                        red_error("No commercial available");
-                                        log::warn!("No commercial found for ProspectCustomer Command");
-                                    }
+                                }
+                                None => {
+                                    red_error("No commercial available");
+                                    log::warn!("No commercial found for ProspectCustomer Command");
                                 }
                             }
                         }
-                        MyCommand::DeliverToCustomer(string) => {
-                            if let Some(string) = string {
-                                let client_id = string.parse().unwrap_or_default(); // 0
-                                log::info!("User ran DeliverToCustomer {} Command", string);
-                                let worker = exail.get_commercial();
-                                match worker {
-                                    Some(worker) => {
-                                        let mut w = worker.write().unwrap();
-                                        if let WorkerEnum::Commercial(commercial) = &mut w.job {
-                                            if let Ok(customer) = exail.get_unaffected_customer_with_order_by_id(client_id) {
-                                                let mut safe_customer = customer.write().unwrap();
-                                                let result = if let Some(ref order) = *safe_customer.order.read().unwrap() {
-                                                    let result = if exail.can_get_products(order.quantity) {
-                                                        // checked that we have the products for exail.customers[client_id-1].order
-                                                        //safe_customer.affected = true;
-                                                        commercial.status = CommercialStatus::DeliverToCustomer(client_id);
-                                                        commercial.busy_for = COMMERCIAL_DELIVER_TIME;
-                                                        green_message_log(&format!("A Commercial is now delivering a Customer for {} month", COMMERCIAL_DELIVER_TIME));
-                                                        let _ = rl.add_history_entry(line.as_str());
-                                                        true
-                                                    } else {
-                                                        red_error(&format!("You'll need {} Products for that Order", order.quantity));
-                                                        log::warn!("User needs {} Products for the Customer n°{}'s order, but doesn't have enough Products", order.quantity, client_id);
-                                                        false
-                                                    };
-                                                    result
-                                                }
-                                                else {
+                        MyCommand::DeliverToCustomer(Some(string)) => {
+                            let client_id = string.parse().unwrap_or_default(); // 0
+                            log::info!("User ran DeliverToCustomer {} Command", string);
+                            let worker = exail.get_commercial();
+                            match worker {
+                                Some(worker) => {
+                                    let mut w = worker.write().unwrap();
+                                    if let WorkerEnum::Commercial(commercial) = &mut w.job {
+                                        if let Ok(customer) = exail.get_unaffected_customer_with_order_by_id(client_id) {
+                                            let mut safe_customer = customer.write().unwrap();
+                                            let result = if let Some(ref order) = *safe_customer.order.read().unwrap() {
+                                                if exail.can_get_products(order.quantity) {
+                                                    // checked that we have the products for exail.customers[client_id-1].order
+                                                    //safe_customer.affected = true;
+                                                    commercial.status = CommercialStatus::DeliverToCustomer(client_id);
+                                                    commercial.busy_for = COMMERCIAL_DELIVER_TIME;
+                                                    green_message_log(&format!("A Commercial is now delivering a Customer for {} month", COMMERCIAL_DELIVER_TIME));
+                                                    let _ = rl.add_history_entry(line.as_str());
+                                                    true
+                                                } else {
+                                                    red_error(&format!("You'll need {} Products for that Order", order.quantity));
+                                                    log::warn!("User needs {} Products for the Customer n°{}'s order, but doesn't have enough Products", order.quantity, client_id);
                                                     false
-                                                };
-                                                safe_customer.affected = result;
+                                                }
                                             }
                                             else {
-                                                red_error("No Customer with that ID");
-                                                log::warn!("User tried to DeliverToCustomer to Customer n°{} but this Customer doesn't exists or is already being delivered", client_id);
-                                            }
+                                                false
+                                            };
+                                            safe_customer.affected = result;
+                                        }
+                                        else {
+                                            red_error("No Customer with that ID");
+                                            log::warn!("User tried to DeliverToCustomer to Customer n°{} but this Customer doesn't exists or is already being delivered", client_id);
                                         }
                                     }
-                                    None => {
-                                        log::warn!("No commercial found for DeliverToCustomer Command");
-                                        red_error("No commercial available");
-                                    }
+                                }
+                                None => {
+                                    log::warn!("No commercial found for DeliverToCustomer Command");
+                                    red_error("No commercial available");
                                 }
                             }
                         }
